@@ -1,0 +1,92 @@
+name: Master navigation V2 - 1000 multihop issues
+on:
+  push:
+    branches: [experiment/single-root-navigation-v2]
+    paths: ['.github/workflows/master-navigation-v2.yml', 'src/collect/master_navigation_v2.py', 'src/collect/master_navigation_report.py', 'src/collect/discover_navigation_repos.py', 'tests/test_master_navigation_v2.py']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  tests:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - run: python -m compileall -q src/collect
+      - run: python -m unittest discover -s tests -p 'test_master_navigation_v2.py' -v
+      - run: python -m unittest discover -s tests -p 'test_typed_call_graph.py' -v
+      - run: python -m unittest discover -s tests -p 'test_et1_single_root_paths.py' -v
+  manifest:
+    needs: tests
+    runs-on: ubuntu-latest
+    env:
+      GITHUB_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - run: pip install 'datasets>=3,<5' 'huggingface_hub>=0.25,<2'
+      - run: python src/collect/build_benchmark_exclusions.py --output exclusions.json
+      - run: python src/collect/discover_navigation_repos.py --seed datasets/et1_repo_candidates.txt --exclusions exclusions.json --output candidates.txt --max-repos 3000
+      - run: python -c "from huggingface_hub import HfApi; print(HfApi().model_info('Salesforce/SweRankEmbed-Small').sha)" > model_revision.txt
+      - uses: actions/upload-artifact@v4
+        with:
+          name: master-input
+          path: |
+            exclusions.json
+            candidates.txt
+            candidates.json
+            model_revision.txt
+  crawl:
+    needs: manifest
+    runs-on: ubuntu-latest
+    timeout-minutes: 350
+    strategy:
+      fail-fast: false
+      max-parallel: 10
+      matrix:
+        shard: [0,1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19]
+    env:
+      GITHUB_TOKEN: ${{ github.token }}
+      TOKENIZERS_PARALLELISM: 'false'
+      OMP_NUM_THREADS: '4'
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - uses: actions/download-artifact@v4
+        with:
+          name: master-input
+      - run: pip install torch==2.6.0 --index-url https://download.pytorch.org/whl/cpu
+      - run: pip install sentence-transformers==3.4.1 transformers==4.51.3 einops numpy requests
+      - run: timeout 285m python src/collect/master_navigation_v2.py --repos-file candidates.txt --exclusions exclusions.json --output out --shard-index ${{ matrix.shard }} --shard-count 20 --model-revision "$(cat model_revision.txt)" --max-prs 200 --max-issues-per-repo 100 --raw-depth 8 || { rc=$?; if [ "$rc" != 124 ]; then exit "$rc"; fi; echo 'Time budget exhausted; partial dataset retained'; }
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: master-shard-${{ matrix.shard }}
+          path: out/
+          if-no-files-found: error
+          retention-days: 90
+  aggregate:
+    needs: [manifest, crawl]
+    if: always() && needs.manifest.result == 'success'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: master-shard-*
+          path: shards
+      - run: python src/collect/master_navigation_report.py --root shards --output reports --expected-shards 20
+      - uses: actions/upload-artifact@v4
+        with:
+          name: master-quality-report
+          path: reports/
+          retention-days: 90

@@ -1,0 +1,45 @@
+#!/usr/bin/env python3
+"""Aggregate by stable repository ID and issue number, never by path count."""
+import argparse,csv,gzip,json,hashlib
+from collections import Counter
+from pathlib import Path
+from master_navigation_v2 import dump,load,rankbin,canonical_key,manifest_check
+def summarize(root,out,expected):
+    out.mkdir(parents=True,exist_ok=True); rows=[]; errors=[]; raw_issues=[]; repo_reports=[]; duplicates=[]
+    for p in root.rglob("collection.json"):
+        c=load(p);repo_reports.append(c["report"]);raw_issues.extend(c["rows"])
+    for p in root.rglob("error.json"):errors.append(load(p))
+    for p in root.rglob("repo_error.json"):errors.append(load(p))
+    manifests=list(root.rglob("exclusions.json"))
+    if not manifests:raise ValueError("no exclusions")
+    excluded=set().union(*(manifest_check(load(p)) for p in manifests))
+    for p in root.rglob("result.json"):
+        r=load(p);r["artifact_path"]=str(p.relative_to(root));rows.append(r)
+    if any(r["repo"].lower() in excluded for r in rows+raw_issues):raise ValueError("benchmark overlap")
+    groups={}
+    for r in sorted(rows,key=lambda x:(x["repo_id"],x["issue_number"],x["instance_id"])):
+        k=(r["repo_id"],r["issue_number"])
+        if k in groups:duplicates.append(r);continue
+        groups[k]=r
+    unique=list(groups.values()); multi=[r for r in unique if r.get("multihop_eligible")]
+    multi.sort(key=lambda r:(r["case"]!="case2_forward",canonical_key(r["multihop"]),r["instance_id"]))
+    direct=[r for r in unique if r["case"]=="case1_direct"]
+    c3=[r for r in unique if r["case"]=="case3_no_topk_path"]
+    rank=[r["target_rank"] for r in unique if r.get("target_rank") is not None]
+    n=len({(r["repo_id"],r["issue_number"]) for r in raw_issues})
+    hist=Counter(); hop=Counter()
+    for r in rows:hop.update(r.get("hop_counts",{}))
+    for r in unique:hist.update(r.get("diagnostics",[]))
+    result={"schema":"master-v2","goal":1000,"unique_raw_issues":n,"unique_evaluated_issues":len(unique),"duplicate_evaluations":len(duplicates),"repos":len({r["repo_id"] for r in raw_issues}),"repo_reports":len(repo_reports),"repo_status":dict(Counter(r["status"] for r in repo_reports)),"prs_inspected":sum(r.get("prs_inspected",0) for r in repo_reports),"rejections":dict(sum((Counter(r.get("rejections",{})) for r in repo_reports),Counter())),"errors":len(errors),"cases":dict(Counter(r["case"] for r in unique)),"raw_paths":sum(r.get("raw_paths",0) for r in rows),"raw_hops":dict(hop),"incomplete_enumeration":sum(not r.get("enumeration_complete",False) for r in unique),"canonical_issues":sum(bool(r.get("canonical")) for r in unique),"multihop_issues":len(multi),"multihop_shortfall":max(0,1000-len(multi)),"multihop_case_counts":dict(Counter(r["case"] for r in multi)),"multihop_hops":dict(Counter(r["multihop"]["hops"] for r in multi)),"multihop_repo_counts":dict(Counter(r["repo"] for r in multi)),"informative_multihop_issues":sum(r.get("informative_states",0)>0 for r in multi),"case1_top1":sum(r["target_rank"]==1 for r in direct),"case1_exact_ranks":dict(Counter(str(r["target_rank"]) for r in direct)),"case3_reverse_reachable":sum(r["reverse_reachable"] for r in c3),"case3_reverse_unreachable":sum(not r["reverse_reachable"] for r in c3),"case3_reverse_within4":sum(r["reverse_reachable_within4"] for r in c3),"case3_full_graph_reverse":sum(r["reverse_reachable_full_graph"] for r in c3),"case3_target_rank_bins":dict(Counter(rankbin(r["target_rank"]) for r in c3)),"case3_best_ancestor_bins":dict(Counter(r["best_ancestor_rank_bin"] for r in c3)),"case3_diagnostics":dict(hist),"case3_suspected_missing_edges":sum(bool(r.get("graph_diagnostics",{}).get("suspected_call_sites")) for r in c3),"case3_external_entrypoints":sum(bool(r.get("graph_diagnostics",{}).get("external_entrypoint")) for r in c3),"target_rank_bins":dict(Counter(rankbin(x) for x in rank)),"acc":{str(k):sum(x<=k for x in rank)/n if n else None for k in [1,5,10]},"mrr":sum(1/x for x in rank)/n if n else None,"query_truncated":sum(r.get("query_tokens",0)>r.get("model_max_tokens",10**9) for r in unique),"parse_error_issues":sum(r.get("graph_stats",{}).get("parse_errors",0)>0 for r in unique),"temporal_risk":sum(r.get("temporal_risk",True) for r in unique),"verified_text_history":sum(r.get("text_history_verified",False) for r in unique),"verified_causal_groundtruth":0,"benchmark_overlap":0,"shards_present":len(manifests),"expected_shards":expected,"training_ready_verified":0}
+    dump(out/"summary.json",result)
+    for name,data in {"all_issues":rows,"unique_issues":unique,"case1_all":direct,"case1_top1":[r for r in direct if r["target_rank"]==1],"case1_multihop":[r for r in multi if r["case"]=="case1_direct"],"case2_multihop":[r for r in multi if r["case"]=="case2_forward"],"case3_reverse_reachable":[r for r in c3 if r["reverse_reachable"]],"case3_unreachable":[r for r in c3 if not r["reverse_reachable"]],"case3_graph_diagnostics":c3,"multihop_candidates":multi,"multihop_1000":multi[:1000],"duplicates":duplicates,"errors":errors}.items():
+        with (out/(name+".jsonl")).open("w") as f:
+            for r in data:f.write(json.dumps(r,ensure_ascii=False)+"\n")
+        fields=["repo","issue_number","issue_url","pr_url","base_commit","target","case","target_rank","best_ancestor_rank","nearest_top10_distance","reverse_reachable","raw_paths","multihop_eligible","informative_states","diagnostics","canonical","multihop","artifact_path"]
+        with (out/(name+".csv")).open("w",newline="") as f:
+            w=csv.DictWriter(f,fieldnames=fields,extrasaction="ignore");w.writeheader()
+            for r in data:w.writerow({k:json.dumps(v,ensure_ascii=False) if isinstance(v,(dict,list)) else v for k,v in r.items()})
+    print(json.dumps(result,indent=2))
+    return result
+if __name__=="__main__":
+    p=argparse.ArgumentParser();p.add_argument("--root",required=True);p.add_argument("--output",required=True);p.add_argument("--expected-shards",type=int,default=20);a=p.parse_args();summarize(Path(a.root),Path(a.output),a.expected_shards)
