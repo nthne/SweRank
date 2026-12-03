@@ -46,13 +46,14 @@ jobs:
     timeout-minutes: 350
     strategy:
       fail-fast: false
-      max-parallel: 10
+      max-parallel: 4
       matrix:
         shard: [0,1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19]
     env:
       GITHUB_TOKEN: ${{ github.token }}
       TOKENIZERS_PARALLELISM: 'false'
-      OMP_NUM_THREADS: '4'
+      OMP_NUM_THREADS: '2'
+      MKL_NUM_THREADS: '2'
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
@@ -63,7 +64,7 @@ jobs:
           name: master-input
       - run: pip install torch==2.6.0 --index-url https://download.pytorch.org/whl/cpu
       - run: pip install sentence-transformers==3.4.1 transformers==4.51.3 einops numpy requests
-      - run: timeout 285m python src/collect/master_navigation_v2.py --repos-file candidates.txt --exclusions exclusions.json --output out --shard-index ${{ matrix.shard }} --shard-count 20 --model-revision "$(cat model_revision.txt)" --max-prs 200 --max-issues-per-repo 100 --raw-depth 8 || { rc=$?; if [ "$rc" != 124 ]; then exit "$rc"; fi; echo 'Time budget exhausted; partial dataset retained'; }
+      - run: timeout 285m python src/collect/master_navigation_v2.py --repos-file candidates.txt --exclusions exclusions.json --output out --shard-index ${{ matrix.shard }} --shard-count 20 --model-revision "$(cat model_revision.txt)" --max-prs 200 --max-issues-per-repo 100 --raw-depth 8 --embedding-max-tokens 2048 || { rc=$?; if [ "$rc" != 124 ]; then exit "$rc"; fi; echo 'Time budget exhausted; partial dataset retained'; }
       - uses: actions/upload-artifact@v4
         if: always()
         with:

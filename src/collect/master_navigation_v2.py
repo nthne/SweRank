@@ -162,10 +162,42 @@ def diagnostics(root,target,symbols,edges,stats):
                     hits.append({"caller":n,"line":s.start_line+call.lineno-1,"expression":ast.unparse(call.func),"status":"name_match_unresolved_not_proof"})
         except (SyntaxError,ValueError):pass
     return {"suspected_call_sites":hits,"external_entrypoint":stats.get("v2_external_entrypoints",{}).get(target),"parse_errors":stats.get("parse_errors"),"graph_completeness":"not_proven"}
+def encode_bounded(model, texts, prompt_name=None):
+    """Preserve full input; avoid quadratic attention allocations from long padded batches."""
+    import numpy as np
+    import gc
+    import torch
+    if not texts:return np.empty((0,0))
+    # Single-sequence batches for long inputs; short batches grouped by token length.
+    prefix=model.prompts.get(prompt_name,"") if prompt_name else ""
+    lengths=[len(model.tokenizer(prefix+s,truncation=True,max_length=model.max_seq_length)["input_ids"]) for s in texts]
+    order=sorted(range(len(texts)),key=lambda i:lengths[i])
+    result=[None]*len(texts)
+    pos=0
+    while pos<len(order):
+        n=lengths[order[pos]]
+        cap=16 if n<=256 else 8 if n<=512 else 2 if n<=1024 else 1
+        # Also constrain padding by the longest sequence in the actual batch.
+        batch=order[pos:pos+cap]
+        while len(batch)>1 and (lengths[batch[-1]]>1024 or len(batch)*lengths[batch[-1]]**2>2*1024**2):
+            batch=batch[:-1]
+        kwargs={"batch_size":len(batch),"normalize_embeddings":True,"show_progress_bar":False}
+        if prompt_name:kwargs["prompt_name"]=prompt_name
+        try:
+            with torch.inference_mode(): vectors=model.encode([texts[i] for i in batch],**kwargs)
+        except (RuntimeError,MemoryError) as exc:
+            if len(batch)==1 or not any(x in str(exc).lower() for x in ("memory","alloc","oom")):raise
+            gc.collect()
+            batch=batch[:1];kwargs["batch_size"]=1
+            with torch.inference_mode():vectors=model.encode([texts[batch[0]]],**kwargs)
+        for i,v in zip(batch,vectors):result[i]=np.asarray(v,dtype=np.float32)
+        pos+=len(batch)
+    return np.stack(result)
+
 def main():
     p=argparse.ArgumentParser()
     for n in ["repos-file","exclusions","output","model-revision"]:p.add_argument("--"+n,required=True)
-    for n,v in [("shard-index",0),("shard-count",1),("max-prs",200),("max-issues-per-repo",100),("pr-pages",20),("min-stars",100),("max-size-kb",150000),("max-functions",15000),("raw-depth",8),("path-safety-limit",0)]:p.add_argument("--"+n,type=int,default=v)
+    for n,v in [("shard-index",0),("shard-count",1),("max-prs",200),("max-issues-per-repo",100),("pr-pages",20),("min-stars",100),("max-size-kb",150000),("max-functions",15000),("raw-depth",8),("path-safety-limit",0),("embedding-max-tokens",2048)]:p.add_argument("--"+n,type=int,default=v)
     a=p.parse_args(); assert 0<=a.shard_index<a.shard_count and a.raw_depth>=H
     m=load(Path(a.exclusions));excluded=manifest_check(m)
     repos=sorted({s.strip().lower() for s in Path(a.repos_file).read_text().splitlines() if s.strip() and not s.startswith("#")})
@@ -173,14 +205,24 @@ def main():
     from sentence_transformers import SentenceTransformer
     import numpy as np
     model=SentenceTransformer(MODEL,revision=a.model_revision,trust_remote_code=True)
+    # On CPU, a full 8192-token attention matrix may exceed runner RAM even at batch 1.
+    # Keep full raw source/query, explicitly report embedding token budget; do not silently truncate.
+    original_model_max_tokens=model.max_seq_length
+    model.max_seq_length=min(original_model_max_tokens,a.embedding_max_tokens)
     with tempfile.TemporaryDirectory() as tmp:
         for repo in repos[a.shard_index::a.shard_count]:
             rd=dest/"repos"/repo.replace("/","__");rd.mkdir(parents=True,exist_ok=True)
-            if (rd/"complete.json").exists():continue
+            if (rd/"complete.json").exists() and not any(p.parent.joinpath("result.json").exists() is False for p in rd.glob("issues/*/error.json")):continue
             try:
                 if (rd/"collection.json").exists():c=load(rd/"collection.json"); rows,report=c["rows"],c["report"]
                 else:rows,report=repo_collect(repo,a,excluded,rd);dump(rd/"collection.json",{"rows":rows,"report":report})
-                for row in rows:
+                seen=set()
+                for row in sorted(rows,key=lambda x:(x["issue_number"],x.get("pr_merged_at") or "",x["pr_number"])):
+                    identity=(row["repo_id"],row["issue_number"])
+                    if identity in seen:
+                        append(rd/"duplicate_issue_prs.jsonl",{"instance_id":row["instance_id"],"issue_number":row["issue_number"],"pr_number":row["pr_number"],"reason":"earliest_merged_pr_selected_for_evaluation"})
+                        continue
+                    seen.add(identity)
                     d=rd/"issues"/row["instance_id"];d.mkdir(parents=True,exist_ok=True)
                     if (d/"result.json").exists():continue
                     dump(d/"issue.json",row)
@@ -193,8 +235,8 @@ def main():
                         if len(ids)>a.max_functions:raise ValueError("corpus_too_large")
                         if not ids:raise ValueError("empty_corpus")
                         docs=[symbols[n].path+"\n"+symbols[n].qualname+"\n"+symbols[n].source for n in ids]
-                        emb=model.encode(docs,batch_size=16,normalize_embeddings=True,show_progress_bar=False)
-                        q=model.encode([row["query"]],prompt_name="query",normalize_embeddings=True,show_progress_bar=False)[0]
+                        emb=encode_bounded(model,docs)
+                        q=encode_bounded(model,[row["query"]],prompt_name="query")[0]
                         ranked=sorted(zip(ids,(np.asarray(emb)@np.asarray(q)).tolist()),key=lambda x:(-x[1],x[0]))
                         dump(d/"ranking.json",ranked)
                         fr={}
@@ -203,7 +245,7 @@ def main():
                         with (d/"paths.jsonl.gz").open("wb") as raw:
                             with gzip.GzipFile(fileobj=raw,mode="wb",mtime=0) as f:
                                 result=analyze(row["target"],symbols,edges,ranked,a.raw_depth,lambda x:f.write((json.dumps(x,ensure_ascii=False)+"\n").encode()),row["instance_id"],row["repo"],row["base_commit"],a.path_safety_limit)
-                        result.update({"instance_id":row["instance_id"],"repo":row["repo"],"repo_id":row["repo_id"],"issue_number":row["issue_number"],"issue_url":row["issue_url"],"pr_url":row["pr_url"],"target":row["target"],"base_commit":row["base_commit"],"graph_stats":stats,"nodes":len(symbols),"edges":len(edges),"edge_types":dict(Counter(e["type"] for e in edges)),"query_tokens":len(model.tokenizer(model.prompts.get("query","")+row["query"],truncation=False)["input_ids"]),"model_max_tokens":model.max_seq_length,"temporal_risk":row["temporal_risk"],"text_history_verified":False,"groundtruth_review":"unverified"})
+                        result.update({"instance_id":row["instance_id"],"repo":row["repo"],"repo_id":row["repo_id"],"issue_number":row["issue_number"],"issue_url":row["issue_url"],"pr_url":row["pr_url"],"target":row["target"],"base_commit":row["base_commit"],"graph_stats":stats,"nodes":len(symbols),"edges":len(edges),"edge_types":dict(Counter(e["type"] for e in edges)),"query_tokens":len(model.tokenizer(model.prompts.get("query","")+row["query"],truncation=False)["input_ids"]),"model_max_tokens":model.max_seq_length,"original_model_max_tokens":original_model_max_tokens,"embedding_policy":"length_bucketed_cpu_2048_default","source_truncated_for_embedding":sum(len(model.tokenizer(doc,truncation=False)["input_ids"])>model.max_seq_length for doc in docs),"temporal_risk":row["temporal_risk"],"text_history_verified":False,"groundtruth_review":"unverified"})
                         if result["case"] in ("case3_no_topk_path","target_missing"):result["graph_diagnostics"]=diagnostics(root,row["target"],symbols,edges,stats)
                         if result.get("multihop"):
                             feats=[]; labels=[]
@@ -211,8 +253,12 @@ def main():
                             dump(d/"decision_features.json",feats);dump(d/"teacher_labels.json",labels)
                             result["informative_states"]=sum(any(c["label"]==1 for c in l["candidates"]) and any(c["label"]==0 for c in l["candidates"]) for l in labels)
                         dump(d/"result.json",result)
+                        (d/"error.json").unlink(missing_ok=True)
                         print("ISSUE",repo,row["issue_number"],result["case"],result.get("raw_paths",0),result.get("multihop_eligible",False),flush=True)
                     except Exception as e:dump(d/"error.json",{"instance_id":row["instance_id"],"error":str(e),"timestamp":stamp()});print("ISSUE ERROR",repo,row["issue_number"],str(e),flush=True)
-                dump(rd/"complete.json",report)
+                    finally:
+                        import gc
+                        gc.collect()
+                dump(rd/"complete.json",{**report,"issue_errors":sum(1 for p in rd.glob("issues/*/error.json") if not p.parent.joinpath("result.json").exists())})
             except Exception as e:dump(rd/"repo_error.json",{"repo":repo,"error":str(e)})
 if __name__=="__main__":main()
