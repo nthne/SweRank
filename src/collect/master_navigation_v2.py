@@ -5,7 +5,7 @@ from collections import Counter, defaultdict, deque
 from pathlib import Path
 from datetime import datetime, timezone
 from et1_single_root_paths import single_root, fixing_issues, code_checkout, is_source, is_test, MODEL
-from sample_sweloc import api
+from sample_sweloc import api, RateLimitDeferred
 from collect_all_pr_functions import source_at, diff_lines
 from typed_call_graph import collect_repo_v2
 from navigation_graph import adjacency, distance_to_targets
@@ -111,13 +111,18 @@ def repo_collect(repo,a,excluded,root):
     if repo in excluded or full in excluded:return [],{"repo":repo,"status":"benchmark_overlap"}
     if meta.get("fork") or meta.get("archived") or meta.get("disabled") or meta.get("language")!="Python" or not meta.get("has_issues") or meta.get("stargazers_count",0)<a.min_stars or meta.get("size",0)>a.max_size_kb:
         return [],{"repo":repo,"status":"quality_gate","canonical_repo":full}
-    dump(root/"repository.json",meta); rows=[]; counts=Counter(); inspected=0
+    dump(root/"repository.json",meta); checkpoint=root/"collection_progress.json"
+    previous=load(checkpoint) if checkpoint.exists() else {}
+    rows=previous.get("rows",[]);counts=Counter(previous.get("rejections",{}));inspected=previous.get("prs_inspected",0)
+    done=set(previous.get("processed_prs",[]))
+    def save_progress():
+        dump(checkpoint,{"rows":rows,"rejections":dict(counts),"prs_inspected":inspected,"processed_prs":sorted(done),"repo":full})
     for pr in stream_pages("/repos/"+full+"/pulls?state=closed&sort=updated&direction=desc",token,a.pr_pages):
         nums=fixing_issues(pr,full)
-        if not pr.get("merged_at") or not nums:continue
+        if not pr.get("merged_at") or not nums or pr["number"] in done:continue
         if inspected>=a.max_prs or len(rows)>=a.max_issues_per_repo:break
-        inspected+=1
         rec={"repo":full,"pr_number":pr["number"],"pr":pr,"issue_numbers":nums}
+        row_start=len(rows)
         try:
             detail=api(f"/repos/{full}/pulls/{pr['number']}",token)
             files=list(stream_pages(f"/repos/{full}/pulls/{pr['number']}/files",token,30))
@@ -140,8 +145,14 @@ def repo_collect(repo,a,excluded,root):
                 row={"instance_id":key(full,num,pr["number"],pr["base"]["sha"]),"repo":full,"repo_id":meta["id"],"issue_number":num,"pr_number":pr["number"],"issue_url":issue["html_url"],"pr_url":pr["html_url"],"base_commit":pr["base"]["sha"],"head_commit":pr["head"]["sha"],"target":target,"query":query,"issue":issue,"pr_created_at":cutoff,"pr_merged_at":pr["merged_at"],"temporal_risk":time_risk,"text_history_verified":False,"groundtruth":"single_existing_modified_function_proxy","link_evidence":"closing_keyword","bugfix_review":"unverified","test_changed":any(is_test(f["filename"]) for f in files)}
                 rows.append(row)
             rec["status"]="accepted_proxy"
+        except RateLimitDeferred:
+            del rows[row_start:]
+            save_progress()
+            raise
         except Exception as e:rec["status"]="rejected";rec["reason"]=str(e);counts[str(e).split(":")[0]]+=1
+        done.add(pr["number"]);inspected+=1
         append(root/"pr_audit.jsonl",rec)
+        save_progress()
     return rows,{"repo":full,"status":"eligible" if rows else "no_single_root_issue","prs_inspected":inspected,"issues":len(rows),"rejections":dict(counts)}
 def snapshot(root,sha,dest):
     dest.mkdir(parents=True,exist_ok=True); p=dest/(sha+".tar.gz")
@@ -149,7 +160,8 @@ def snapshot(root,sha,dest):
         t=p.with_suffix(".tmp")
         with t.open("wb") as f:subprocess.run(["git","-C",str(root),"archive","--format=tar.gz",sha],stdout=f,check=True,timeout=300)
         t.replace(p)
-    return {"file":p.name,"sha256":digest(p.read_bytes()),"bytes":p.stat().st_size,"commit":sha,"format":"git archive; excludes submodule contents"}
+    with p.open("rb") as f:checksum=hashlib.file_digest(f,"sha256").hexdigest()
+    return {"file":p.name,"sha256":checksum,"bytes":p.stat().st_size,"commit":sha,"format":"git archive; excludes submodule contents"}
 def diagnostics(root,target,symbols,edges,stats):
     name=target.rsplit("/",1)[-1]; known={e["source"] for e in edges if e["target"]==target}; hits=[]
     for n,s in symbols.items():
@@ -260,5 +272,10 @@ def main():
                         import gc
                         gc.collect()
                 dump(rd/"complete.json",{**report,"issue_errors":sum(1 for p in rd.glob("issues/*/error.json") if not p.parent.joinpath("result.json").exists())})
+            except RateLimitDeferred as e:
+                dump(rd/"api_deferred.json",{"repo":repo,"reason":str(e),"timestamp":stamp()})
+                dump(dest/"shard_deferred.json",{"repo":repo,"reason":str(e),"timestamp":stamp(),"status":"incomplete_api_budget"})
+                print("SHARD DEFERRED",repo,str(e),flush=True)
+                break
             except Exception as e:dump(rd/"repo_error.json",{"repo":repo,"error":str(e)})
 if __name__=="__main__":main()

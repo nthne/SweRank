@@ -1,8 +1,13 @@
 import sys,unittest
+from unittest.mock import patch
+from urllib.error import HTTPError
+from io import BytesIO
+from email.message import Message
 from pathlib import Path
 from types import SimpleNamespace
 sys.path.insert(0,str(Path(__file__).resolve().parents[1]/"src"/"collect"))
 from master_navigation_v2 import analyze,simple_paths,manifest_check,decision_rows
+from sample_sweloc import api, RateLimitDeferred
 class MasterTests(unittest.TestCase):
     def fixture(self,rank=12):
         names=["A","B","T","C","D"]+[f"X{i}" for i in range(20)]
@@ -30,6 +35,15 @@ class MasterTests(unittest.TestCase):
         s,e,r=self.fixture();a=analyze("T",s,e,r)
         for f,l in decision_rows(a["multihop"],s,e,r):
             self.assertNotIn("target",f);self.assertTrue(all("label" not in c and "teacher_distance" not in c for c in f["candidates"]))
+    def test_api_quota_deferred(self):
+        h=Message();h["X-RateLimit-Remaining"]="0";h["Retry-After"]="9999"
+        e=HTTPError("https://api.github.com/repos/x/y",403,"Forbidden",h,BytesIO(b'{"message":"API rate limit exceeded"}'))
+        with patch("sample_sweloc.urlopen",side_effect=e),patch("sample_sweloc.time.sleep"),patch.dict("os.environ",{"SWERANK_API_MAX_WAIT":"2"}):
+            with self.assertRaises(RateLimitDeferred):api("/repos/x/y","")
+    def test_unknown_403_stops(self):
+        e=HTTPError("https://api.github.com/repos/x/y",403,"Forbidden",Message(),BytesIO(b'{"message":"Forbidden"}'))
+        with patch("sample_sweloc.urlopen",side_effect=e),patch("sample_sweloc.time.sleep"):
+            with self.assertRaises(RateLimitDeferred):api("/repos/x/y","")
     def test_fail_closed(self):
         with self.assertRaises(ValueError):manifest_check({"policy":"fail_closed_repository_level_exclusion","excluded_repos":["x/y"],"sources":[]})
 if __name__=="__main__":unittest.main()
