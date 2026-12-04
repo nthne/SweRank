@@ -17,6 +17,8 @@ from navigation_resume import write, read, merge, validate_result, candidate_dig
 from navigation_preflight import validate
 from master_navigation_v2 import analyze, repo_collect, encode_cached, MODEL, config_for
 from run_navigation_chunk import run
+from navigation_progress import Progress, snapshot
+from watch_navigation_run import progress_from_artifacts, observe
 
 
 class ResumeTests(unittest.TestCase):
@@ -196,6 +198,37 @@ class ResumeTests(unittest.TestCase):
             replay(source,self.root / "replay",10)
         self.assertEqual(read(source / "smoke_validation.json")["status"],"passed")
         self.assertEqual((source / "repos/x__y/issues/1/result.json").read_bytes(),original)
+
+    def test_progress_counts_unique_issues_and_keeps_embedding_checkpoint(self):
+        root=self.source("source",[1,2]) / "shard"
+        write(root / "repos/x__y/issues/1/restored.json",{"source":"old"})
+        progress=Progress(root,3)
+        progress.update("embedding",repo="x/y",embedding={"new_completed":16,"new_total":40,"cache_hits":20})
+        state=snapshot(root)
+        self.assertEqual(state["evaluated_unique"],2)
+        self.assertEqual(state["restored_unique"],1)
+        self.assertEqual(state["new_unique"],1)
+        self.assertEqual(state["accepted_unique"],2)
+        self.assertEqual(state["embedding"]["new_completed"],16)
+        self.assertEqual(state["shard"],3)
+        progress.update("ranking")
+        self.assertNotIn("embedding",read(root / "progress.json"))
+
+    def test_watcher_merges_latest_heartbeats_without_resetting_other_shards(self):
+        artifacts=[{"name":"progress-s2-e12-n3-m2-r9-a20-b16-z32-gembedding-t200", "id":2,"created_at":"now"},
+                   {"name":"progress-s2-e10-n1-m1-r9-a18-b0-z32-gembedding-t100", "id":1,"created_at":"old"}]
+        state=progress_from_artifacts(artifacts,{"0":{"epoch":50,"evaluated_unique":4}})
+        self.assertEqual(state["2"]["evaluated_unique"],12)
+        self.assertEqual(state["2"]["embedding_completed"],16)
+        self.assertEqual(state["0"]["evaluated_unique"],4)
+        jobs=[{"id":1,"name":"crawl (2)","status":"in_progress","conclusion":None,"steps":[]},
+              {"id":2,"name":"aggregate","status":"queued","conclusion":None,"steps":[]}]
+        with patch("watch_navigation_run.fetch",side_effect=[{"jobs":jobs},{"artifacts":artifacts}]):
+            self.assertFalse(observe("nthne/SweRank",123,self.root / "tracking"))
+        observed=read(self.root / "tracking/latest.json")
+        self.assertEqual(observed["counts"]["running"],1)
+        self.assertEqual(observed["metrics_shards_observed"],1)
+        self.assertEqual(observed["totals_observed"]["new_unique"],3)
 
 
 if __name__ == "__main__":

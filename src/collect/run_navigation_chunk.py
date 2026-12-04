@@ -3,15 +3,29 @@ import argparse
 import os
 import signal
 import subprocess
+import time
 from pathlib import Path
 from navigation_resume import write
+from navigation_progress import heartbeat
 
 
 def run(command, output, seconds):
     output = Path(output)
     process = subprocess.Popen(command, start_new_session=os.name != "nt")
+    deadline=time.monotonic()+seconds
+    last_publish=0
     try:
-        rc = process.wait(timeout=seconds)
+        while True:
+            current=time.monotonic()
+            heartbeat(output,publish=current-last_publish>=300)
+            if current-last_publish>=300:last_publish=current
+            remaining=deadline-time.monotonic()
+            if remaining<=0:raise subprocess.TimeoutExpired(command,seconds)
+            try:
+                rc=process.wait(timeout=min(60,remaining))
+                break
+            except subprocess.TimeoutExpired:
+                if time.monotonic()>=deadline:raise
     except subprocess.TimeoutExpired:
         if os.name != "nt":
             os.killpg(process.pid, signal.SIGTERM)
@@ -27,11 +41,14 @@ def run(command, output, seconds):
             process.wait()
         write(output / "shard_timeout.json", {"status": "incomplete_time_budget", "seconds": seconds})
         print("Time budget exhausted; checkpoint retained", flush=True)
+        heartbeat(output,publish=True)
         return
     if rc:
         write(output / "shard_failed.json", {"status": "collector_failed", "exit_code": rc})
+        heartbeat(output,publish=True)
         raise SystemExit(rc)
     (output / "shard_failed.json").unlink(missing_ok=True)
+    heartbeat(output,publish=True)
 
 
 if __name__ == "__main__":

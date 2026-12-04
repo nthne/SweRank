@@ -1,7 +1,7 @@
 name: Master navigation V2 - resumable crawl
 on:
   push:
-    branches: [experiment/single-root-navigation-v2, fix/crawl-resume-speed]
+    branches: [experiment/single-root-navigation-v2, fix/crawl-resume-speed, crawl/resume-tracked]
     paths: ['.github/workflows/master-navigation-v2.yml', '.github/actions/restore-navigation/**', 'src/collect/**', 'tests/test_navigation_resume.py', 'tests/test_master_navigation_v2.py']
   workflow_dispatch:
     inputs:
@@ -20,7 +20,7 @@ on:
         default: '47140566618'
         description: Additional checkpoint source; old artifacts remain untouched
       checkpoint_run:
-        default: '47291180813'
+        default: '47295127823'
         description: Additional rolling checkpoint; preserves embedding work from the previous smoke
 permissions:
   contents: read
@@ -59,12 +59,15 @@ jobs:
       - id: plan
         uses: actions/github-script@v7
         env:
-          MODE: ${{ inputs.mode || 'smoke' }}
+          MODE: ${{ inputs.mode || (github.ref_name == 'crawl/resume-tracked' && 'full' || 'smoke') }}
         with:
           script: |
             if (process.env.MODE === 'full') {
               const runs = await github.paginate(github.rest.actions.listWorkflowRuns, {...context.repo, workflow_id:'master-navigation-v2.yml', per_page:100});
-              const active = runs.filter(r => r.id !== context.runId && !['completed','waiting','pending'].includes(r.status));
+              const legacy = new Set([47183827312,47140566618]);
+              const draining = runs.filter(r => legacy.has(r.id) && r.status !== 'completed');
+              core.notice(`Keeping legacy runs until their checkpoints upload: ${draining.map(r=>r.id).join(',')}`);
+              const active = runs.filter(r => r.id !== context.runId && !legacy.has(r.id) && !['completed','waiting','pending'].includes(r.status));
               if (active.length) throw Error(`Wait for existing crawl uploads before full mode: ${active.map(r=>r.id).join(',')}`);
             }
             core.setOutput('shards', JSON.stringify(process.env.MODE === 'full' ? [...Array(20).keys()] : [0]));
@@ -120,7 +123,7 @@ jobs:
       MKL_NUM_THREADS: '2'
       PYTHONUNBUFFERED: '1'
       SHARD: ${{ matrix.shard }}
-      MODE: ${{ inputs.mode || 'smoke' }}
+      MODE: ${{ inputs.mode || (github.ref_name == 'crawl/resume-tracked' && 'full' || 'smoke') }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
@@ -137,7 +140,7 @@ jobs:
           name: master-input
       - uses: ./.github/actions/restore-navigation
         with:
-          source-run: ${{ inputs.checkpoint_run || '47291180813' }}
+          source-run: ${{ inputs.checkpoint_run || '47295127823' }}
           shard: ${{ matrix.shard }}
           destination: restore/checkpoint
           token: ${{ github.token }}
@@ -171,14 +174,19 @@ jobs:
       - run: pip install torch==2.6.0 --index-url https://download.pytorch.org/whl/cpu
       - run: pip install sentence-transformers==3.4.1 transformers==4.51.3 einops numpy requests
       - name: Crawl first bounded chunk
+        uses: actions/github-script@v7
         env:
           GITHUB_TOKEN: ${{ secrets.SWERANK_CRAWL_TOKEN }}
-        run: |
-          if [ "$MODE" = smoke ]; then
-            python src/collect/navigation_smoke.py --root out --output smoke-replay --seconds 1200
-          else
-            python src/collect/run_navigation_chunk.py --output out --seconds 4500 -- python src/collect/master_navigation_v2.py --repos-file candidates.txt --exclusions exclusions.json --output out --shard-index "$SHARD" --shard-count 20 --model-revision "$(cat model_revision.txt)" --max-prs 200 --max-issues-per-repo 100 --raw-depth 8 --embedding-max-tokens 2048
-          fi
+        with:
+          script: |
+            const fs = require('fs');
+            const {spawn} = require('child_process');
+            const common = ['src/collect/master_navigation_v2.py','--repos-file','candidates.txt','--exclusions','exclusions.json','--output','out','--shard-index',process.env.SHARD,'--shard-count','20','--model-revision',fs.readFileSync('model_revision.txt','utf8').trim(),'--max-prs','200','--max-issues-per-repo','100','--raw-depth','8','--embedding-max-tokens','2048'];
+            const args = process.env.MODE === 'smoke'
+              ? ['src/collect/navigation_smoke.py','--root','out','--output','smoke-replay','--seconds','1200']
+              : ['src/collect/run_navigation_chunk.py','--output','out','--seconds','4500','--','python',...common];
+            const child = spawn('python',args,{stdio:'inherit'});
+            await new Promise((resolve,reject) => {child.on('error',reject);child.on('exit',code => code===0 ? resolve() : reject(Error(`Collector exit ${code}`)));});
       - uses: actions/upload-artifact@v4
         if: always()
         with:
@@ -187,13 +195,19 @@ jobs:
           if-no-files-found: error
           retention-days: 90
       - name: Crawl second bounded chunk
-        if: success() && (inputs.mode == 'full')
+        if: success() && env.MODE == 'full'
+        uses: actions/github-script@v7
         env:
           GITHUB_TOKEN: ${{ secrets.SWERANK_CRAWL_TOKEN }}
-        run: |
-          if [ ! -f out/shard_complete.json ] && [ ! -f out/shard_deferred.json ]; then
-            python src/collect/run_navigation_chunk.py --output out --seconds 4500 -- python src/collect/master_navigation_v2.py --repos-file candidates.txt --exclusions exclusions.json --output out --shard-index "$SHARD" --shard-count 20 --model-revision "$(cat model_revision.txt)" --max-prs 200 --max-issues-per-repo 100 --raw-depth 8 --embedding-max-tokens 2048
-          fi
+        with:
+          script: |
+            const fs = require('fs');
+            const {spawn} = require('child_process');
+            if (!fs.existsSync('out/shard_complete.json') && !fs.existsSync('out/shard_deferred.json')) {
+              const args = ['src/collect/run_navigation_chunk.py','--output','out','--seconds','4500','--','python','src/collect/master_navigation_v2.py','--repos-file','candidates.txt','--exclusions','exclusions.json','--output','out','--shard-index',process.env.SHARD,'--shard-count','20','--model-revision',fs.readFileSync('model_revision.txt','utf8').trim(),'--max-prs','200','--max-issues-per-repo','100','--raw-depth','8','--embedding-max-tokens','2048'];
+              const child=spawn('python',args,{stdio:'inherit'});
+              await new Promise((resolve,reject) => {child.on('error',reject);child.on('exit',code => code===0 ? resolve() : reject(Error(`Collector exit ${code}`)));});
+            }
       - uses: actions/upload-artifact@v4
         if: always()
         with:
@@ -218,7 +232,7 @@ jobs:
           PY
           fi
       - uses: actions/upload-artifact@v4
-        if: always() && (inputs.mode != 'full')
+        if: always() && env.MODE != 'full'
         with:
           name: master-smoke-replay
           path: smoke-replay/
