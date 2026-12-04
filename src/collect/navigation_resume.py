@@ -102,7 +102,13 @@ def selected_rows(rows):
             yield row
 
 
-def merge(sources, output, expected, repos_file, excluded):
+def restore_plan(source_candidates, target_candidates, shard, count):
+    """Map a frozen destination shard back to every contributing ORIGINAL source shard."""
+    wanted = set(candidates(target_candidates)[shard::count])
+    return sorted({i % count for i, repo in enumerate(candidates(source_candidates)) if repo in wanted})
+
+
+def merge(sources, output, expected, repos_file, excluded, repartition=False):
     """Sources contain shard/ and input/ downloaded from the SAME run by the restore action."""
     output = Path(output)
     output.mkdir(parents=True, exist_ok=True)
@@ -114,9 +120,11 @@ def merge(sources, output, expected, repos_file, excluded):
             log.append({"source": str(source), "status": "missing_shard"})
             continue
         config = read(source / "shard" / "config.json")
-        if (not compatible(config, expected) or candidate_digest(source / "input" / "candidates.txt") != fingerprint
+        source_fingerprint = candidate_digest(source / "input" / "candidates.txt")
+        comparison = {**expected, "shard_index":config["shard_index"]} if repartition else expected
+        if (not compatible(config, comparison) or (not repartition and source_fingerprint != fingerprint)
                 or (source / "input" / "model_revision.txt").read_text().strip() != expected["model_revision"]
-                or config.get("candidate_digest", fingerprint) != fingerprint):
+                or config.get("candidate_digest", source_fingerprint) != source_fingerprint):
             log.append({"source": str(source), "status": "incompatible"})
             continue
         # Do not accept an unknown graph/corpus implementation as equivalent to legacy V2.
@@ -129,11 +137,14 @@ def merge(sources, output, expected, repos_file, excluded):
             if read(source / "provenance.json")["head_sha"] not in (
                     "841b0da32b001149c439a9de5326b97ac59f924a", "155225d8d7498498b484938ede5122f3cec065c5"):
                 raise ValueError("unrecognized legacy graph implementation")
+        original_shard = set(candidates(source / "input" / "candidates.txt")[config["shard_index"]::config["shard_count"]])
         for rd in sorted((source / "shard" / "repos").iterdir()):
             if not rd.is_dir() or not (rd / "repository.json").exists():
                 continue
             meta = read(rd / "repository.json")
             full = meta["full_name"].lower()
+            if not any(repo.replace("/", "__") == rd.name for repo in original_shard):
+                raise ValueError("repository is not assigned to its original source shard")
             # Candidate aliases are verified against saved canonical metadata, never decoded as identity.
             aliases = [repo for repo in allowed if repo.replace("/", "__") == rd.name]
             if full in excluded or not aliases:
@@ -191,6 +202,13 @@ def merge(sources, output, expected, repos_file, excluded):
                         write(dest / "snapshot.json", {**snap, "file": archive.name})
                         write(dest / "restored.json", {"source": str(source), "instance_id": issue_dir.name})
                     log.append({"source": str(source), "instance_id": issue_dir.name, "status": "restored_result"})
+                    frozen_row = read(dest / "issue.json")
+                    previous_row = state["rows"].get(issue_dir.name)
+                    if previous_row and previous_row != frozen_row:
+                        alternatives = target / "collection_row_alternatives.jsonl"
+                        with alternatives.open("a", encoding="utf8") as stream:
+                            stream.write(json.dumps({"source":str(source), "row":previous_row}) + "\n")
+                    state["rows"][issue_dir.name] = frozen_row
                 else:
                     log.append({"source": str(source), "instance_id": issue_dir.name, "status": "recompute", "reason": reason})
                     if not dest.exists():
@@ -253,7 +271,8 @@ if __name__ == "__main__":
     p.add_argument("--config", required=True)
     p.add_argument("--candidates", required=True)
     p.add_argument("--exclusions", required=True)
+    p.add_argument("--repartition", action="store_true")
     a = p.parse_args()
-    events = merge(a.sources, a.output, read(a.config), a.candidates, set(read(a.exclusions)["excluded_repos"]))
+    events = merge(a.sources, a.output, read(a.config), a.candidates, set(read(a.exclusions)["excluded_repos"]), a.repartition)
     if any(e["status"] == "incompatible" for e in events):
         raise SystemExit("Incompatible source artifacts; preserved sources must be reported separately")

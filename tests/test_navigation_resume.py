@@ -13,7 +13,7 @@ from types import SimpleNamespace
 from unittest.mock import patch
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "src" / "collect"))
-from navigation_resume import write, read, merge, validate_result, candidate_digest, selected_rows
+from navigation_resume import write, read, merge, validate_result, candidate_digest, selected_rows, restore_plan
 from navigation_preflight import validate
 from master_navigation_v2 import analyze, repo_collect, encode_cached, MODEL, config_for
 from run_navigation_chunk import run
@@ -106,6 +106,19 @@ class ResumeTests(unittest.TestCase):
         (source / "input/candidates.txt").write_text("different/repo")
         merge([source],self.root / "wrong_candidates",self.config,self.repos,set())
         self.assertFalse(list((self.root / "wrong_candidates").glob("repos/*")))
+
+    def test_reshuffled_candidates_map_original_shards_without_recomputing(self):
+        source=self.source("source", [1])
+        config={**self.config,"shard_count":2,"shard_index":0}
+        write(source / "shard/config.json",config)
+        self.repos.write_text("a/a\nx/y\n",encoding="utf8")
+        expected={**config,"shard_index":1}
+        self.assertEqual(restore_plan(source / "input/candidates.txt",self.repos,1,2),[0])
+        merge([source],self.root / "mapped",expected,self.repos,set(),True)
+        self.assertTrue(validate_result(self.root / "mapped/repos/x__y/issues/1")[0])
+        write(source / "shard/config.json",{**config,"shard_index":1})
+        with self.assertRaisesRegex(ValueError,"original source shard"):
+            merge([source],self.root / "wrong_shard",expected,self.repos,set(),True)
 
     def test_validation_rejects_corruption(self):
         source = self.source("source", [1])

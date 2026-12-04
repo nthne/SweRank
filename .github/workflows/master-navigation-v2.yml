@@ -1,4 +1,4 @@
-﻿name: Master navigation V2 - resumable crawl
+name: Master navigation V2 - resumable crawl
 on:
   push:
     branches: [experiment/single-root-navigation-v2, fix/crawl-resume-speed]
@@ -147,7 +147,7 @@ jobs:
       - name: Validate and merge compatible checkpoints before model installation
         run: |
           python src/collect/master_navigation_v2.py --repos-file candidates.txt --exclusions exclusions.json --output out --shard-index "$SHARD" --shard-count 20 --model-revision "$(cat model_revision.txt)" --max-prs 200 --max-issues-per-repo 100 --raw-depth 8 --embedding-max-tokens 2048 --config-only
-          python src/collect/navigation_resume.py --sources restore/primary restore/secondary --output out --config out/config.json --candidates candidates.txt --exclusions exclusions.json
+          python src/collect/navigation_resume.py --repartition --sources restore/primary/parts/* restore/secondary/parts/* --output out --config out/config.json --candidates candidates.txt --exclusions exclusions.json
           cp input_provenance.json out/
           cp restore/primary/provenance.json out/resume_primary.json
           cp restore/secondary/provenance.json out/resume_secondary.json

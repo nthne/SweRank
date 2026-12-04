@@ -1,5 +1,5 @@
-name: Restore one immutable navigation shard
-description: List artifacts first and download through the official Actions client; fail on access or integrity errors.
+﻿name: Restore mapped immutable navigation shards
+description: Map frozen candidate lists and download all contributing source shards with the official Actions artifact client.
 inputs:
   source-run:
     required: true
@@ -16,7 +16,6 @@ runs:
       uses: actions/github-script@v7
       env:
         SOURCE_RUN: ${{ inputs.source-run }}
-        SHARD: ${{ inputs.shard }}
         DESTINATION: ${{ inputs.destination }}
       with:
         github-token: ${{ inputs.token }}
@@ -29,28 +28,52 @@ runs:
           const artifacts = await github.paginate(github.rest.actions.listWorkflowRunArtifacts, {...context.repo, run_id, per_page:100});
           const input = artifacts.find(a => a.name === 'master-input');
           if (!input || input.expired) throw Error('Source master-input missing or expired');
-          const name = `master-shard-${process.env.SHARD}`;
-          const shard = artifacts.find(a => a.name === name) || artifacts
-            .filter(a => a.name.startsWith(`master-checkpoint-${process.env.SHARD}-`))
-            .sort((a,b) => b.created_at.localeCompare(a.created_at))[0];
-          if (shard?.expired) throw Error('Source shard expired');
-          const disk = fs.statfsSync('.');
-          if (shard && disk.bavail * disk.bsize < 3 * shard.size_in_bytes + 2 * 1024**3) throw Error('Insufficient disk for safe shard restore');
           fs.mkdirSync(process.env.DESTINATION, {recursive:true});
-          fs.writeFileSync(`${process.env.DESTINATION}/provenance.json`, JSON.stringify({run_id, head_sha:run.head_sha, input, shard:shard || null},null,2));
+          fs.writeFileSync(`${process.env.DESTINATION}/provenance.json`, JSON.stringify({run_id, head_sha:run.head_sha, artifacts},null,2));
           core.setOutput('input-id', String(input.id));
-          core.setOutput('shard-id', shard ? String(shard.id) : '');
-          core.info(shard ? `Restoring ${shard.name} from ${run_id}` : `No uploaded shard ${process.env.SHARD} yet in ${run_id}`);
     - uses: actions/download-artifact@v4
       with:
         artifact-ids: ${{ steps.inventory.outputs.input-id }}
         run-id: ${{ inputs.source-run }}
         github-token: ${{ inputs.token }}
         path: ${{ inputs.destination }}/input
-    - uses: actions/download-artifact@v4
-      if: steps.inventory.outputs.shard-id != ''
+    - name: Install the same artifact client used by download-artifact v4
+      shell: bash
+      run: |
+        if [ ! -d "$RUNNER_TEMP/navigation-artifact-client/node_modules/@actions/artifact" ]; then
+          npm install --prefix "$RUNNER_TEMP/navigation-artifact-client" --no-audit --no-fund @actions/artifact@2.3.2
+        fi
+    - name: Download shards by verified source assignment
+      uses: actions/github-script@v7
+      env:
+        SHARD: ${{ inputs.shard }}
+        DESTINATION: ${{ inputs.destination }}
+        ACTIONS_READ_TOKEN: ${{ inputs.token }}
       with:
-        artifact-ids: ${{ steps.inventory.outputs.shard-id }}
-        run-id: ${{ inputs.source-run }}
         github-token: ${{ inputs.token }}
-        path: ${{ inputs.destination }}/shard
+        script: |
+          const fs = require('fs');
+          const path = require('path');
+          const {execFileSync} = require('child_process');
+          const {DefaultArtifactClient} = require(path.join(process.env.RUNNER_TEMP,'navigation-artifact-client/node_modules/@actions/artifact'));
+          const client = new DefaultArtifactClient();
+          const dest = process.env.DESTINATION;
+          const provenance = JSON.parse(fs.readFileSync(`${dest}/provenance.json`, 'utf8'));
+          const plan = JSON.parse(execFileSync('python', ['-c', "import sys,json;sys.path.insert(0,'src/collect');from navigation_resume import restore_plan;print(json.dumps(restore_plan(sys.argv[1],sys.argv[2],int(sys.argv[3]),20)))", `${dest}/input/candidates.txt`, 'candidates.txt', process.env.SHARD], {encoding:'utf8'}));
+          core.info(`Target shard ${process.env.SHARD} needs source shards ${plan.join(',')} from ${provenance.run_id}`);
+          for (const shard of plan) {
+            const artifacts = provenance.artifacts;
+            const artifact = artifacts.find(a => a.name === `master-shard-${shard}`) || artifacts
+              .filter(a => a.name.startsWith(`master-checkpoint-${shard}-`))
+              .sort((a,b) => b.created_at.localeCompare(a.created_at))[0];
+            if (!artifact) { core.info(`Source shard ${shard} has no uploaded artifact yet`); continue; }
+            if (artifact.expired) throw Error(`Source shard ${shard} expired`);
+            const disk = fs.statfsSync('.');
+            if (disk.bavail * disk.bsize < 3 * artifact.size_in_bytes + 2 * 1024**3) throw Error('Insufficient disk for safe restore');
+            const part = `${dest}/parts/${shard}`;
+            fs.mkdirSync(part, {recursive:true});
+            fs.cpSync(`${dest}/input`, `${part}/input`, {recursive:true});
+            fs.writeFileSync(`${part}/provenance.json`, JSON.stringify({...provenance, artifact, source_shard:shard},null,2));
+            const result = await client.downloadArtifact(artifact.id, {path:`${part}/shard`, findBy:{token:process.env.ACTIONS_READ_TOKEN, workflowRunId:provenance.run_id, repositoryOwner:context.repo.owner, repositoryName:context.repo.repo}});
+            if (result.digestMismatch) throw Error(`Artifact ${artifact.id} digest mismatch`);
+          }
