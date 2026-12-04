@@ -1,0 +1,56 @@
+name: Restore one immutable navigation shard
+description: List artifacts first and download through the official Actions client; fail on access or integrity errors.
+inputs:
+  source-run:
+    required: true
+  shard:
+    required: true
+  destination:
+    required: true
+  token:
+    required: true
+runs:
+  using: composite
+  steps:
+    - id: inventory
+      uses: actions/github-script@v7
+      env:
+        SOURCE_RUN: ${{ inputs.source-run }}
+        SHARD: ${{ inputs.shard }}
+        DESTINATION: ${{ inputs.destination }}
+      with:
+        github-token: ${{ inputs.token }}
+        script: |
+          const fs = require('fs');
+          const run_id = Number(process.env.SOURCE_RUN);
+          if (!Number.isSafeInteger(run_id) || run_id <= 0) throw Error('Invalid source run');
+          const {data: run} = await github.rest.actions.getWorkflowRun({...context.repo, run_id});
+          if (run.path !== '.github/workflows/master-navigation-v2.yml') throw Error('Unexpected source workflow');
+          const artifacts = await github.paginate(github.rest.actions.listWorkflowRunArtifacts, {...context.repo, run_id, per_page:100});
+          const input = artifacts.find(a => a.name === 'master-input');
+          if (!input || input.expired) throw Error('Source master-input missing or expired');
+          const name = `master-shard-${process.env.SHARD}`;
+          const shard = artifacts.find(a => a.name === name) || artifacts
+            .filter(a => a.name.startsWith(`master-checkpoint-${process.env.SHARD}-`))
+            .sort((a,b) => b.created_at.localeCompare(a.created_at))[0];
+          if (shard?.expired) throw Error('Source shard expired');
+          const disk = fs.statfsSync('.');
+          if (shard && disk.bavail * disk.bsize < 3 * shard.size_in_bytes + 2 * 1024**3) throw Error('Insufficient disk for safe shard restore');
+          fs.mkdirSync(process.env.DESTINATION, {recursive:true});
+          fs.writeFileSync(`${process.env.DESTINATION}/provenance.json`, JSON.stringify({run_id, head_sha:run.head_sha, input, shard:shard || null},null,2));
+          core.setOutput('input-id', String(input.id));
+          core.setOutput('shard-id', shard ? String(shard.id) : '');
+          core.info(shard ? `Restoring ${shard.name} from ${run_id}` : `No uploaded shard ${process.env.SHARD} yet in ${run_id}`);
+    - uses: actions/download-artifact@v4
+      with:
+        artifact-ids: ${{ steps.inventory.outputs.input-id }}
+        run-id: ${{ inputs.source-run }}
+        github-token: ${{ inputs.token }}
+        path: ${{ inputs.destination }}/input
+    - uses: actions/download-artifact@v4
+      if: steps.inventory.outputs.shard-id != ''
+      with:
+        artifact-ids: ${{ steps.inventory.outputs.shard-id }}
+        run-id: ${{ inputs.source-run }}
+        github-token: ${{ inputs.token }}
+        path: ${{ inputs.destination }}/shard

@@ -10,6 +10,7 @@ from collect_all_pr_functions import source_at, diff_lines
 from typed_call_graph import collect_repo_v2
 from navigation_graph import adjacency, distance_to_targets
 from build_benchmark_exclusions import BENCHMARKS
+from navigation_resume import candidates, candidate_digest, compatible, validate_result, selected_rows
 
 H=4
 K=10
@@ -19,8 +20,8 @@ def digest(x): return hashlib.sha256(x).hexdigest()
 def key(*x): return digest(json.dumps(x,sort_keys=True).encode())
 def dump(p,x):
     p.parent.mkdir(parents=True,exist_ok=True)
-    t=p.with_suffix(p.suffix+".tmp"); t.write_text(json.dumps(x,ensure_ascii=False,indent=2)); t.replace(p)
-def load(p): return json.loads(p.read_text())
+    t=p.with_suffix(p.suffix+".tmp"); t.write_text(json.dumps(x,ensure_ascii=False,indent=2),encoding="utf8"); t.replace(p)
+def load(p): return json.loads(p.read_text(encoding="utf8"))
 def append(p,x):
     p.parent.mkdir(parents=True,exist_ok=True)
     with p.open("a",encoding="utf8") as f: f.write(json.dumps(x,ensure_ascii=False)+"\n")
@@ -29,11 +30,14 @@ def readlines(p):
         with p.open(encoding="utf8") as f:
             for l in f:
                 if l.strip(): yield json.loads(l)
-def stream_pages(path,token,max_pages):
+def stream_pages(path,token,max_pages,cache=None):
     for page in range(1,max_pages+1):
         sep="&" if "?" in path else "?"
-        batch=api(f"{path}{sep}per_page=100&page={page}",token)
+        url=f"{path}{sep}per_page=100&page={page}"
+        cached=cache/(key(url)+".json") if cache else None
+        batch=load(cached) if cached and cached.exists() else api(url,token)
         if not isinstance(batch,list): raise ValueError("expected list")
+        if cached and not cached.exists():dump(cached,batch)
         yield from batch
         if len(batch)<100:return
 def rankbin(r):
@@ -117,7 +121,11 @@ def repo_collect(repo,a,excluded,root):
     done=set(previous.get("processed_prs",[]))
     def save_progress():
         dump(checkpoint,{"rows":rows,"rejections":dict(counts),"prs_inspected":inspected,"processed_prs":sorted(done),"repo":full})
-    for pr in stream_pages("/repos/"+full+"/pulls?state=closed&sort=updated&direction=desc",token,a.pr_pages):
+    def source(sha,name):
+        cached=root/"source_cache"/(key(full,sha,name)+".json")
+        if cached.exists():return load(cached)["text"]
+        text=source_at(full,sha,name,token);dump(cached,{"text":text});return text
+    for pr in stream_pages("/repos/"+full+"/pulls?state=closed&sort=updated&direction=desc",token,a.pr_pages,root/"pr_pages"):
         nums=fixing_issues(pr,full)
         if not pr.get("merged_at") or not nums or pr["number"] in done:continue
         if inspected>=a.max_prs or len(rows)>=a.max_issues_per_repo:break
@@ -132,7 +140,7 @@ def repo_collect(repo,a,excluded,root):
                 if is_source(f["filename"]):
                     old,new=diff_lines(f.get("patch",""))
                     if len(old)!=f.get("deletions") or len(new)!=f.get("additions"):raise ValueError("incomplete_patch")
-            target,reason=single_root(files,lambda n:source_at(full,pr["base"]["sha"],n,token),lambda n:source_at(full,pr["head"]["sha"],n,token))
+            target,reason=single_root(files,lambda n:source(pr["base"]["sha"],n),lambda n:source(pr["head"]["sha"],n))
             if not target:raise ValueError(reason)
             for num in nums:
                 issue=api(f"/repos/{full}/issues/{num}",token)
@@ -149,10 +157,15 @@ def repo_collect(repo,a,excluded,root):
             del rows[row_start:]
             save_progress()
             raise
-        except Exception as e:rec["status"]="rejected";rec["reason"]=str(e);counts[str(e).split(":")[0]]+=1
+        except Exception as e:
+            if re.match(r"GitHub (network error|API (?:401|5\d\d))",str(e)):
+                del rows[row_start:];save_progress();raise RateLimitDeferred(str(e)) from e
+            rec["status"]="rejected";rec["reason"]=str(e);counts[str(e).split(":")[0]]+=1
         done.add(pr["number"]);inspected+=1
+        rec["rows"]=rows[row_start:]
         append(root/"pr_audit.jsonl",rec)
         save_progress()
+    save_progress()
     return rows,{"repo":full,"status":"eligible" if rows else "no_single_root_issue","prs_inspected":inspected,"issues":len(rows),"rejections":dict(counts)}
 def snapshot(root,sha,dest):
     dest.mkdir(parents=True,exist_ok=True); p=dest/(sha+".tar.gz")
@@ -206,28 +219,76 @@ def encode_bounded(model, texts, prompt_name=None):
         pos+=len(batch)
     return np.stack(result)
 
+def encode_cached(model,texts,cache,revision,prompt_name=None):
+    """Exact-text float32 embeddings, committed in small batches across issues and restarts."""
+    import sqlite3
+    import numpy as np
+    from contextlib import closing
+    cache=Path(cache);cache.mkdir(parents=True,exist_ok=True)
+    context={"revision":revision,"model":MODEL,"tokens":model.max_seq_length,
+             "prompts":model.prompts,"default_prompt":getattr(model,"default_prompt_name",None),
+             "prompt_name":prompt_name,"normalized":True,"dtype":"float32","version":1}
+    ids=[key(context,text) for text in texts];result=[None]*len(texts);missing={}
+    with closing(sqlite3.connect(cache/"vectors.sqlite3")) as db:
+        db.execute("CREATE TABLE IF NOT EXISTS vectors (key TEXT PRIMARY KEY, data BLOB, sha TEXT)")
+        for i,k in enumerate(ids):
+            record=db.execute("SELECT data, sha FROM vectors WHERE key=?",(k,)).fetchone()
+            if record and digest(record[0])==record[1] and len(record[0])%4==0:
+                vector=np.frombuffer(record[0],dtype=np.float32).copy()
+                if vector.size and np.isfinite(vector).all():result[i]=vector;continue
+            missing.setdefault(k,[]).append(i)
+        keys=list(missing)
+        for start in range(0,len(keys),16):
+            batch=keys[start:start+16]
+            vectors=encode_bounded(model,[texts[missing[k][0]] for k in batch],prompt_name)
+            for k,v in zip(batch,vectors):
+                v=np.asarray(v,dtype=np.float32);data=v.tobytes()
+                db.execute("INSERT OR REPLACE INTO vectors VALUES (?,?,?)",(k,data,digest(data)))
+                for i in missing[k]:result[i]=v
+            db.commit()
+        print("EMBEDDING CACHE",len(texts)-sum(map(len,missing.values())),"hits",len(keys),"new",flush=True)
+    return np.stack(result) if result else np.empty((0,0))
+
+def config_for(a):
+    return {"schema":SCHEMA,**vars(a),"goal_multihop_issues":1000,"model":MODEL,
+            "candidate_digest":candidate_digest(a.repos_file),"protocol":"typed-v2-full-source-v1",
+            "graph_sha256":digest(Path(__file__).with_name("typed_call_graph.py").read_bytes().replace(b"\r\n",b"\n"))}
+
 def main():
     p=argparse.ArgumentParser()
     for n in ["repos-file","exclusions","output","model-revision"]:p.add_argument("--"+n,required=True)
     for n,v in [("shard-index",0),("shard-count",1),("max-prs",200),("max-issues-per-repo",100),("pr-pages",20),("min-stars",100),("max-size-kb",150000),("max-functions",15000),("raw-depth",8),("path-safety-limit",0),("embedding-max-tokens",2048)]:p.add_argument("--"+n,type=int,default=v)
+    p.add_argument("--config-only",action="store_true")
+    p.add_argument("--max-new-issues",type=int,default=0)
     a=p.parse_args(); assert 0<=a.shard_index<a.shard_count and a.raw_depth>=H
     m=load(Path(a.exclusions));excluded=manifest_check(m)
-    repos=sorted({s.strip().lower() for s in Path(a.repos_file).read_text().splitlines() if s.strip() and not s.startswith("#")})
-    dest=Path(a.output);dest.mkdir(parents=True,exist_ok=True);dump(dest/"config.json",{"schema":SCHEMA,**vars(a),"goal_multihop_issues":1000,"model":MODEL});dump(dest/"exclusions.json",m)
-    from sentence_transformers import SentenceTransformer
+    repos=candidates(a.repos_file)
+    dest=Path(a.output);dest.mkdir(parents=True,exist_ok=True)
+    config=config_for(a)
+    if (dest/"config.json").exists():
+        old=load(dest/"config.json")
+        if not compatible(old,config) or old.get("candidate_digest")!=config["candidate_digest"]:
+            raise ValueError("output configuration mismatch; use a separate output directory")
+    dump(dest/"config.json",config);dump(dest/"exclusions.json",m)
+    if a.config_only:return
+    for marker in ("shard_deferred.json","shard_timeout.json","shard_complete.json"):
+        (dest/marker).unlink(missing_ok=True)
     import numpy as np
-    model=SentenceTransformer(MODEL,revision=a.model_revision,trust_remote_code=True)
-    # On CPU, a full 8192-token attention matrix may exceed runner RAM even at batch 1.
-    # Keep full raw source/query, explicitly report embedding token budget; do not silently truncate.
-    original_model_max_tokens=model.max_seq_length
-    model.max_seq_length=min(original_model_max_tokens,a.embedding_max_tokens)
+    model=None;new_issues=0
     with tempfile.TemporaryDirectory() as tmp:
         for repo in repos[a.shard_index::a.shard_count]:
+            if a.max_new_issues and new_issues>=a.max_new_issues:
+                dump(dest/"shard_smoke.json",{"status":"bounded_smoke","new_issues":new_issues});return
+            if repo in excluded:continue
             rd=dest/"repos"/repo.replace("/","__");rd.mkdir(parents=True,exist_ok=True)
-            if (rd/"complete.json").exists() and not any(p.parent.joinpath("result.json").exists() is False for p in rd.glob("issues/*/error.json")):continue
             try:
                 if (rd/"collection.json").exists():c=load(rd/"collection.json"); rows,report=c["rows"],c["report"]
-                else:rows,report=repo_collect(repo,a,excluded,rd);dump(rd/"collection.json",{"rows":rows,"report":report})
+                else:
+                    rows,report=repo_collect(repo,a,excluded,rd)
+                    progress=load(rd/"collection_progress.json") if (rd/"collection_progress.json").exists() else {}
+                    dump(rd/"collection.json",{**progress,"rows":rows,"report":report})
+                (rd/"api_deferred.json").unlink(missing_ok=True);(rd/"repo_error.json").unlink(missing_ok=True)
+                if report.get("canonical_repo",report.get("repo",repo)).lower() in excluded:continue
                 seen=set()
                 for row in sorted(rows,key=lambda x:(x["issue_number"],x.get("pr_merged_at") or "",x["pr_number"])):
                     identity=(row["repo_id"],row["issue_number"])
@@ -236,9 +297,20 @@ def main():
                         continue
                     seen.add(identity)
                     d=rd/"issues"/row["instance_id"];d.mkdir(parents=True,exist_ok=True)
-                    if (d/"result.json").exists():continue
+                    if validate_result(d,a.embedding_max_tokens)[0]:
+                        (d/"error.json").unlink(missing_ok=True)
+                        print("RESUMED ISSUE",repo,row["issue_number"],flush=True);continue
+                    if a.max_new_issues and new_issues>=a.max_new_issues:
+                        dump(dest/"shard_smoke.json",{"status":"bounded_smoke","new_issues":new_issues});return
                     dump(d/"issue.json",row)
+                    (d/"restored.json").unlink(missing_ok=True)
+                    if (d/"result.json").exists():(d/"result.json").replace(d/"invalid_result.json")
                     try:
+                        if model is None:
+                            from sentence_transformers import SentenceTransformer
+                            model=SentenceTransformer(MODEL,revision=a.model_revision,trust_remote_code=True)
+                            original_model_max_tokens=model.max_seq_length
+                            model.max_seq_length=min(original_model_max_tokens,a.embedding_max_tokens)
                         root=code_checkout(row["repo"],row["base_commit"],Path(tmp))
                         snap=snapshot(root,row["base_commit"],rd/"snapshots");dump(d/"snapshot.json",snap)
                         symbols,edges,stats=collect_repo_v2(root,max_source_chars=10**9)
@@ -247,8 +319,8 @@ def main():
                         if len(ids)>a.max_functions:raise ValueError("corpus_too_large")
                         if not ids:raise ValueError("empty_corpus")
                         docs=[symbols[n].path+"\n"+symbols[n].qualname+"\n"+symbols[n].source for n in ids]
-                        emb=encode_bounded(model,docs)
-                        q=encode_bounded(model,[row["query"]],prompt_name="query")[0]
+                        emb=encode_cached(model,docs,rd/"embedding_cache",a.model_revision)
+                        q=encode_cached(model,[row["query"]],rd/"embedding_cache",a.model_revision,prompt_name="query")[0]
                         ranked=sorted(zip(ids,(np.asarray(emb)@np.asarray(q)).tolist()),key=lambda x:(-x[1],x[0]))
                         dump(d/"ranking.json",ranked)
                         fr={}
@@ -265,17 +337,22 @@ def main():
                             dump(d/"decision_features.json",feats);dump(d/"teacher_labels.json",labels)
                             result["informative_states"]=sum(any(c["label"]==1 for c in l["candidates"]) and any(c["label"]==0 for c in l["candidates"]) for l in labels)
                         dump(d/"result.json",result)
+                        new_issues+=1
                         (d/"error.json").unlink(missing_ok=True)
                         print("ISSUE",repo,row["issue_number"],result["case"],result.get("raw_paths",0),result.get("multihop_eligible",False),flush=True)
                     except Exception as e:dump(d/"error.json",{"instance_id":row["instance_id"],"error":str(e),"timestamp":stamp()});print("ISSUE ERROR",repo,row["issue_number"],str(e),flush=True)
                     finally:
                         import gc
                         gc.collect()
-                dump(rd/"complete.json",{**report,"issue_errors":sum(1 for p in rd.glob("issues/*/error.json") if not p.parent.joinpath("result.json").exists())})
+                dump(rd/"complete.json",{**report,"issue_errors":sum(not validate_result(rd/"issues"/r["instance_id"],a.embedding_max_tokens)[0] for r in selected_rows(rows))})
             except RateLimitDeferred as e:
                 dump(rd/"api_deferred.json",{"repo":repo,"reason":str(e),"timestamp":stamp()})
                 dump(dest/"shard_deferred.json",{"repo":repo,"reason":str(e),"timestamp":stamp(),"status":"incomplete_api_budget"})
                 print("SHARD DEFERRED",repo,str(e),flush=True)
                 break
             except Exception as e:dump(rd/"repo_error.json",{"repo":repo,"error":str(e)})
+        else:
+            errors=list(dest.glob("repos/*/repo_error.json"))+list(dest.glob("repos/*/issues/*/error.json"))
+            incomplete=any(load(p).get("issue_errors",0) for p in dest.glob("repos/*/complete.json"))
+            if not errors and not incomplete:dump(dest/"shard_complete.json",{"timestamp":stamp(),"new_issues":new_issues})
 if __name__=="__main__":main()

@@ -1,0 +1,259 @@
+"""Validate and merge immutable navigation artifacts without trusting completion markers."""
+import argparse
+import gzip
+import hashlib
+import json
+import math
+import shutil
+from collections import Counter
+from pathlib import Path
+
+
+def read(path):
+    return json.loads(Path(path).read_text(encoding="utf8"))
+
+
+def write(path, value):
+    path = Path(path)
+    path.parent.mkdir(parents=True, exist_ok=True)
+    tmp = path.with_suffix(path.suffix + ".tmp")
+    tmp.write_text(json.dumps(value, ensure_ascii=False, indent=2), encoding="utf8")
+    tmp.replace(path)
+
+
+def candidates(path):
+    return sorted({s.strip().lower() for s in Path(path).read_text(encoding="utf8").splitlines()
+                   if s.strip() and not s.strip().startswith("#")})
+
+
+def candidate_digest(path):
+    return hashlib.sha256(("\n".join(candidates(path)) + "\n").encode()).hexdigest()
+
+
+CONFIG_KEYS = ("schema", "model", "model_revision", "embedding_max_tokens", "raw_depth",
+               "shard_count", "shard_index", "max_prs", "max_issues_per_repo", "pr_pages",
+               "min_stars", "max_size_kb", "max_functions", "path_safety_limit")
+
+
+def compatible(config, expected):
+    return all(config.get(k) == expected.get(k) for k in CONFIG_KEYS)
+
+
+def validate_result(directory, tokens=2048, archive_root=None):
+    """Check data, graph/path consistency and snapshot before accepting a completion marker."""
+    d = Path(directory)
+    try:
+        r, row = read(d / "result.json"), read(d / "issue.json")
+        for k in ("instance_id", "repo_id", "repo", "issue_number", "target", "base_commit"):
+            if r[k] != row[k]:
+                raise ValueError("identity mismatch: " + k)
+        if d.name != r["instance_id"] or r["model_max_tokens"] != tokens or not r["enumeration_complete"]:
+            raise ValueError("incomplete or incompatible result")
+        graph = read(d / "graph.json")
+        nodes = {n["id"] for n in graph["nodes"]}
+        edges = {(e["source"], e["target"]) for e in graph["edges"]}
+        if len(nodes) != len(graph["nodes"]) or any(a not in nodes or b not in nodes for a, b in edges):
+            raise ValueError("invalid graph")
+        ranking = read(d / "ranking.json")
+        if len({n for n, _ in ranking}) != len(ranking) or any(n not in nodes or not math.isfinite(v) for n, v in ranking):
+            raise ValueError("invalid ranking")
+        if row["target"] not in {n for n, _ in ranking}:
+            raise ValueError("target absent from ranking")
+        files = read(d / "file_ranking.json")
+        if not isinstance(files, list) or any(not math.isfinite(v) for _, v in files):
+            raise ValueError("invalid file ranking")
+        count, hops = 0, Counter()
+        with gzip.open(d / "paths.jsonl.gz", "rt", encoding="utf8") as stream:
+            for line in stream:
+                p = json.loads(line)
+                ns = p["nodes"]
+                if (not ns or ns[-1] != row["target"] or len(ns) != len(set(ns))
+                        or p["instance_id"] != row["instance_id"] or p["base_commit"] != row["base_commit"]
+                        or p["hops"] != len(ns)-1 or any(n not in nodes for n in ns)
+                        or any(pair not in edges for pair in zip(ns, ns[1:]))):
+                    raise ValueError("invalid path")
+                count += 1
+                hops[str(p["hops"])] += 1
+        if count != r["raw_paths"] or dict(hops) != r["hop_counts"]:
+            raise ValueError("path count mismatch")
+        if r.get("multihop"):
+            features, labels = read(d / "decision_features.json"), read(d / "teacher_labels.json")
+            if len(features) != r["multihop"]["hops"] or [x["state_id"] for x in features] != [x["state_id"] for x in labels]:
+                raise ValueError("invalid teacher data")
+        snap = read(d / "snapshot.json")
+        if Path(snap["file"]).name != snap["file"] or snap["commit"] != row["base_commit"]:
+            raise ValueError("invalid snapshot identity")
+        archive = (Path(archive_root) if archive_root else d.parent.parent / "snapshots") / snap["file"]
+        with archive.open("rb") as stream:
+            checksum = hashlib.file_digest(stream, "sha256").hexdigest()
+        if checksum != snap["sha256"] or archive.stat().st_size != snap["bytes"]:
+            raise ValueError("snapshot checksum mismatch")
+        return True, "valid"
+    except (OSError, ValueError, KeyError, TypeError, EOFError) as exc:
+        return False, str(exc)
+
+
+def selected_rows(rows):
+    seen = set()
+    for row in sorted(rows, key=lambda r: (r["issue_number"], r.get("pr_merged_at") or "", r["pr_number"])):
+        identity = (row["repo_id"], row["issue_number"])
+        if identity not in seen:
+            seen.add(identity)
+            yield row
+
+
+def merge(sources, output, expected, repos_file, excluded):
+    """Sources contain shard/ and input/ downloaded from the SAME run by the restore action."""
+    output = Path(output)
+    output.mkdir(parents=True, exist_ok=True)
+    fingerprint = candidate_digest(repos_file)
+    allowed = set(candidates(repos_file)[expected["shard_index"]::expected["shard_count"]]) - set(excluded)
+    log, checkpoints = [], {}
+    for source in map(Path, sources):
+        if not (source / "shard" / "config.json").exists():
+            log.append({"source": str(source), "status": "missing_shard"})
+            continue
+        config = read(source / "shard" / "config.json")
+        if (not compatible(config, expected) or candidate_digest(source / "input" / "candidates.txt") != fingerprint
+                or (source / "input" / "model_revision.txt").read_text().strip() != expected["model_revision"]
+                or config.get("candidate_digest", fingerprint) != fingerprint):
+            log.append({"source": str(source), "status": "incompatible"})
+            continue
+        # Do not accept an unknown graph/corpus implementation as equivalent to legacy V2.
+        if config.get("protocol", "typed-v2-full-source-v1") != "typed-v2-full-source-v1":
+            raise ValueError("unknown graph/corpus protocol")
+        if config.get("graph_sha256"):
+            if config["graph_sha256"] != expected.get("graph_sha256"):
+                raise ValueError("graph implementation mismatch")
+        elif (source / "provenance.json").exists():
+            if read(source / "provenance.json")["head_sha"] not in (
+                    "841b0da32b001149c439a9de5326b97ac59f924a", "155225d8d7498498b484938ede5122f3cec065c5"):
+                raise ValueError("unrecognized legacy graph implementation")
+        for rd in sorted((source / "shard" / "repos").iterdir()):
+            if not rd.is_dir() or not (rd / "repository.json").exists():
+                continue
+            meta = read(rd / "repository.json")
+            full = meta["full_name"].lower()
+            # Candidate aliases are verified against saved canonical metadata, never decoded as identity.
+            aliases = [repo for repo in allowed if repo.replace("/", "__") == rd.name]
+            if full in excluded or not aliases:
+                log.append({"source": str(source), "repo": full, "status": "excluded_or_unassigned"})
+                continue
+            target = output / "repos" / aliases[0].replace("/", "__")
+            if (target / "repository.json").exists() and read(target / "repository.json")["id"] != meta["id"]:
+                raise ValueError("repository ID conflict")
+            write(target / "repository.json", meta)
+            state = checkpoints.setdefault(target, {"rows": {}, "done": set(), "audits": {}, "states": []})
+            progress = read(rd / "collection_progress.json") if (rd / "collection_progress.json").exists() else {}
+            for name in ("collection_progress.json", "collection.json"):
+                if (rd / name).exists():
+                    c = read(rd / name)
+                    if name == "collection.json" and "processed_prs" not in c:
+                        c["processed_prs"] = progress.get("processed_prs", [])
+                    state["states"].append(c)
+                    state["done"].update(c.get("processed_prs", []))
+                    for row in c["rows"]:
+                        if row["repo_id"] != meta["id"] or row["repo"].lower() != full:
+                            raise ValueError("collection identity conflict")
+                        state["rows"].setdefault(row["instance_id"], row)
+            audit = rd / "pr_audit.jsonl"
+            if audit.exists():
+                for line in audit.read_text(encoding="utf8").splitlines():
+                    try:
+                        rec = json.loads(line)
+                    except ValueError:
+                        continue  # An interrupted final append is not a committed PR.
+                    state["audits"].setdefault(rec["pr_number"], rec)
+                    for row in rec.get("rows", []):
+                        if row["repo_id"] != meta["id"] or row["repo"].lower() != full:
+                            raise ValueError("audit row identity conflict")
+                        state["rows"].setdefault(row["instance_id"], row)
+                    # Old accepted audit appends may precede the durable rows checkpoint.
+                    if rec.get("status") != "accepted_proxy" or "rows" in rec:
+                        state["done"].add(rec["pr_number"])
+            for issue_dir in sorted((rd / "issues").glob("*")):
+                if not issue_dir.is_dir():
+                    continue
+                if (issue_dir / "issue.json").exists():
+                    row = read(issue_dir / "issue.json")
+                    if row["repo_id"] != meta["id"] or row["repo"].lower() != full:
+                        raise ValueError("orphan issue identity conflict")
+                    state["rows"].setdefault(row["instance_id"], row)
+                valid, reason = validate_result(issue_dir, expected["embedding_max_tokens"])
+                dest = target / "issues" / issue_dir.name
+                if valid:
+                    if not validate_result(dest, expected["embedding_max_tokens"])[0]:
+                        snap = read(issue_dir / "snapshot.json")
+                        archive = target / "snapshots" / (snap["commit"] + "-" + snap["sha256"] + ".tar.gz")
+                        archive.parent.mkdir(parents=True, exist_ok=True)
+                        shutil.copy2(rd / "snapshots" / snap["file"], archive)
+                        shutil.copytree(issue_dir, dest, dirs_exist_ok=True)
+                        write(dest / "snapshot.json", {**snap, "file": archive.name})
+                        write(dest / "restored.json", {"source": str(source), "instance_id": issue_dir.name})
+                    log.append({"source": str(source), "instance_id": issue_dir.name, "status": "restored_result"})
+                else:
+                    log.append({"source": str(source), "instance_id": issue_dir.name, "status": "recompute", "reason": reason})
+                    if not dest.exists():
+                        shutil.copytree(issue_dir, dest)
+                        if (dest / "result.json").exists():
+                            (dest / "result.json").replace(dest / "invalid_result.json")
+                        (dest / "restored.json").unlink(missing_ok=True)
+                        # Preserve an unfinished issue's source snapshot when independently intact.
+                        if (issue_dir / "snapshot.json").exists():
+                            snap = read(issue_dir / "snapshot.json")
+                            archive = rd / "snapshots" / Path(snap["file"]).name
+                            if archive.exists():
+                                with archive.open("rb") as stream:
+                                    checksum = hashlib.file_digest(stream, "sha256").hexdigest()
+                                if checksum == snap["sha256"]:
+                                    saved = target / "snapshots" / (snap["commit"] + "-" + checksum + ".tar.gz")
+                                    saved.parent.mkdir(parents=True, exist_ok=True)
+                                    shutil.copy2(archive, saved)
+                                    write(dest / "snapshot.json", {**snap, "file": saved.name})
+            cache = rd / "embedding_cache"
+            if cache.exists():
+                import sqlite3
+                from contextlib import closing
+                cache_dest = target / "embedding_cache"
+                cache_dest.mkdir(parents=True, exist_ok=True)
+                if (cache / "vectors.sqlite3").exists():
+                    with closing(sqlite3.connect(cache / "vectors.sqlite3")) as src, closing(sqlite3.connect(cache_dest / "vectors.sqlite3")) as dst:
+                        dst.execute("CREATE TABLE IF NOT EXISTS vectors (key TEXT PRIMARY KEY, data BLOB, sha TEXT)")
+                        for k, data, checksum in src.execute("SELECT key, data, sha FROM vectors"):
+                            if hashlib.sha256(data).hexdigest() == checksum:
+                                dst.execute("INSERT OR IGNORE INTO vectors VALUES (?,?,?)", (k, data, checksum))
+                        dst.commit()
+            # Keep one frozen PR page sequence; mixing page numbers from distinct runs can skip PRs.
+            for name in ("pr_pages", "source_cache"):
+                if (rd / name).exists() and not (target / name).exists():
+                    shutil.copytree(rd / name, target / name)
+    for target, state in checkpoints.items():
+        audits = list(state["audits"].values())
+        counts = Counter(r.get("reason", "").split(":")[0] for r in audits if r.get("status") == "rejected")
+        c = {"repo": read(target / "repository.json")["full_name"].lower(),
+             "rows": list(state["rows"].values()), "processed_prs": sorted(state["done"]),
+             "prs_inspected": len(state["done"]), "rejections": dict(counts)}
+        write(target / "collection_progress.json", c)
+        # Only keep collection completion when its PR set contains ALL reconciled work.
+        complete = [s for s in state["states"] if "report" in s and
+                    set(s.get("processed_prs", [])) >= state["done"]]
+        if complete:
+            c["report"] = {**complete[0]["report"], "issues": len(c["rows"]), "prs_inspected": c["prs_inspected"], "rejections": c["rejections"]}
+            write(target / "collection.json", c)
+        (target / "pr_audit.jsonl").write_text("".join(json.dumps(r) + "\n" for r in audits), encoding="utf8")
+    write(output / "resume_manifest.json", {"candidate_digest": fingerprint, "events": log})
+    print("RESTORED RESULTS", len(list(output.glob("repos/*/issues/*/restored.json"))), flush=True)
+    return log
+
+
+if __name__ == "__main__":
+    p = argparse.ArgumentParser()
+    p.add_argument("--sources", nargs="+", required=True)
+    p.add_argument("--output", required=True)
+    p.add_argument("--config", required=True)
+    p.add_argument("--candidates", required=True)
+    p.add_argument("--exclusions", required=True)
+    a = p.parse_args()
+    events = merge(a.sources, a.output, read(a.config), a.candidates, set(read(a.exclusions)["excluded_repos"]))
+    if any(e["status"] == "incompatible" for e in events):
+        raise SystemExit("Incompatible source artifacts; preserved sources must be reported separately")
