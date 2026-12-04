@@ -34,6 +34,7 @@ runs:
     - uses: actions/download-artifact@v4
       with:
         artifact-ids: ${{ steps.inventory.outputs.input-id }}
+        merge-multiple: true
         run-id: ${{ inputs.source-run }}
         github-token: ${{ inputs.token }}
         path: ${{ inputs.destination }}/input
