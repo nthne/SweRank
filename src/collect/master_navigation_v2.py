@@ -260,6 +260,7 @@ def main():
     for n,v in [("shard-index",0),("shard-count",1),("max-prs",200),("max-issues-per-repo",100),("pr-pages",20),("min-stars",100),("max-size-kb",150000),("max-functions",15000),("raw-depth",8),("path-safety-limit",0),("embedding-max-tokens",2048)]:p.add_argument("--"+n,type=int,default=v)
     p.add_argument("--config-only",action="store_true")
     p.add_argument("--max-new-issues",type=int,default=0)
+    p.add_argument("--replay-instance",default="",help="Validation only: evaluate one frozen instance in an isolated output")
     a=p.parse_args(); assert 0<=a.shard_index<a.shard_count and a.raw_depth>=H
     m=load(Path(a.exclusions));excluded=manifest_check(m)
     repos=candidates(a.repos_file)
@@ -281,6 +282,7 @@ def main():
                 dump(dest/"shard_smoke.json",{"status":"bounded_smoke","new_issues":new_issues});return
             if repo in excluded:continue
             rd=dest/"repos"/repo.replace("/","__");rd.mkdir(parents=True,exist_ok=True)
+            if a.replay_instance and not (rd/"collection.json").exists():continue
             try:
                 if (rd/"collection.json").exists():c=load(rd/"collection.json"); rows,report=c["rows"],c["report"]
                 else:
@@ -289,6 +291,7 @@ def main():
                     dump(rd/"collection.json",{**progress,"rows":rows,"report":report})
                 (rd/"api_deferred.json").unlink(missing_ok=True);(rd/"repo_error.json").unlink(missing_ok=True)
                 if report.get("canonical_repo",report.get("repo",repo)).lower() in excluded:continue
+                if a.replay_instance:rows=[r for r in rows if r["instance_id"]==a.replay_instance]
                 seen=set()
                 for row in sorted(rows,key=lambda x:(x["issue_number"],x.get("pr_merged_at") or "",x["pr_number"])):
                     identity=(row["repo_id"],row["issue_number"])

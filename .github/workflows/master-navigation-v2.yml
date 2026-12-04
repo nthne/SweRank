@@ -9,7 +9,7 @@ on:
         type: choice
         options: [smoke, full]
         default: smoke
-        description: Smoke restores shard 0 and processes at most one new issue
+        description: Smoke restores shard 0 and replays one small frozen issue in isolation
       input_run:
         default: '47183827312'
         description: Run containing the frozen master-input (never rediscover or reshuffle)
@@ -19,6 +19,9 @@ on:
       secondary_run:
         default: '47140566618'
         description: Additional checkpoint source; old artifacts remain untouched
+      checkpoint_run:
+        default: '47291180813'
+        description: Additional rolling checkpoint; preserves embedding work from the previous smoke
 permissions:
   contents: read
   actions: read
@@ -134,6 +137,12 @@ jobs:
           name: master-input
       - uses: ./.github/actions/restore-navigation
         with:
+          source-run: ${{ inputs.checkpoint_run || '47291180813' }}
+          shard: ${{ matrix.shard }}
+          destination: restore/checkpoint
+          token: ${{ github.token }}
+      - uses: ./.github/actions/restore-navigation
+        with:
           source-run: ${{ inputs.primary_run || '47183827312' }}
           shard: ${{ matrix.shard }}
           destination: restore/primary
@@ -147,8 +156,9 @@ jobs:
       - name: Validate and merge compatible checkpoints before model installation
         run: |
           python src/collect/master_navigation_v2.py --repos-file candidates.txt --exclusions exclusions.json --output out --shard-index "$SHARD" --shard-count 20 --model-revision "$(cat model_revision.txt)" --max-prs 200 --max-issues-per-repo 100 --raw-depth 8 --embedding-max-tokens 2048 --config-only
-          python src/collect/navigation_resume.py --repartition --sources restore/primary/parts/* restore/secondary/parts/* --output out --config out/config.json --candidates candidates.txt --exclusions exclusions.json
+          python src/collect/navigation_resume.py --repartition --sources restore/checkpoint/parts/* restore/primary/parts/* restore/secondary/parts/* --output out --config out/config.json --candidates candidates.txt --exclusions exclusions.json
           cp input_provenance.json out/
+          cp restore/checkpoint/provenance.json out/resume_checkpoint.json
           cp restore/primary/provenance.json out/resume_primary.json
           cp restore/secondary/provenance.json out/resume_secondary.json
       - uses: actions/upload-artifact@v4
@@ -164,10 +174,11 @@ jobs:
         env:
           GITHUB_TOKEN: ${{ secrets.SWERANK_CRAWL_TOKEN }}
         run: |
-          args=()
-          seconds=4500
-          if [ "$MODE" = smoke ]; then args+=(--max-new-issues 1); seconds=1200; fi
-          python src/collect/run_navigation_chunk.py --output out --seconds "$seconds" -- python src/collect/master_navigation_v2.py --repos-file candidates.txt --exclusions exclusions.json --output out --shard-index "$SHARD" --shard-count 20 --model-revision "$(cat model_revision.txt)" --max-prs 200 --max-issues-per-repo 100 --raw-depth 8 --embedding-max-tokens 2048 "${args[@]}"
+          if [ "$MODE" = smoke ]; then
+            python src/collect/navigation_smoke.py --root out --output smoke-replay --seconds 1200
+          else
+            python src/collect/run_navigation_chunk.py --output out --seconds 4500 -- python src/collect/master_navigation_v2.py --repos-file candidates.txt --exclusions exclusions.json --output out --shard-index "$SHARD" --shard-count 20 --model-revision "$(cat model_revision.txt)" --max-prs 200 --max-issues-per-repo 100 --raw-depth 8 --embedding-max-tokens 2048
+          fi
       - uses: actions/upload-artifact@v4
         if: always()
         with:
@@ -201,11 +212,17 @@ jobs:
             python - <<'PY'
           import json
           from pathlib import Path
-          new=[p for p in Path('out').glob('repos/*/issues/*/result.json') if not (p.parent/'restored.json').exists()]
-          assert new, 'Smoke did not finish a new issue; inspect timeout/error markers'
-          print('SMOKE NEW ISSUES',len(new))
+          result=json.loads(Path('out/smoke_validation.json').read_text())
+          assert result['status']=='passed', 'Isolated replay validation failed'
+          print(result)
           PY
           fi
+      - uses: actions/upload-artifact@v4
+        if: always() && (inputs.mode != 'full')
+        with:
+          name: master-smoke-replay
+          path: smoke-replay/
+          retention-days: 90
   aggregate:
     needs: [manifest, crawl]
     if: always() && needs.manifest.result == 'success'

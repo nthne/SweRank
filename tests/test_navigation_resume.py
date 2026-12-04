@@ -63,7 +63,7 @@ class ResumeTests(unittest.TestCase):
         ranking = [(n, 1-i/10) for i,n in enumerate("ABT")]
         paths = []
         r = analyze("T", symbols, edges, ranking, emit=paths.append, instance_id=str(num), repo="x/y", sha="abc")
-        write(d / "result.json", {**row, **r, "model_max_tokens":2048})
+        write(d / "result.json", {**row, **r, "model_max_tokens":2048, "nodes":3, "edges":2})
         write(d / "graph.json", {"nodes":[{"id":n} for n in "ABT"], "edges":edges})
         write(d / "ranking.json", ranking)
         write(d / "file_ranking.json", [["src/f.py",1]])
@@ -181,6 +181,21 @@ class ResumeTests(unittest.TestCase):
         self.assertEqual(read(out / "shard_timeout.json")["status"],"incomplete_time_budget")
         with self.assertRaises(SystemExit):run([sys.executable,"-c","raise SystemExit(2)"],out,10)
         self.assertEqual(read(out / "shard_failed.json")["exit_code"],2)
+
+    def test_isolated_replay_preserves_original_results(self):
+        from navigation_smoke import replay
+        source=self.source("source",[1]) / "shard"
+        write(source / "config.json",{**self.config,"repos_file":str(self.repos)})
+        write(source / "exclusions.json",{})
+        original=(source / "repos/x__y/issues/1/result.json").read_bytes()
+        def complete(command,output,seconds):
+            self.assertIn("--replay-instance",command)
+            shutil.copytree(source / "repos/x__y/issues",output / "repos/x__y/issues")
+            shutil.copytree(source / "repos/x__y/snapshots",output / "repos/x__y/snapshots")
+        with patch("navigation_smoke.run",side_effect=complete):
+            replay(source,self.root / "replay",10)
+        self.assertEqual(read(source / "smoke_validation.json")["status"],"passed")
+        self.assertEqual((source / "repos/x__y/issues/1/result.json").read_bytes(),original)
 
 
 if __name__ == "__main__":
