@@ -47,7 +47,7 @@ def observe(repository, run_id, output):
     state = {"run_id":run_id,"url":f"https://github.com/{repository}/actions/runs/{run_id}",
              "observed_at":datetime.now(timezone.utc).isoformat(),"finished":finished,"shards":progress,
              "jobs":[{"id":j["id"],"name":j["name"],"status":j["status"],"conclusion":j.get("conclusion"),
-                      "step":next((s["name"] for s in j.get("steps",[]) if s["status"]=="in_progress"),None)} for j in jobs],
+                      "step":next((s["name"] for s in (j.get("steps") or []) if s["status"]=="in_progress"),None)} for j in jobs],
              "counts":{"running":sum(j["status"]=="in_progress" for j in crawl),
                        "queued":sum(j["status"]=="queued" for j in crawl),
                        "completed":sum(j["status"]=="completed" for j in crawl),"expected":20},

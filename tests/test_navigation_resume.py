@@ -222,7 +222,7 @@ class ResumeTests(unittest.TestCase):
         self.assertEqual(state["2"]["embedding_completed"],16)
         self.assertEqual(state["0"]["evaluated_unique"],4)
         jobs=[{"id":1,"name":"crawl (2)","status":"in_progress","conclusion":None,"steps":[]},
-              {"id":2,"name":"aggregate","status":"queued","conclusion":None,"steps":[]}]
+              {"id":2,"name":"aggregate","status":"queued","conclusion":None,"steps":None}]
         with patch("watch_navigation_run.fetch",side_effect=[{"jobs":jobs},{"artifacts":artifacts}]):
             self.assertFalse(observe("nthne/SweRank",123,self.root / "tracking"))
         observed=read(self.root / "tracking/latest.json")
