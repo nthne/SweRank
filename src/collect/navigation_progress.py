@@ -52,7 +52,7 @@ def snapshot(root):
     for repo in root.glob("repos/*"):
         if (repo / "repository.json").exists():
             from build_repository_inventory import reconcile_repository
-            _, records, _, _, _ = reconcile_repository(repo)
+            _, records, _, _, _ = reconcile_repository(repo,result_validator=lambda d:(result_valid(d),"cached progress validation"))
             accepted.extend(r["row"] for r in records)
         path = repo / "collection_progress.json"
         if not path.exists():

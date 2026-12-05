@@ -41,9 +41,10 @@ def load_protocol(raw):
     return roots, configs, Exclusions(manifests)
 
 
-def reconcile_repository(repo_dir):
+def reconcile_repository(repo_dir, result_validator=None):
     """Keep the validated frozen issue row when the same instance has stale metadata."""
     rd = Path(repo_dir)
+    result_validator = result_validator or validate_result
     meta = read(rd / "repository.json")
     rows, audits, states, errors = [], [], {}, []
     for name in ("collection.json", "collection_progress.json"):
@@ -80,7 +81,7 @@ def reconcile_repository(repo_dir):
             rec = instances[instance]
             if rec["row"] != row:
                 frozen = read(d / "issue.json") if (d / "issue.json").exists() else None
-                if frozen and validate_result(d)[0]:
+                if frozen and result_validator(d)[0]:
                     rec["row"] = frozen
                     rec["frozen_row_policy"] = "validated_issue_json_over_collection"
                 else:

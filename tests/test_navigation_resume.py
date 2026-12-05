@@ -22,6 +22,16 @@ from watch_navigation_run import progress_from_artifacts, observe
 
 
 class ResumeTests(unittest.TestCase):
+    def test_heartbeat_reuses_validation_for_stale_audit_rows(self):
+        source=self.source("source",[1]);root=source/"shard";repo=root/"repos/x__y"
+        checkpoint=read(repo/"collection_progress.json")
+        checkpoint["rows"][0]={**checkpoint["rows"][0],"query":"stale collection text"}
+        write(repo/"collection_progress.json",checkpoint)
+        with patch("navigation_progress.validate_result",wraps=validate_result) as validate:
+            first=snapshot(root);second=snapshot(root)
+        self.assertEqual((first["evaluated_unique"],second["evaluated_unique"]),(1,1))
+        self.assertEqual(validate.call_count,1)
+
     def test_preserves_cumulative_backlog_for_identical_frozen_shard(self):
         source=self.source("source",[1])
         state={"scope":"evaluation_backlog","raw_identity_digest":"digest","initial_instances":["1"],"backlog_initial":1}
