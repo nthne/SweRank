@@ -9,9 +9,41 @@ from navigation_fixtures import shard, issue, partial
 from publish_navigation_shard import publish
 from aggregate_navigation_indexes import aggregate
 from master_navigation_report import summarize
+from merge_navigation_indexes import supplement
 
 
 class PipelineTests(unittest.TestCase):
+    def test_scoped_resume_preserves_prior_shards_and_requires_monotonic_results(self):
+        import hashlib,shutil
+        prior=self.base/"prior"
+        for n in (0,1):
+            raw=shard(self.base/f"raw-{n}",n,2)
+            row,d=issue(raw,n+1);partial(raw,[row])
+            self.assertTrue(publish(raw,self.base/f"sel-{n}",prior/f"master-index-{n}",f"master-selected-{n}"))
+        current=self.base/"current"
+        shutil.copytree(prior/"master-index-1",current/"master-index-1")
+        supplement(current,prior)
+        self.assertTrue((current/"master-index-0/index.json").exists())
+        data=read(current/"master-index-1/index.json")
+        file=current/"master-index-1/instances.jsonl"
+        rows=[json.loads(l) for l in file.read_text().splitlines()]
+        rows[0]["valid"]=False
+        file.write_text("".join(json.dumps(r)+"\n" for r in rows),encoding="utf8")
+        data["instances_sha256"]=hashlib.sha256(file.read_bytes()).hexdigest();write(current/"master-index-1/index.json",data)
+        with self.assertRaisesRegex(ValueError,"lost or changed"):
+            supplement(current,prior)
+
+    def test_scoped_resume_rejects_protocol_mismatch(self):
+        import shutil
+        self.publish(0)
+        prior=self.base/"indexes"
+        current=self.base/"current"
+        shutil.copytree(prior/"0",current/"master-index-0")
+        data=read(current/"master-index-0/index.json");data["config"]["model_revision"]="wrong"
+        write(current/"master-index-0/index.json",data)
+        with self.assertRaisesRegex(ValueError,"protocol"):
+            supplement(current,prior)
+
     def setUp(self):
         self.tmp = tempfile.TemporaryDirectory(); self.addCleanup(self.tmp.cleanup)
         self.base = Path(self.tmp.name)

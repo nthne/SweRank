@@ -127,7 +127,7 @@ def merge(sources, output, expected, repos_file, excluded, repartition=False):
     output.mkdir(parents=True, exist_ok=True)
     fingerprint = candidate_digest(repos_file)
     allowed = set(candidates(repos_file)[expected["shard_index"]::expected["shard_count"]]) - set(excluded)
-    log, checkpoints, covered = [], {}, set()
+    log, checkpoints, covered, backlog_state = [], {}, set(), None
     for source in map(Path, sources):
         if not (source / "shard" / "config.json").exists():
             log.append({"source": str(source), "status": "missing_shard"})
@@ -152,6 +152,12 @@ def merge(sources, output, expected, repos_file, excluded, repartition=False):
                 raise ValueError("unrecognized legacy graph implementation")
         original_shard = set(candidates(source / "input" / "candidates.txt")[config["shard_index"]::config["shard_count"]])
         covered.update(original_shard)
+        saved_backlog = source / "shard" / "backlog_status.json"
+        if (backlog_state is None and saved_backlog.exists() and source_fingerprint == fingerprint
+                and config["shard_index"] == expected["shard_index"]):
+            state = read(saved_backlog)
+            if state.get("scope") == "evaluation_backlog":
+                backlog_state = state
         for rd in sorted((source / "shard" / "repos").glob("*")):
             if not rd.is_dir() or not (rd / "repository.json").exists():
                 continue
@@ -256,7 +262,7 @@ def merge(sources, output, expected, repos_file, excluded, repartition=False):
                                 dst.execute("INSERT OR IGNORE INTO vectors VALUES (?,?,?)", (k, data, checksum))
                         dst.commit()
             # Keep one frozen PR page sequence; mixing page numbers from distinct runs can skip PRs.
-            for name in ("pr_pages", "source_cache"):
+            for name in ("pr_pages", "source_cache", "graph_cache"):
                 if (rd / name).exists() and not (target / name).exists():
                     shutil.copytree(rd / name, target / name)
     for target, state in checkpoints.items():
@@ -275,6 +281,9 @@ def merge(sources, output, expected, repos_file, excluded, repartition=False):
         (target / "pr_audit.jsonl").write_text("".join(json.dumps(r) + "\n" for r in audits), encoding="utf8")
     write(output / "resume_manifest.json", {"candidate_digest": fingerprint, "events": log,
           "missing_candidate_coverage":sorted(allowed-covered)})
+    if backlog_state is not None:
+        # run_backlog checks the identity digest before reusing these cumulative counters.
+        write(output / "backlog_status.json", backlog_state)
     print("RESTORED RESULTS", len(list(output.glob("repos/*/issues/*/restored.json"))), flush=True)
     return log
 

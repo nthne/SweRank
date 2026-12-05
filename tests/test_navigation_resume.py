@@ -22,6 +22,20 @@ from watch_navigation_run import progress_from_artifacts, observe
 
 
 class ResumeTests(unittest.TestCase):
+    def test_preserves_cumulative_backlog_for_identical_frozen_shard(self):
+        source=self.source("source",[1])
+        state={"scope":"evaluation_backlog","raw_identity_digest":"digest","initial_instances":["1"],"backlog_initial":1}
+        write(source/"shard/backlog_status.json",state)
+        merge([source],self.root/"out",self.config,self.repos,set())
+        self.assertEqual(read(self.root/"out/backlog_status.json"),state)
+
+    def test_different_candidate_batch_does_not_inherit_backlog_counters(self):
+        source=self.source("source",[1])
+        write(source/"shard/backlog_status.json",{"scope":"evaluation_backlog","backlog_initial":99})
+        (source/"input/candidates.txt").write_text("x/y\nz/t\n")
+        merge([source],self.root/"out",self.config,self.repos,set(),repartition=True)
+        self.assertFalse((self.root/"out/backlog_status.json").exists())
+
     def setUp(self):
         self.temp = tempfile.TemporaryDirectory()
         self.addCleanup(self.temp.cleanup)

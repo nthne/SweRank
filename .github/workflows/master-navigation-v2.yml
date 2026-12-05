@@ -22,11 +22,14 @@ on:
       pilot_manifest:
         default: ''
         description: Reviewed repository manifest for a fresh bounded pilot; leave empty when resuming
+      shards:
+        default: ''
+        description: Optional JSON array of shard indexes for a scoped resume, e.g. [12]
 permissions:
   contents: read
   actions: read
 concurrency:
-  group: master-navigation-v2-resume
+  group: master-navigation-v2-${{ inputs.shards || 'all' }}
   cancel-in-progress: false
 jobs:
   tests:
@@ -67,17 +70,26 @@ jobs:
         uses: actions/github-script@v7
         env:
           MODE: ${{ inputs.mode || 'smoke' }}
+          SHARDS: ${{ inputs.shards }}
         with:
           script: |
+            const requested = process.env.SHARDS ? JSON.parse(process.env.SHARDS)
+              : process.env.MODE === 'smoke' ? [0] : [...Array(20).keys()];
+            if (!Array.isArray(requested) || !requested.length || new Set(requested).size !== requested.length || requested.some(n=>!Number.isInteger(n)||n<0||n>=20)) throw Error('Invalid shard scope');
             if (process.env.MODE !== 'smoke') {
               const runs = await github.paginate(github.rest.actions.listWorkflowRuns, {...context.repo, workflow_id:'master-navigation-v2.yml', per_page:100});
               const legacy = new Set([47183827312,47140566618]);
               const draining = runs.filter(r => legacy.has(r.id) && r.status !== 'completed');
               core.notice(`Keeping legacy runs until their checkpoints upload: ${draining.map(r=>r.id).join(',')}`);
               const active = runs.filter(r => r.id !== context.runId && !legacy.has(r.id) && !['completed','waiting','pending'].includes(r.status));
-              if (active.length) throw Error(`Wait for existing crawl uploads before full mode: ${active.map(r=>r.id).join(',')}`);
+              for (const run of active) {
+                const jobs = await github.paginate(github.rest.actions.listJobsForWorkflowRun,{...context.repo,run_id:run.id,per_page:100});
+                const pending = jobs.filter(j=>j.status!=='completed' && /^crawl \(\d+\)$/.test(j.name));
+                if (!pending.length || pending.some(j=>requested.includes(Number(j.name.match(/\d+/)[0])))) throw Error(`Overlapping or unresolved crawl scope in run ${run.id}`);
+                core.notice(`Disjoint scoped resume; existing run ${run.id} has only ${pending.map(j=>j.name).join(',')}`);
+              }
             }
-            core.setOutput('shards', JSON.stringify(process.env.MODE !== 'smoke' ? [...Array(20).keys()] : [0]));
+            core.setOutput('shards', JSON.stringify(requested));
       - name: Read the last global expansion checkpoint before resuming
         if: inputs.mode == 'expansion' && inputs.primary_run != '0'
         uses: actions/download-artifact@v4
@@ -356,6 +368,16 @@ jobs:
         with:
           pattern: master-index-*
           path: indexes
+      - uses: actions/download-artifact@v4
+        if: inputs.shards != '' && inputs.primary_run != '0'
+        with:
+          pattern: master-index-*
+          run-id: ${{ inputs.primary_run }}
+          github-token: ${{ github.token }}
+          path: prior-indexes
+      - name: Preserve prior completed shards in a scoped resume report
+        if: inputs.shards != '' && inputs.primary_run != '0'
+        run: python src/collect/merge_navigation_indexes.py --current indexes --previous prior-indexes
       - uses: actions/download-artifact@v4
         if: inputs.mode == 'expansion'
         with:
