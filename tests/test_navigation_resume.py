@@ -22,6 +22,16 @@ from watch_navigation_run import progress_from_artifacts, observe
 
 
 class ResumeTests(unittest.TestCase):
+    def test_heartbeat_does_not_reload_large_pr_audit_payloads(self):
+        source=self.source("source",[1]);root=source/"shard"
+        (root/"repos/x__y/pr_audit.jsonl").write_text("uncommitted audit payload\n")
+        original=Path.open
+        def open_without_audit(path,*args,**kwargs):
+            if path.name=="pr_audit.jsonl":raise AssertionError("heartbeat must not parse PR audit")
+            return original(path,*args,**kwargs)
+        with patch.object(Path,"open",new=open_without_audit):
+            self.assertEqual(snapshot(root)["evaluated_unique"],1)
+
     def test_heartbeat_reuses_validation_for_stale_audit_rows(self):
         source=self.source("source",[1]);root=source/"shard";repo=root/"repos/x__y"
         checkpoint=read(repo/"collection_progress.json")

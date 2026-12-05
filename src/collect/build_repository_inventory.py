@@ -41,7 +41,7 @@ def load_protocol(raw):
     return roots, configs, Exclusions(manifests)
 
 
-def reconcile_repository(repo_dir, result_validator=None):
+def reconcile_repository(repo_dir, result_validator=None, read_audit=True):
     """Keep the validated frozen issue row when the same instance has stale metadata."""
     rd = Path(repo_dir)
     result_validator = result_validator or validate_result
@@ -53,16 +53,18 @@ def reconcile_repository(repo_dir, result_validator=None):
             rows.extend((r, name) for r in states[name].get("rows", []))
     if (rd / "complete.json").exists():
         states["complete.json"] = {"evaluation_marker": read(rd / "complete.json")}
-    if (rd / "pr_audit.jsonl").exists():
-        for number, line in enumerate((rd / "pr_audit.jsonl").read_text(encoding="utf8").splitlines(), 1):
-            if not line.strip():
-                continue
-            try:
-                audit = json.loads(line)
-                audits.append(audit)
-                rows.extend((r, "pr_audit.jsonl") for r in audit.get("rows", []))
-            except ValueError as exc:
-                errors.append({"path": str(rd / "pr_audit.jsonl"), "line": number, "error": str(exc)})
+    if read_audit and (rd / "pr_audit.jsonl").exists():
+        with (rd / "pr_audit.jsonl").open(encoding="utf8") as stream:
+            for number, line in enumerate(stream, 1):
+                if not line.strip():
+                    continue
+                try:
+                    audit = json.loads(line)
+                    # Full PR diffs stay immutable on disk; reconciliation needs only these fields.
+                    audits.append({k:audit[k] for k in ("pr_number","status","reason","rows") if k in audit})
+                    rows.extend((r, "pr_audit.jsonl") for r in audit.get("rows", []))
+                except ValueError as exc:
+                    errors.append({"path": str(rd / "pr_audit.jsonl"), "line": number, "error": str(exc)})
     for p in sorted(rd.glob("issues/*/issue.json")):
         rows.append((read(p), str(p.relative_to(rd))))
     instances = {}

@@ -52,7 +52,9 @@ def snapshot(root):
     for repo in root.glob("repos/*"):
         if (repo / "repository.json").exists():
             from build_repository_inventory import reconcile_repository
-            _, records, _, _, _ = reconcile_repository(repo,result_validator=lambda d:(result_valid(d),"cached progress validation"))
+            # Restore/inventory reconcile the complete audit. Heartbeats use committed checkpoints
+            # and orphan issue rows, keeping large PR patches off the model runner's hot path.
+            _, records, _, _, _ = reconcile_repository(repo,result_validator=lambda d:(result_valid(d),"cached progress validation"),read_audit=False)
             accepted.extend(r["row"] for r in records)
         path = repo / "collection_progress.json"
         if not path.exists():
