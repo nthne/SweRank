@@ -25,6 +25,9 @@ on:
       shards:
         default: ''
         description: Optional JSON array of shard indexes for a scoped resume, e.g. [12]
+      index_run:
+        default: ''
+        description: Run containing the full prior index set; defaults to primary_run
 permissions:
   contents: read
   actions: read
@@ -379,7 +382,7 @@ jobs:
       - uses: ./.github/actions/download-navigation-indexes
         if: inputs.shards != '' && inputs.primary_run != '0'
         with:
-          run-id: ${{ inputs.primary_run }}
+          run-id: ${{ inputs.index_run || inputs.primary_run }}
           destination: prior-indexes
           token: ${{ github.token }}
       - name: Preserve prior completed shards in a scoped resume report
