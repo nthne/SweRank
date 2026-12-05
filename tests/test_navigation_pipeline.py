@@ -1,0 +1,75 @@
+import json
+import sys
+import tempfile
+import unittest
+from pathlib import Path
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "src/collect"))
+from navigation_resume import read, write
+from navigation_fixtures import shard, issue, partial
+from publish_navigation_shard import publish
+from aggregate_navigation_indexes import aggregate
+from master_navigation_report import summarize
+
+
+class PipelineTests(unittest.TestCase):
+    def setUp(self):
+        self.tmp = tempfile.TemporaryDirectory(); self.addCleanup(self.tmp.cleanup)
+        self.base = Path(self.tmp.name)
+
+    def publish(self, index=0, issue_no=1, instance=None, merged="2020-01-01"):
+        raw = shard(self.base / f"raw{index}", index, 2)
+        row, _ = issue(raw, issue_no, instance, merged); partial(raw, [row])
+        self.assertTrue(publish(raw, self.base / f"selected{index}", self.base / "indexes" / str(index), f"master-selected-{index}"))
+        return raw
+
+    def test_missing_shards_are_partial_and_dedup_uses_earliest_pr(self):
+        self.publish(0, instance="late", merged="2022-01-01")
+        summary = aggregate(self.base / "indexes", self.base / "report", 2)
+        self.assertEqual(summary["status"], "PARTIAL")
+        self.assertEqual(summary["missing_shards"], [1])
+        self.publish(1, instance="early", merged="2020-01-01")
+        summary = aggregate(self.base / "indexes", self.base / "report2", 2)
+        self.assertEqual(summary["raw_unique"], 1)
+        self.assertEqual(summary["selected_unique_issues"], 1)
+        paths = [json.loads(l) for l in (self.base / "report2/canonical_paths.jsonl").read_text().splitlines()]
+        self.assertEqual(paths[0]["instance_id"], "early")
+
+    def test_later_selected_cannot_hide_earlier_pending(self):
+        self.publish(0, instance="late", merged="2022-01-01")
+        raw = shard(self.base / "raw1", 1, 2)
+        row, d = issue(raw, instance="early", merged="2020-01-01"); (d / "result.json").unlink()
+        partial(raw, [row])
+        self.assertTrue(publish(raw, self.base / "selected1", self.base / "indexes/1", "master-selected-1"))
+        result = aggregate(self.base / "indexes", self.base / "report", 2)
+        self.assertEqual((result["selected_unique_issues"], result["backlog_pending"]), (0, 1))
+
+    def test_report_uses_materialized_selection_and_valid_results(self):
+        raw = self.publish(0)
+        result = summarize(raw, self.base / "report", 2, self.base / "selected0")
+        self.assertEqual(result["selected_unique_issues"], 1)
+        self.assertEqual(result["missing_shards"], [1])
+        self.assertEqual(result["status"], "PARTIAL")
+
+    def test_tampered_shard_index_is_rejected(self):
+        self.publish(0)
+        (self.base / "indexes/0/instances.jsonl").write_text("corrupt")
+        with self.assertRaisesRegex(ValueError, "checksum"):
+            aggregate(self.base / "indexes", self.base / "report", 2)
+
+    def test_cross_batch_caps_keep_retrieval_protocol_and_global_counts(self):
+        self.publish(0)
+        aggregate(self.base / "indexes", self.base / "baseline", 2)
+        raw = shard(self.base / "expansion", 1, 2)
+        config = read(raw / "config.json"); config["max_issues_per_repo"] = 10
+        write(raw / "config.json", config)
+        row, _ = issue(raw, 2); partial(raw, [row])
+        self.assertTrue(publish(raw,self.base/"selected-expansion",self.base/"next-index", "master-selected-1"))
+        result = aggregate(self.base/"next-index",self.base/"global",2,self.base/"baseline")
+        self.assertEqual((result["raw_unique"],result["selected_unique_issues"]),(2,2))
+        self.assertTrue(result["baseline_used"])
+
+    def test_new_watcher_metrics_remain_compatible(self):
+        from watch_navigation_run import progress_from_artifacts
+        value=progress_from_artifacts([{"name":"progress-s0-e10-n2-m1-r8-a21-b16-z32-c2-p11-gembedding-t100",
+                                        "id":1,"created_at":"now"}])["0"]
+        self.assertEqual((value["canonical_selected"],value["pending_unique"]),(2,11))

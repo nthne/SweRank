@@ -12,6 +12,7 @@ import json
 import os
 import re
 import sys
+import time
 from pathlib import Path
 from urllib.error import HTTPError, URLError
 from urllib.parse import quote
@@ -23,16 +24,49 @@ HUNK = re.compile(r"^@@ -(\d+)(?:,\d+)? \+(\d+)(?:,\d+)? @@")
 WORDS = re.compile(r"[A-Za-z_][A-Za-z_0-9]{2,}")
 STOP = set("the and for from with that this when does not can into have but are has was function file error issue fix bug test python return self none true false".split())
 
+class RateLimitDeferred(RuntimeError):
+    """Temporary API restriction; do not mark a repo or PR as permanently rejected."""
+
+_last_request = 0.0
+
 def api(url, token):
+    global _last_request
     headers = {"Accept": "application/vnd.github+json", "User-Agent": "SweRank-groundtruth-audit"}
     if token:
         headers["Authorization"] = f"Bearer {token}"
     req = Request("https://api.github.com" + url, headers=headers)
-    try:
-        with urlopen(req, timeout=35) as response:
-            return json.load(response)
-    except HTTPError as exc:
-        raise RuntimeError(f"GitHub API {exc.code}: {url}") from exc
+    interval = float(os.getenv("SWERANK_API_INTERVAL", "0"))
+    max_wait = float(os.getenv("SWERANK_API_MAX_WAIT", "3700"))
+    for attempt in range(5):
+        time.sleep(max(0, interval - (time.monotonic() - _last_request)))
+        _last_request = time.monotonic()
+        try:
+            with urlopen(req, timeout=35) as response:
+                return json.load(response)
+        except HTTPError as exc:
+            body = exc.read(4096).decode("utf8", "replace")
+            remaining = exc.headers.get("X-RateLimit-Remaining")
+            retry = exc.headers.get("Retry-After")
+            limited = exc.code == 429 or (exc.code == 403 and (remaining == "0" or retry or "rate limit" in body.lower() or "abuse" in body.lower()))
+            if exc.code == 403 and not limited:
+                raise RateLimitDeferred(f"GitHub API 403 (unclassified access restriction): {url}; {body[:250]}") from exc
+            if limited:
+                reset = exc.headers.get("X-RateLimit-Reset")
+                try:
+                    delay = max(1, float(retry)) if retry else max(1, float(reset)-time.time()+5) if remaining == "0" and reset else min(300,60*2**attempt)
+                except ValueError:
+                    delay = 60
+                if attempt == 4 or delay > max_wait:
+                    raise RateLimitDeferred(f"GitHub API rate limited: {url}; remaining={remaining}; retry_seconds={delay:.0f}") from exc
+                print(f"API RATE LIMIT: sleeping {delay:.0f}s; remaining={remaining}", flush=True)
+                time.sleep(delay)
+            elif exc.code in (500,502,503,504) and attempt < 4:
+                time.sleep(2**attempt)
+            else:
+                raise RuntimeError(f"GitHub API {exc.code}: {url}; {body[:250]}") from exc
+        except (URLError, TimeoutError) as exc:
+            if attempt == 4: raise RuntimeError(f"GitHub network error: {url}: {exc}") from exc
+            time.sleep(2**attempt)
 
 def pages(path, token):
     result = []

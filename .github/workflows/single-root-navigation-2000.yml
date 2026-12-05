@@ -1,0 +1,84 @@
+name: Single root navigation 2000
+on:
+  push:
+    branches: [experiment/single-root-navigation-2000]
+    paths: ['.github/workflows/single-root-navigation-2000.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  manifest:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - run: pip install 'datasets>=3,<5' 'huggingface_hub>=0.25,<2'
+      - run: python src/collect/build_benchmark_exclusions.py --output exclusions.json
+      - uses: actions/upload-artifact@v4
+        with:
+          name: exclusions
+          path: exclusions.json
+  crawl:
+    needs: manifest
+    runs-on: ubuntu-latest
+    timeout-minutes: 360
+    strategy:
+      fail-fast: false
+      max-parallel: 10
+      matrix:
+        shard: [0,1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19]
+    env:
+      GITHUB_TOKEN: ${{ github.token }}
+      TOKENIZERS_PARALLELISM: 'false'
+      OMP_NUM_THREADS: '4'
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - uses: actions/download-artifact@v4
+        with:
+          name: exclusions
+      - run: pip install torch==2.6.0 --index-url https://download.pytorch.org/whl/cpu
+      - run: pip install sentence-transformers==3.4.1 transformers==4.51.3 einops numpy requests
+      - run: python -m compileall -q src/collect/single_root_navigation_2000.py
+      - run: python src/collect/single_root_navigation_2000.py --repos-file datasets/et1_repo_candidates.txt --exclusions exclusions.json --output out --shard-index ${{ matrix.shard }} --shard-count 20 --max-prs 100 --max-issues-per-repo 30
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: single-root-shard-${{ matrix.shard }}
+          path: out/
+  aggregate:
+    needs: crawl
+    if: always()
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: single-root-shard-*
+          path: shards
+      - run: |
+          python - <<'PY'
+          import json,csv
+          from pathlib import Path
+          from collections import Counter
+          out=Path('results');out.mkdir(exist_ok=True)
+          paths={}
+          for f in Path('shards').rglob('paths.jsonl'):
+              for line in f.read_text().splitlines():
+                  r=json.loads(line);paths[r['path_id']]=r
+          rows=list(paths.values())
+          (out/'golden_paths.jsonl').write_text(''.join(json.dumps(r)+'\n' for r in rows))
+          with (out/'golden_paths.csv').open('w') as f:
+              fields=['path_id','repo','issue_url','pr_url','base_commit','target','case','target_rank','entry_rank','entry_type','oracle_only','hops','nodes','function_links']
+              w=csv.DictWriter(f,fieldnames=fields,extrasaction='ignore');w.writeheader()
+              for r in rows:w.writerow({**r,'nodes':json.dumps(r['nodes']),'function_links':json.dumps(r['function_links'])})
+          summary={'paths':len(rows),'goal':2000,'shortfall':max(0,2000-len(rows)),'hops':dict(Counter(r['hops'] for r in rows)),'issues':len({(r['repo'],r['issue_number']) for r in rows}),'repos':len({r['repo'] for r in rows}),'entry_types':dict(Counter(r['entry_type'] for r in rows)),'completed_repos':len(list(Path('shards').rglob('complete.json'))),'shards_present':len(list(Path('shards').glob('single-root-shard-*')))}
+          (out/'summary.json').write_text(json.dumps(summary,indent=2));print(summary)
+          PY
+      - uses: actions/upload-artifact@v4
+        with:
+          name: single-root-navigation-results
+          path: results/

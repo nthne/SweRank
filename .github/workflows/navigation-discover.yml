@@ -1,0 +1,108 @@
+name: Freeze navigation expansion candidates
+on:
+  push:
+    branches: [integration/navigation-final-20261205]
+    paths: ['manifests/navigation-operations/discovery-request.json']
+  workflow_dispatch:
+    inputs:
+      backlog_run:
+        required: true
+        description: Completed backlog run with compact master-quality-report and frozen master-input
+      batch_id:
+        required: true
+        default: expansion-001
+        description: New immutable batch identifier
+      count:
+        default: '1000'
+        description: Number of verified primary candidates
+permissions:
+  contents: read
+  actions: read
+concurrency:
+  group: navigation-discovery
+  cancel-in-progress: false
+jobs:
+  discover:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - id: request
+        name: Validate explicit discovery request
+        uses: actions/github-script@v7
+        env:
+          REQUESTED_RUN: ${{ inputs.backlog_run }}
+          REQUESTED_BATCH: ${{ inputs.batch_id }}
+          REQUESTED_COUNT: ${{ inputs.count }}
+        with:
+          script: |
+            const fs = require('fs');
+            const request = context.eventName === 'push'
+              ? JSON.parse(fs.readFileSync('manifests/navigation-operations/discovery-request.json','utf8'))
+              : {backlog_run:process.env.REQUESTED_RUN,batch_id:process.env.REQUESTED_BATCH,count:process.env.REQUESTED_COUNT};
+            if (!/^[1-9][0-9]*$/.test(String(request.backlog_run))) throw Error('Invalid backlog run');
+            if (!/^expansion-[a-z0-9-]+$/.test(request.batch_id)) throw Error('Invalid batch ID');
+            if (!Number.isInteger(Number(request.count)) || Number(request.count)<1 || Number(request.count)>1000) throw Error('Invalid candidate count');
+            core.setOutput('backlog-run',String(request.backlog_run));
+            core.setOutput('batch-id',request.batch_id);
+            core.setOutput('count',String(request.count));
+      - uses: actions/download-artifact@v4
+        with:
+          name: master-quality-report
+          run-id: ${{ steps.request.outputs.backlog-run }}
+          github-token: ${{ github.token }}
+          path: baseline
+      - uses: actions/download-artifact@v4
+        with:
+          name: master-input
+          run-id: ${{ steps.request.outputs.backlog-run }}
+          github-token: ${{ github.token }}
+          path: previous-input
+      - name: Require reconciled backlog before any discovery requests
+        run: |
+          python - <<'PY'
+          import json
+          r=json.load(open('baseline/summary.json'))
+          assert r['backlog_pending']==0 and not r['missing_shards'] and not r['integrity_errors']
+          assert r['selected_unique_issues']<1000, 'Selected goal already reached'
+          PY
+      - run: pip install 'datasets>=3,<5' 'huggingface_hub>=0.25,<2'
+      - name: Resolve benchmark identities with pinned source revisions and prior union
+        env:
+          GITHUB_TOKEN: ${{ secrets.SWERANK_CRAWL_TOKEN }}
+        run: |
+          python - <<'PY'
+          import json
+          m=json.load(open('previous-input/exclusions.json'))
+          json.dump({s['dataset']:s['revision'] for s in m['sources'] if 'dataset' in s},open('revisions.json','w'))
+          PY
+          python src/collect/build_benchmark_exclusions.py --revisions revisions.json --extra previous-input/exclusions.json --resolve-identities --output exclusions.json
+      - name: Discover candidates and reserve without changing the raw corpus
+        env:
+          GITHUB_TOKEN: ${{ secrets.SWERANK_CRAWL_TOKEN }}
+          SWERANK_API_INTERVAL: '4'
+          SWERANK_API_MAX_WAIT: '90'
+          COUNT: ${{ steps.request.outputs.count }}
+        run: python src/collect/crawl_navigation.py discover --exclusions exclusions.json --inventory baseline/inventory.csv --frozen-candidates previous-input/candidates.txt --count "$COUNT" --reserve 400 --output discovery
+      - name: Freeze expansion input
+        env:
+          BATCH_ID: ${{ steps.request.outputs.batch-id }}
+        run: python src/collect/prepare_navigation_expansion.py --discovery discovery --baseline baseline --exclusions exclusions.json --revision previous-input/model_revision.txt --output frozen --batch-id "$BATCH_ID"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: navigation-discovery-audit
+          path: discovery/
+          retention-days: 90
+      - uses: actions/upload-artifact@v4
+        with:
+          name: master-input
+          path: frozen/
+          retention-days: 90
+      - uses: actions/upload-artifact@v4
+        with:
+          name: navigation-baseline
+          path: baseline/
+          retention-days: 90

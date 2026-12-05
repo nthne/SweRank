@@ -1,0 +1,377 @@
+name: Master navigation V2 - resumable crawl
+on:
+  workflow_dispatch:
+    inputs:
+      mode:
+        type: choice
+        options: [smoke, backlog, full, expansion]
+        default: smoke
+        description: Smoke restores shard 0 and replays one small frozen issue in isolation
+      input_run:
+        default: '47298393186'
+        description: Run containing the frozen master-input (never rediscover or reshuffle)
+      primary_run:
+        default: '47298393186'
+        description: Newest checkpoint source; use the last resumed run for later batches
+      secondary_run:
+        default: ''
+        description: Additional checkpoint source; old artifacts remain untouched
+      checkpoint_run:
+        default: ''
+        description: Additional rolling checkpoint; preserves embedding work from the previous smoke
+      pilot_manifest:
+        default: ''
+        description: Reviewed repository manifest for a fresh bounded pilot; leave empty when resuming
+permissions:
+  contents: read
+  actions: read
+concurrency:
+  group: master-navigation-v2-resume
+  cancel-in-progress: false
+jobs:
+  tests:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - run: pip install numpy
+      - run: python -m compileall -q src/collect
+      - run: python -m unittest discover -s tests -p 'test_master_navigation_v2.py' -v
+      - run: python -m unittest discover -s tests -p 'test_navigation_resume.py' -v
+      - run: python -m unittest discover -s tests -p 'test_typed_call_graph.py' -v
+      - run: python -m unittest discover -s tests -p 'test_et1_single_root_paths.py' -v
+      - run: python -m unittest discover -s tests -p 'test_navigation_backlog.py' -v
+      - run: python -m unittest discover -s tests -p 'test_repository_inventory.py' -v
+      - run: python -m unittest discover -s tests -p 'test_select_navigation_dataset.py' -v
+      - run: python -m unittest discover -s tests -p 'test_navigation_discovery.py' -v
+      - run: python -m unittest discover -s tests -p 'test_navigation_pipeline.py' -v
+      - run: python -m unittest discover -s tests -p 'test_prepare_navigation_expansion.py' -v
+      - run: python -m unittest discover -s tests -p 'test_prepare_navigation_pilot.py' -v
+  manifest:
+    needs: tests
+    runs-on: ubuntu-latest
+    outputs:
+      shards: ${{ steps.plan.outputs.shards }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - name: Validate dedicated crawl token (no fallback)
+        env:
+          GITHUB_TOKEN: ${{ secrets.SWERANK_CRAWL_TOKEN }}
+        run: python src/collect/navigation_preflight.py
+      - id: plan
+        uses: actions/github-script@v7
+        env:
+          MODE: ${{ inputs.mode || 'smoke' }}
+        with:
+          script: |
+            if (process.env.MODE !== 'smoke') {
+              const runs = await github.paginate(github.rest.actions.listWorkflowRuns, {...context.repo, workflow_id:'master-navigation-v2.yml', per_page:100});
+              const legacy = new Set([47183827312,47140566618]);
+              const draining = runs.filter(r => legacy.has(r.id) && r.status !== 'completed');
+              core.notice(`Keeping legacy runs until their checkpoints upload: ${draining.map(r=>r.id).join(',')}`);
+              const active = runs.filter(r => r.id !== context.runId && !legacy.has(r.id) && !['completed','waiting','pending'].includes(r.status));
+              if (active.length) throw Error(`Wait for existing crawl uploads before full mode: ${active.map(r=>r.id).join(',')}`);
+            }
+            core.setOutput('shards', JSON.stringify(process.env.MODE !== 'smoke' ? [...Array(20).keys()] : [0]));
+      - name: Read the last global expansion checkpoint before resuming
+        if: inputs.mode == 'expansion' && inputs.primary_run != '0'
+        uses: actions/download-artifact@v4
+        with:
+          name: master-quality-report
+          run-id: ${{ inputs.primary_run }}
+          github-token: ${{ github.token }}
+          path: last-global-report
+      - name: Stop expansion after the validated selected goal
+        if: inputs.mode == 'expansion' && inputs.primary_run != '0'
+        run: |
+          python - <<'PY'
+          import json
+          r=json.load(open('last-global-report/summary.json'))
+          assert not r.get('goal_reached'), 'Selected goal reached; no additional crawl is needed'
+          PY
+      - name: Restore frozen candidate list and model revision
+        uses: actions/download-artifact@v4
+        with:
+          name: master-input
+          run-id: ${{ inputs.input_run || '47298393186' }}
+          github-token: ${{ github.token }}
+          path: frozen
+      - run: pip install 'datasets>=3,<5' 'huggingface_hub>=0.25,<2'
+      - name: Refresh required benchmark sources
+        env:
+          MODE: ${{ inputs.mode }}
+          GITHUB_TOKEN: ${{ secrets.SWERANK_CRAWL_TOKEN }}
+        run: |
+          python src/collect/build_benchmark_exclusions.py --extra frozen/exclusions.json --resolve-identities --output exclusions.current.json
+      - name: Freeze the reviewed bounded pilot as a separate input
+        if: inputs.pilot_manifest != ''
+        env:
+          PILOT_MANIFEST: ${{ inputs.pilot_manifest }}
+          MODE: ${{ inputs.mode }}
+          PRIMARY_RUN: ${{ inputs.primary_run }}
+          INPUT_RUN: ${{ inputs.input_run }}
+        run: |
+          test "$MODE" = expansion && test "$PRIMARY_RUN" = 0
+          python src/collect/prepare_navigation_pilot.py --frozen frozen --manifest "$PILOT_MANIFEST" --output pilot-frozen --input-run "$INPUT_RUN"
+      - name: Preserve both benchmark manifests and union exclusions
+        env:
+          INPUT_RUN: ${{ inputs.input_run || '47298393186' }}
+          MODE: ${{ inputs.mode }}
+        run: |
+          python - <<'PY'
+          import hashlib, json, os, shutil, sys
+          from pathlib import Path
+          sys.path.insert(0,'src/collect')
+          from master_navigation_v2 import manifest_check, dump, load
+          source=Path('pilot-frozen') if Path('pilot-frozen').exists() else Path('frozen')
+          if os.environ['MODE']=='expansion':
+              batch=load(source/'batch.json')
+              assert batch['max_issues_per_repo']==10 and batch['batch_id'].startswith('expansion-')
+              assert hashlib.sha256((source/'candidates.txt').read_bytes()).hexdigest()==batch['candidate_file_sha256']
+              shutil.copy2(source/'batch.json','batch.json')
+              if (source/'pilot_manifest.json').exists():shutil.copy2(source/'pilot_manifest.json','pilot_manifest.json')
+          old=load(Path('frozen/exclusions.json')); new=load(Path('exclusions.current.json'))
+          union=manifest_check(old) | manifest_check(new)
+          identities={str(r['id']):r for m in (old,new) for r in m.get('repository_identities',[])}
+          dump(Path('exclusions.json'), {**new,'excluded_repos':sorted(union),'excluded_repo_ids':sorted({str(i) for m in (old,new) for i in m.get('excluded_repo_ids',[])}),'repository_identities':list(identities.values()),'union_policy':'previous_union_current'})
+          shutil.copy2('frozen/exclusions.json','exclusions.previous.json')
+          for name in ('candidates.txt','model_revision.txt'):
+              shutil.copy2(source/name,name)
+          dump(Path('input_provenance.json'), {'input_run':os.environ['INPUT_RUN'], 'sha256':{name:hashlib.sha256(Path(name).read_bytes()).hexdigest() for name in ('candidates.txt','model_revision.txt','exclusions.previous.json','exclusions.current.json','exclusions.json')}})
+          PY
+      - uses: actions/download-artifact@v4
+        if: inputs.mode == 'expansion'
+        with:
+          name: navigation-baseline
+          run-id: ${{ inputs.input_run }}
+          github-token: ${{ github.token }}
+          path: baseline
+      - uses: actions/upload-artifact@v4
+        if: inputs.mode == 'expansion'
+        with:
+          name: navigation-baseline
+          path: baseline/
+          retention-days: 90
+      - uses: actions/upload-artifact@v4
+        with:
+          name: master-input
+          path: |
+            exclusions*.json
+            candidates.txt
+            model_revision.txt
+            input_provenance.json
+            batch.json
+            pilot_manifest.json
+          retention-days: 90
+  crawl:
+    needs: manifest
+    runs-on: ubuntu-latest
+    timeout-minutes: 240
+    strategy:
+      fail-fast: false
+      max-parallel: 4
+      matrix:
+        shard: ${{ fromJSON(needs.manifest.outputs.shards) }}
+    env:
+      SWERANK_API_INTERVAL: '4'
+      SWERANK_API_MAX_WAIT: '90'
+      TOKENIZERS_PARALLELISM: 'false'
+      OMP_NUM_THREADS: '2'
+      MKL_NUM_THREADS: '2'
+      PYTHONUNBUFFERED: '1'
+      SHARD: ${{ matrix.shard }}
+      MODE: ${{ inputs.mode || 'smoke' }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - name: Validate dedicated token and record effective pacing
+        env:
+          GITHUB_TOKEN: ${{ secrets.SWERANK_CRAWL_TOKEN }}
+        run: |
+          python src/collect/navigation_preflight.py
+          echo "SWERANK_API_INTERVAL=$SWERANK_API_INTERVAL max_parallel=4"
+      - uses: actions/download-artifact@v4
+        with:
+          name: master-input
+      - name: Create expected protocol before restore
+        run: |
+          CAP=100
+          if [ "$MODE" = expansion ]; then CAP=10; fi
+          python src/collect/master_navigation_v2.py --repos-file candidates.txt --exclusions exclusions.json --output out --shard-index "$SHARD" --shard-count 20 --model-revision "$(cat model_revision.txt)" --max-issues-per-repo "$CAP" --config-only
+      - id: primary
+        if: inputs.primary_run != '0'
+        uses: ./.github/actions/restore-navigation
+        with:
+          source-run: ${{ inputs.primary_run || '47298393186' }}
+          shard: ${{ matrix.shard }}
+          destination: restore/primary
+          token: ${{ github.token }}
+      - id: secondary
+        if: steps.primary.outputs.needs-recovery == 'true' && inputs.secondary_run != ''
+        uses: ./.github/actions/restore-navigation
+        with:
+          source-run: ${{ inputs.secondary_run }}
+          shard: ${{ matrix.shard }}
+          destination: restore/secondary
+          token: ${{ github.token }}
+      - id: checkpoint
+        if: steps.primary.outputs.needs-recovery == 'true' && inputs.checkpoint_run != '' && (steps.secondary.outputs.needs-recovery == 'true' || inputs.secondary_run == '')
+        uses: ./.github/actions/restore-navigation
+        with:
+          source-run: ${{ inputs.checkpoint_run }}
+          shard: ${{ matrix.shard }}
+          destination: restore/checkpoint
+          token: ${{ github.token }}
+      - name: Validate and merge compatible checkpoints before model installation
+        run: |
+          if [ -d restore ]; then
+            python src/collect/navigation_resume.py --repartition --require-coverage --sources restore/primary/parts/* restore/secondary/parts/* restore/checkpoint/parts/* --output out --config out/config.json --candidates candidates.txt --exclusions exclusions.json
+          fi
+          if [ "$MODE" = backlog ] && [ ! -f out/resume_manifest.json ]; then exit 1; fi
+          cp input_provenance.json out/
+          if [ -f restore/checkpoint/provenance.json ]; then cp restore/checkpoint/provenance.json out/resume_checkpoint.json; fi
+          if [ -f restore/primary/provenance.json ]; then cp restore/primary/provenance.json out/resume_primary.json; fi
+          if [ -f restore/secondary/provenance.json ]; then cp restore/secondary/provenance.json out/resume_secondary.json; fi
+      - uses: actions/upload-artifact@v4
+        with:
+          name: master-checkpoint-${{ matrix.shard }}-restored
+          path: out/
+          retention-days: 90
+      - name: Save identity baseline before evaluation
+        run: python src/collect/build_repository_inventory.py --raw out --output restored-inventory
+      - uses: actions/upload-artifact@v4
+        with:
+          name: master-backlog-baseline-${{ matrix.shard }}
+          path: restored-inventory/
+          retention-days: 90
+      - name: Release downloaded duplicates after preserving merged checkpoint
+        run: rm -rf -- restore
+      - run: pip install torch==2.6.0 --index-url https://download.pytorch.org/whl/cpu
+      - run: pip install sentence-transformers==3.4.1 transformers==4.51.3 einops numpy requests
+      - name: Crawl first bounded chunk
+        uses: actions/github-script@v7
+        env:
+          GITHUB_TOKEN: ${{ secrets.SWERANK_CRAWL_TOKEN }}
+        with:
+          script: |
+            const fs = require('fs');
+            const {spawn} = require('child_process');
+            const common = ['src/collect/master_navigation_v2.py','--repos-file','candidates.txt','--exclusions','exclusions.json','--output','out','--shard-index',process.env.SHARD,'--shard-count','20','--model-revision',fs.readFileSync('model_revision.txt','utf8').trim(),'--max-prs','200','--max-issues-per-repo',process.env.MODE === 'expansion' ? '10' : '100','--raw-depth','8','--embedding-max-tokens','2048'];
+            if (process.env.MODE === 'backlog') common.push('--backlog-only');
+            if (process.env.MODE === 'expansion') common.push('--max-new-issues','10');
+            const args = process.env.MODE === 'smoke'
+              ? ['src/collect/navigation_smoke.py','--root','out','--output','smoke-replay','--seconds','1200']
+              : ['src/collect/run_navigation_chunk.py','--output','out','--seconds','4500','--','python',...common];
+            const child = spawn('python',args,{stdio:'inherit'});
+            await new Promise((resolve,reject) => {child.on('error',reject);child.on('exit',code => code===0 ? resolve() : reject(Error(`Collector exit ${code}`)));});
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: master-checkpoint-${{ matrix.shard }}-1
+          path: out/
+          if-no-files-found: error
+          retention-days: 90
+      - name: Crawl second bounded chunk
+        if: success() && env.MODE != 'smoke'
+        uses: actions/github-script@v7
+        env:
+          GITHUB_TOKEN: ${{ secrets.SWERANK_CRAWL_TOKEN }}
+        with:
+          script: |
+            const fs = require('fs');
+            const {spawn} = require('child_process');
+            if (!fs.existsSync('out/shard_complete.json') && !fs.existsSync('out/shard_deferred.json') && !(fs.existsSync('out/backlog_status.json') && JSON.parse(fs.readFileSync('out/backlog_status.json','utf8')).status === 'BACKLOG_COMPLETE')) {
+              const args = ['src/collect/run_navigation_chunk.py','--output','out','--seconds','4500','--','python','src/collect/master_navigation_v2.py','--repos-file','candidates.txt','--exclusions','exclusions.json','--output','out','--shard-index',process.env.SHARD,'--shard-count','20','--model-revision',fs.readFileSync('model_revision.txt','utf8').trim(),'--max-prs','200','--max-issues-per-repo',process.env.MODE === 'expansion' ? '10' : '100','--raw-depth','8','--embedding-max-tokens','2048'];
+              if (process.env.MODE === 'backlog') args.push('--backlog-only');
+              if (process.env.MODE === 'expansion') args.push('--max-new-issues','10');
+              const child=spawn('python',args,{stdio:'inherit'});
+              await new Promise((resolve,reject) => {child.on('error',reject);child.on('exit',code => code===0 ? resolve() : reject(Error(`Collector exit ${code}`)));});
+            }
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: master-shard-${{ matrix.shard }}
+          path: out/
+          if-no-files-found: error
+          retention-days: 90
+      - name: Validate selected view and export compact index
+        if: always()
+        run: python src/collect/publish_navigation_shard.py --raw out --selected selected --output shard-index --artifact "master-selected-$SHARD"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: master-selected-${{ matrix.shard }}
+          path: selected/
+          if-no-files-found: warn
+          retention-days: 90
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: master-index-${{ matrix.shard }}
+          path: shard-index/
+          if-no-files-found: error
+          retention-days: 90
+      - name: Report completeness honestly after upload
+        if: always()
+        run: |
+          if [ "$MODE" = full ] && [ ! -f out/shard_complete.json ]; then
+            echo '::error::Incomplete shard; resume from this run, artifacts preserved'
+            exit 1
+          fi
+          if [ "$MODE" = backlog ]; then
+            python -c "import json; assert json.load(open('out/backlog_status.json'))['status']=='BACKLOG_COMPLETE'"
+          fi
+          if [ "$MODE" = smoke ]; then
+            python - <<'PY'
+          import json
+          from pathlib import Path
+          result=json.loads(Path('out/smoke_validation.json').read_text())
+          assert result['status']=='passed', 'Isolated replay validation failed'
+          print(result)
+          PY
+          fi
+      - uses: actions/upload-artifact@v4
+        if: always() && env.MODE == 'smoke'
+        with:
+          name: master-smoke-replay
+          path: smoke-replay/
+          retention-days: 90
+  aggregate:
+    needs: [manifest, crawl]
+    if: always() && needs.manifest.result == 'success'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: master-index-*
+          path: indexes
+      - uses: actions/download-artifact@v4
+        if: inputs.mode == 'expansion'
+        with:
+          name: navigation-baseline
+          path: baseline
+      - name: Aggregate verified indexes and optional prior batches
+        env:
+          MODE: ${{ inputs.mode }}
+        run: |
+          EXTRA=()
+          if [ "$MODE" = expansion ]; then EXTRA=(--baseline baseline); fi
+          python src/collect/aggregate_navigation_indexes.py --root indexes --output reports --expected-shards 20 "${EXTRA[@]}"
+
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: master-quality-report
+          path: reports/
+          retention-days: 90
