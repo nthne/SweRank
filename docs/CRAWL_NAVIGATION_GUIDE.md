@@ -70,9 +70,13 @@ gh workflow run master-navigation-v2.yml -R nthne/SweRank \
   -f input_run=47298393186 -f primary_run=47298393186
 ```
 
-Workflow phải được GitHub đăng ký trước; chưa có trên default branch thì dùng cơ chế CI của repository hoặc local CLI. Các lệnh dispatch ở đây chưa được thực thi trong lần triển khai local.
+Workflow phải được GitHub đăng ký trước; chưa có trên default branch thì dùng cơ chế CI của repository hoặc local CLI. Backlog và replay đã được dispatch thật; xem evidence ở cuối tài liệu.
 
 Default chỉ restore primary mới nhất. `secondary_run`/`checkpoint_run` mặc định rỗng, chỉ dùng khi primary thiếu/hỏng. Restore kiểm coverage của mọi assigned candidate; thiếu source shard không được biến thành backlog rỗng. Khác token budget/model/cap/protocol phải báo riêng, không gộp. Sau mỗi run, dùng run ID mới nhất làm primary, giữ nguyên frozen input của batch. Không xóa artifact cũ hoặc chạy hai full workflows cùng scope.
+
+Resume một shard bằng `-f 'shards=[12]'`. Chỉ cho phép các run đồng thời có unfinished shard scopes không giao nhau. Khi checkpoint mới chỉ chứa shard đang resume, truyền `-f index_run=FULL_INDEX_RUN` để aggregate lấy đủ các indexes còn lại; input này mặc định bằng `primary_run`. Merge indexes yêu cầu tập frozen identities/row hashes không đổi và không mất/thay kết quả đã validated. Partial run vẫn giữ artifacts và exit failure ở bước completeness, không được xem là mất checkpoint.
+
+Run dài có thể xuất hơn 300 heartbeat artifacts. Restore input dùng exact artifact name; aggregate dùng REST pagination và tải index ID trực tiếp bằng official artifact client, kiểm digest. Không dùng pattern listing bị giới hạn để kết luận thiếu shard hoặc tải một tập indexes dở dang.
 
 Mỗi runner tạo `master-shard-N` (raw), `master-selected-N` (training subset) và `master-index-N` (nhỏ). Aggregate chỉ tải indexes, dedup canonical toàn cục và ghi `master-quality-report`; không tải lại toàn bộ 20 raw shards. CSV global có cột artifact và path; tải mỗi selected artifact vào thư mục riêng. `run_id` trong `unique_issues.jsonl` xác định run sở hữu artifact, kể cả baseline từ batch trước. Missing/failed shard không được trình bày là dataset hoàn tất.
 
@@ -103,9 +107,11 @@ gh workflow run navigation-discover.yml -R nthne/SweRank \
 
 Workflow xuất `master-input`, `navigation-baseline` và `navigation-discovery-audit`. Có thể tạo frozen input local bằng `prepare_navigation_expansion.py --help`. Frozen batch có cap 10, pinned model revision, candidate checksum, provenance và baseline selected count. Không restore cap 100 vào cap 10.
 
+Trước khi workflow được đăng ký trên main, integration branch có trigger push giới hạn đúng file `manifests/navigation-operations/discovery-request.json`. File ghi `backlog_run`, `batch_id`, `count`; cùng quality gates như dispatch. Push/merge thông thường không khởi động discovery.
+
 ## Pilot, expansion và điều kiện dừng
 
-Pilot dùng batch riêng 20–50 repo trước full expansion; discovery workflow có input `count` cho việc này. Giữ 20 shards/max-parallel 4 ban đầu, request interval 4 giây và chunk bounded. Repo đạt quota ghi `quota_reached`, không ghi đã scan hết lịch sử. Duplicate PR không tăng unique issue quota; dừng ngay khi issue thứ 10 được thêm.
+Pilot dùng manifest riêng 20–50 repo chọn từ frozen discovery candidates; `prepare_navigation_pilot.py` kiểm parent input run, candidate digest và identity/metadata trước khi tạo batch. Truyền `-f pilot_manifest=manifests/navigation-pilot-001/pilot.json` vào fresh expansion (`primary_run=0`). Khi resume, giữ nguyên input pilot đã freeze và bỏ `pilot_manifest`. Giữ 20 shards/max-parallel 4 ban đầu, request interval 4 giây và chunk bounded. Repo đạt quota ghi `quota_reached`, không ghi đã scan hết lịch sử. Duplicate PR không tăng unique issue quota; dừng ngay khi issue thứ 10 được thêm.
 
 Fresh expansion lấy input từ discovery run và dùng `primary_run=0` để tạo protocol mới:
 
@@ -127,12 +133,15 @@ python src/collect/crawl_navigation.py crawl --candidates work/expansion/candida
 
 `--baseline-report` kiểm goal trước attempt; người vận hành cập nhật report giữa các attempts. Không có dịch vụ coordinator tự khởi chạy vô hạn các batch. Chia train/validation/test theo repo ID và kiểm clone/temporal leakage trước khi dùng cho training/evaluation.
 
-## Kiểm chứng local ngày 05/12/2026
+## Kiểm chứng đến ngày 06/12/2026 (Asia/Bangkok)
 
 - `python -m compileall -q src/collect`: pass.
-- `python -m unittest discover -s tests -v`: 96 tests pass tại thời điểm ghi log; môi trường local Python 3.14. CI cấu hình Python 3.11 chưa được dispatch.
+- `python -m unittest discover -s tests -v`: 107 tests pass; môi trường local Python 3.14. CI Python 3.11 [47576825860](https://github.com/nthne/SweRank/actions/runs/47576825860) pass tại commit `3ccf231a6cbbd8fd5a39c76845e841685facf347`.
 - `actionlint` cho hai workflow mới/cập nhật: pass.
 - Smoke dữ liệu thật tại `outputs/resume-inspect/shard0`: 21 raw / 10 evaluated / 11 pending; 2 selected / 8 selected paths / 2 informative issues; 94 file raw giữ nguyên hash. Đây là shard lưu sẵn, không phải toàn primary run và không phải embedding replay.
-- Log và outputs: `outputs/navigation-tests.log`, `outputs/navigation-real-smoke.log`, `outputs/navigation-final-validation-v2/`.
+- Frozen embedding replay thật [47575681570](https://github.com/nthne/SweRank/actions/runs/47575681570) pass: automatic-ripping-machine issue 121, 39 nodes, target rank 1, sai lệch score tối đa `1.0337680578231812e-07`.
+- Restore đủ 20 primary shards remote. Full backlog [47542767490](https://github.com/nthne/SweRank/actions/runs/47542767490) và scoped resume [47574883178](https://github.com/nthne/SweRank/actions/runs/47574883178) đang xử lý phần pending; timeout giữ checkpoint.
+- 19 downloaded indexes: 285 evaluations mới, 1.294 evaluations cũ đối chiếu không đổi. Exclude 14 issues lịch sử (1 selected) của benchmark repository ID `653589102`; retained baseline đích sau backlog là 1.628 issues. Không cộng 14 exclusions vào evaluation failures.
+- Log và outputs: `outputs/navigation-all-checks.log`, `outputs/navigation-real-smoke.log`, `outputs/navigation-final-validation-v2/`, `outputs/navigation-ops/`.
 
-Chưa restore toàn 20 primary shards, chưa evaluate backlog 301, chưa chạy discovery thật 1.000 repo, chưa chạy model replay/pilot, chưa push/PR/merge. Local chưa có frozen model cache được xác nhận. Giữ các gate vận hành trong kế hoạch ở trạng thái chưa nghiệm thu cho đến khi có evidence thực.
+Discovery 1.000 repo, pilot 20 repo và merge [PR #4](https://github.com/nthne/SweRank/pull/4) chỉ nghiệm thu sau khi có report global đủ shard/pending 0, artifacts thật và main SHA. Mục tiêu full expansion 1.000 selected vẫn là giai đoạn kế tiếp. Không suy rộng replay hoặc progress projection thành dataset hoàn tất.
