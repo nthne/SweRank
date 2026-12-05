@@ -39,7 +39,7 @@ def compatible(config, expected):
     return all(config.get(k) == expected.get(k) for k in CONFIG_KEYS)
 
 
-def validate_result(directory, tokens=2048, archive_root=None):
+def validate_result(directory, tokens=2048, archive_root=None, snapshot_cache=None):
     """Check data, graph/path consistency and snapshot before accepting a completion marker."""
     d = Path(directory)
     try:
@@ -59,10 +59,13 @@ def validate_result(directory, tokens=2048, archive_root=None):
             raise ValueError("invalid ranking")
         if row["target"] not in {n for n, _ in ranking}:
             raise ValueError("target absent from ranking")
+        ranks = {n:i+1 for i,(n,_) in enumerate(ranking)}
+        if r.get("target_rank") != ranks[row["target"]]:
+            raise ValueError("target rank mismatch")
         files = read(d / "file_ranking.json")
         if not isinstance(files, list) or any(not math.isfinite(v) for _, v in files):
             raise ValueError("invalid file ranking")
-        count, hops = 0, Counter()
+        count, hops, seen_paths = 0, Counter(), set()
         with gzip.open(d / "paths.jsonl.gz", "rt", encoding="utf8") as stream:
             for line in stream:
                 p = json.loads(line)
@@ -72,6 +75,11 @@ def validate_result(directory, tokens=2048, archive_root=None):
                         or p["hops"] != len(ns)-1 or any(n not in nodes for n in ns)
                         or any(pair not in edges for pair in zip(ns, ns[1:]))):
                     raise ValueError("invalid path")
+                if (tuple(ns) in seen_paths or p.get("target") != row["target"]
+                        or p.get("entry_rank") != ranks.get(ns[0])
+                        or p.get("target_rank") != ranks[row["target"]] or p.get("case") != r["case"]):
+                    raise ValueError("path ranking/identity mismatch")
+                seen_paths.add(tuple(ns))
                 count += 1
                 hops[str(p["hops"])] += 1
         if count != r["raw_paths"] or dict(hops) != r["hop_counts"]:
@@ -84,8 +92,13 @@ def validate_result(directory, tokens=2048, archive_root=None):
         if Path(snap["file"]).name != snap["file"] or snap["commit"] != row["base_commit"]:
             raise ValueError("invalid snapshot identity")
         archive = (Path(archive_root) if archive_root else d.parent.parent / "snapshots") / snap["file"]
-        with archive.open("rb") as stream:
-            checksum = hashlib.file_digest(stream, "sha256").hexdigest()
+        stat = archive.stat()
+        cache_key = (str(archive.resolve()), stat.st_size, stat.st_mtime_ns)
+        checksum = snapshot_cache.get(cache_key) if snapshot_cache is not None else None
+        if checksum is None:
+            with archive.open("rb") as stream:
+                checksum = hashlib.file_digest(stream, "sha256").hexdigest()
+            if snapshot_cache is not None:snapshot_cache[cache_key] = checksum
         if checksum != snap["sha256"] or archive.stat().st_size != snap["bytes"]:
             raise ValueError("snapshot checksum mismatch")
         return True, "valid"
@@ -95,7 +108,7 @@ def validate_result(directory, tokens=2048, archive_root=None):
 
 def selected_rows(rows):
     seen = set()
-    for row in sorted(rows, key=lambda r: (r["issue_number"], r.get("pr_merged_at") or "", r["pr_number"])):
+    for row in sorted(rows, key=lambda r: (r["issue_number"], r.get("pr_merged_at") or "~", r["pr_number"],r["instance_id"])):
         identity = (row["repo_id"], row["issue_number"])
         if identity not in seen:
             seen.add(identity)
@@ -114,7 +127,7 @@ def merge(sources, output, expected, repos_file, excluded, repartition=False):
     output.mkdir(parents=True, exist_ok=True)
     fingerprint = candidate_digest(repos_file)
     allowed = set(candidates(repos_file)[expected["shard_index"]::expected["shard_count"]]) - set(excluded)
-    log, checkpoints = [], {}
+    log, checkpoints, covered = [], {}, set()
     for source in map(Path, sources):
         if not (source / "shard" / "config.json").exists():
             log.append({"source": str(source), "status": "missing_shard"})
@@ -138,7 +151,8 @@ def merge(sources, output, expected, repos_file, excluded, repartition=False):
                     "841b0da32b001149c439a9de5326b97ac59f924a", "155225d8d7498498b484938ede5122f3cec065c5"):
                 raise ValueError("unrecognized legacy graph implementation")
         original_shard = set(candidates(source / "input" / "candidates.txt")[config["shard_index"]::config["shard_count"]])
-        for rd in sorted((source / "shard" / "repos").iterdir()):
+        covered.update(original_shard)
+        for rd in sorted((source / "shard" / "repos").glob("*")):
             if not rd.is_dir() or not (rd / "repository.json").exists():
                 continue
             meta = read(rd / "repository.json")
@@ -147,7 +161,7 @@ def merge(sources, output, expected, repos_file, excluded, repartition=False):
                 raise ValueError("repository is not assigned to its original source shard")
             # Candidate aliases are verified against saved canonical metadata, never decoded as identity.
             aliases = [repo for repo in allowed if repo.replace("/", "__") == rd.name]
-            if full in excluded or not aliases:
+            if full in excluded or (hasattr(excluded,"matches") and excluded.matches(meta["id"],full)) or not aliases:
                 log.append({"source": str(source), "repo": full, "status": "excluded_or_unassigned"})
                 continue
             target = output / "repos" / aliases[0].replace("/", "__")
@@ -259,7 +273,8 @@ def merge(sources, output, expected, repos_file, excluded, repartition=False):
             c["report"] = {**complete[0]["report"], "issues": len(c["rows"]), "prs_inspected": c["prs_inspected"], "rejections": c["rejections"]}
             write(target / "collection.json", c)
         (target / "pr_audit.jsonl").write_text("".join(json.dumps(r) + "\n" for r in audits), encoding="utf8")
-    write(output / "resume_manifest.json", {"candidate_digest": fingerprint, "events": log})
+    write(output / "resume_manifest.json", {"candidate_digest": fingerprint, "events": log,
+          "missing_candidate_coverage":sorted(allowed-covered)})
     print("RESTORED RESULTS", len(list(output.glob("repos/*/issues/*/restored.json"))), flush=True)
     return log
 
@@ -272,7 +287,11 @@ if __name__ == "__main__":
     p.add_argument("--candidates", required=True)
     p.add_argument("--exclusions", required=True)
     p.add_argument("--repartition", action="store_true")
+    p.add_argument("--require-coverage", action="store_true", help="Reject missing source artifacts for any assigned candidate")
     a = p.parse_args()
-    events = merge(a.sources, a.output, read(a.config), a.candidates, set(read(a.exclusions)["excluded_repos"]), a.repartition)
+    from navigation_exclusions import Exclusions
+    events = merge(a.sources, a.output, read(a.config), a.candidates, Exclusions([read(a.exclusions)]), a.repartition)
+    if a.require_coverage and read(Path(a.output)/"resume_manifest.json")["missing_candidate_coverage"]:
+        raise SystemExit("Missing source shard coverage; recover compatible artifacts before evaluating backlog")
     if any(e["status"] == "incompatible" for e in events):
         raise SystemExit("Incompatible source artifacts; preserved sources must be reported separately")

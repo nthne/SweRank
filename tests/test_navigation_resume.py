@@ -192,8 +192,8 @@ class ResumeTests(unittest.TestCase):
         original=(source / "repos/x__y/issues/1/result.json").read_bytes()
         def complete(command,output,seconds):
             self.assertIn("--replay-instance",command)
-            shutil.copytree(source / "repos/x__y/issues",output / "repos/x__y/issues")
-            shutil.copytree(source / "repos/x__y/snapshots",output / "repos/x__y/snapshots")
+            shutil.copytree(source / "repos/x__y/issues",output / "repos/x__y/issues",dirs_exist_ok=True)
+            shutil.copytree(source / "repos/x__y/snapshots",output / "repos/x__y/snapshots",dirs_exist_ok=True)
         with patch("navigation_smoke.run",side_effect=complete):
             replay(source,self.root / "replay",10)
         self.assertEqual(read(source / "smoke_validation.json")["status"],"passed")

@@ -58,7 +58,7 @@ def repository_from_row(row):
     return None
 
 
-def collect_manifest(datasets=BENCHMARKS, extras=()):
+def collect_manifest(datasets=BENCHMARKS, extras=(), revisions=None):
     """Every dataset must be readable and yield recognizable repos; otherwise fail."""
     from datasets import get_dataset_config_names, get_dataset_split_names, load_dataset
     from huggingface_hub import HfApi
@@ -67,7 +67,7 @@ def collect_manifest(datasets=BENCHMARKS, extras=()):
     sources = []
     hub = HfApi()
     for dataset in datasets:
-        revision = hub.dataset_info(dataset).sha
+        revision = (revisions or {}).get(dataset) or hub.dataset_info(dataset).sha
         configs = get_dataset_config_names(dataset, revision=revision)
         source_repos = set()
         seen_rows = 0
@@ -89,7 +89,8 @@ def collect_manifest(datasets=BENCHMARKS, extras=()):
         path = Path(file)
         data = json.loads(path.read_text(encoding="utf-8")) if path.suffix == ".json" else path.read_text(encoding="utf-8").splitlines()
         if isinstance(data, dict):
-            data = data.get("excluded_repos", data.get("repositories", []))
+            aliases = [n for row in data.get("repository_identities", []) for n in [row["full_name"], *row.get("aliases", [])]]
+            data = [*data.get("excluded_repos", data.get("repositories", [])), *aliases]
         extra_repos = {canonical(item) for item in data}
         if None in extra_repos:
             raise ValueError(f"Invalid repository name in additional exclusions: {file}")
@@ -100,13 +101,31 @@ def collect_manifest(datasets=BENCHMARKS, extras=()):
             "policy": "fail_closed_repository_level_exclusion"}
 
 
+def resolve_identities(manifest, request=None):
+    import os
+    from sample_sweloc import api
+    request = request or api
+    identities = {}
+    for name in manifest["excluded_repos"]:
+        meta = request("/repos/" + name, os.getenv("GITHUB_TOKEN", ""))
+        rid = str(meta["id"])
+        row = identities.setdefault(rid, {"id": meta["id"], "full_name": meta["full_name"].lower(), "aliases": []})
+        row["aliases"].append(name)
+    return {**manifest, "repository_identities": list(identities.values()),
+            "excluded_repo_ids": sorted(identities), "identities_resolved": True}
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--dataset", action="append", help="HF benchmark dataset, repeatable; defaults to six")
     parser.add_argument("--extra", action="append", default=[], help="Additional JSON or plain-text repo list")
     parser.add_argument("--output", required=True)
+    parser.add_argument("--revisions", help="JSON mapping benchmark dataset names to pinned revisions")
+    parser.add_argument("--resolve-identities", action="store_true", help="Require every benchmark repo to resolve to a GitHub ID")
     args = parser.parse_args()
-    manifest = collect_manifest(tuple(args.dataset) if args.dataset else BENCHMARKS, args.extra)
+    revisions = json.loads(Path(args.revisions).read_text(encoding="utf8")) if args.revisions else None
+    manifest = collect_manifest(tuple(args.dataset) if args.dataset else BENCHMARKS, args.extra, revisions)
+    if args.resolve_identities:manifest = resolve_identities(manifest)
     path = Path(args.output)
     path.parent.mkdir(parents=True, exist_ok=True)
     path.write_text(json.dumps(manifest, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")

@@ -12,6 +12,7 @@ from navigation_graph import adjacency, distance_to_targets
 from build_benchmark_exclusions import BENCHMARKS
 from navigation_resume import candidates, candidate_digest, compatible, validate_result, selected_rows
 from navigation_progress import Progress
+from navigation_exclusions import validate_manifest
 
 _progress=None
 def track(stage,**details):
@@ -51,10 +52,7 @@ def rankbin(r):
         if r<=k:return n
     return ">100"
 def manifest_check(m):
-    if m.get("policy")!="fail_closed_repository_level_exclusion" or not m.get("excluded_repos"):raise ValueError("invalid exclusions")
-    actual={s.get("dataset") for s in m.get("sources",[]) if s.get("revision") and s.get("rows",0)>0 and s.get("repositories",0)>0}
-    if not set(BENCHMARKS)<=actual:raise ValueError("missing required benchmark sources")
-    return set(m["excluded_repos"])
+    return validate_manifest(m)
 def simple_paths(target,inc,depth):
     def walk(rev,seen):
         yield list(reversed(rev))
@@ -117,13 +115,17 @@ def repo_collect(repo,a,excluded,root):
     token=os.environ["GITHUB_TOKEN"]
     meta=api("/repos/"+repo,token)
     full=meta["full_name"].lower()
-    if repo in excluded or full in excluded:return [],{"repo":repo,"status":"benchmark_overlap"}
+    dump(root/"repository.json",meta)
+    if repo in excluded or full in excluded or (hasattr(excluded,"matches") and excluded.matches(meta["id"],repo,full)):return [],{"repo":repo,"status":"benchmark_overlap"}
+    dump(root/"repository.json",meta)
     if meta.get("fork") or meta.get("archived") or meta.get("disabled") or meta.get("language")!="Python" or not meta.get("has_issues") or meta.get("stargazers_count",0)<a.min_stars or meta.get("size",0)>a.max_size_kb:
         return [],{"repo":repo,"status":"quality_gate","canonical_repo":full}
     dump(root/"repository.json",meta); checkpoint=root/"collection_progress.json"
     previous=load(checkpoint) if checkpoint.exists() else {}
     rows=previous.get("rows",[]);counts=Counter(previous.get("rejections",{}));inspected=previous.get("prs_inspected",0)
     done=set(previous.get("processed_prs",[]))
+    def unique_count():
+        return len({(r.get("repo_id",meta["id"]),r.get("issue_number",r["instance_id"])) for r in rows})
     def save_progress():
         dump(checkpoint,{"rows":rows,"rejections":dict(counts),"prs_inspected":inspected,"processed_prs":sorted(done),"repo":full})
         track("collect_prs",repo=full,prs_inspected_repo=inspected,accepted_rows_repo=len(rows))
@@ -134,7 +136,7 @@ def repo_collect(repo,a,excluded,root):
     for pr in stream_pages("/repos/"+full+"/pulls?state=closed&sort=updated&direction=desc",token,a.pr_pages,root/"pr_pages"):
         nums=fixing_issues(pr,full)
         if not pr.get("merged_at") or not nums or pr["number"] in done:continue
-        if inspected>=a.max_prs or len(rows)>=a.max_issues_per_repo:break
+        if inspected>=a.max_prs or unique_count()>=a.max_issues_per_repo:break
         rec={"repo":full,"pr_number":pr["number"],"pr":pr,"issue_numbers":nums}
         row_start=len(rows)
         try:
@@ -149,6 +151,7 @@ def repo_collect(repo,a,excluded,root):
             target,reason=single_root(files,lambda n:source(pr["base"]["sha"],n),lambda n:source(pr["head"]["sha"],n))
             if not target:raise ValueError(reason)
             for num in nums:
+                if unique_count()>=a.max_issues_per_repo:break
                 issue=api(f"/repos/{full}/issues/{num}",token)
                 if issue.get("state")!="closed" or "pull_request" in issue:continue
                 query=((issue.get("title") or "")+"\n"+(issue.get("body") or "")).strip()
@@ -172,7 +175,8 @@ def repo_collect(repo,a,excluded,root):
         append(root/"pr_audit.jsonl",rec)
         save_progress()
     save_progress()
-    return rows,{"repo":full,"status":"eligible" if rows else "no_single_root_issue","prs_inspected":inspected,"issues":len(rows),"rejections":dict(counts)}
+    stop="quota_reached" if unique_count()>=a.max_issues_per_repo else "max_prs" if inspected>=a.max_prs else "page_budget_or_history_end"
+    return rows,{"repo":full,"status":"eligible" if rows else "no_single_root_issue","prs_inspected":inspected,"issues":unique_count(),"rejections":dict(counts),"stop_reason":stop,"all_history_complete":False}
 def snapshot(root,sha,dest):
     dest.mkdir(parents=True,exist_ok=True); p=dest/(sha+".tar.gz")
     if not p.exists():
@@ -260,8 +264,167 @@ def encode_cached(model,texts,cache,revision,prompt_name=None):
         print("EMBEDDING CACHE",len(texts)-sum(map(len,missing.values())),"hits",len(keys),"new",flush=True)
     return np.stack(result) if result else np.empty((0,0))
 
+def source_snapshot(row,rd,d,tmp):
+    """Prefer a checked immutable archive; never replace an unavailable SHA with HEAD."""
+    import tarfile
+    if (d/"snapshot.json").exists():
+        snap=load(d/"snapshot.json")
+        archive=rd/"snapshots"/Path(snap["file"]).name
+        if (snap.get("commit")==row["base_commit"] and archive.exists()
+                and archive.stat().st_size==snap.get("bytes")):
+            with archive.open("rb") as stream:checksum=hashlib.file_digest(stream,"sha256").hexdigest()
+            if checksum==snap.get("sha256"):
+                root=tmp/("snapshot-"+checksum)
+                if not root.exists():
+                    root.mkdir()
+                    with tarfile.open(archive) as tar:tar.extractall(root,filter="data")
+                return root
+        # Preserve the invalid manifest as evidence before an exact-SHA recovery.
+        (d/"snapshot.json").replace(d/"invalid_snapshot.json")
+        if archive.exists() and archive.name==row["base_commit"]+".tar.gz":
+            # snapshot() must not adopt a known corrupt archive under a fresh checksum.
+            archive.replace(archive.with_name(archive.name+".invalid-"+key(snap)[:12]))
+    return code_checkout(row["repo"],row["base_commit"],tmp)
+
+
+def cached_graph(root,rd,sha):
+    from types import SimpleNamespace
+    extractor=key(*[digest(Path(__file__).with_name(n).read_bytes().replace(b"\r\n",b"\n"))
+                    for n in ("typed_call_graph.py","navigation_graph.py")])
+    cache=rd/"graph_cache"/(key(sha,extractor)+".json")
+    if cache.exists():
+        graph=load(cache)
+        payload={k:graph[k] for k in ("nodes","edges","stats")}
+        if graph.get("checksum")==key(payload):
+            return {n["id"]:SimpleNamespace(**n) for n in graph["nodes"]},graph["edges"],graph["stats"]
+    symbols,edges,stats=collect_repo_v2(root,max_source_chars=10**9)
+    payload={"nodes":[s.public() for s in symbols.values()],"edges":edges,"stats":stats}
+    dump(cache,{**payload,"checksum":key(payload),"base_commit":sha,"extractor":extractor})
+    return symbols,edges,stats
+
+
+def run_backlog(dest,a,pending=None,evaluator=None):
+    """Evaluate only saved canonical instances; collection state is never completed here."""
+    from build_repository_inventory import scan, pending_record
+    evaluator=evaluator or evaluate_issue
+    dest=Path(dest).resolve()
+    data=scan(dest)
+    if data["errors"]:raise ValueError("inventory integrity errors: "+json.dumps(data["errors"]))
+    if a.embedding_max_tokens!=2048:raise ValueError("backlog requires the frozen 2048-token protocol")
+    graph_hash=digest(Path(__file__).with_name("typed_call_graph.py").read_bytes().replace(b"\r\n",b"\n"))
+    if any(c.get("graph_sha256",graph_hash)!=graph_hash for c in data["configs"]):
+        raise ValueError("restored graph implementation mismatch")
+    records=[r for r in data["records"] if not r["valid"]]
+    if pending is not None:
+        frozen=pending if isinstance(pending,list) else list(readlines(Path(pending)))
+        wanted={tuple(map(str,p["identity"])):p for p in frozen}
+        if len(wanted)!=len(frozen):raise ValueError("duplicate pending identity")
+        current={tuple(map(str,r["identity"])):r for r in data["records"]}
+        if not wanted.keys()<=current.keys():raise ValueError("pending identity missing from restored raw")
+        for ident,p in wanted.items():
+            if p["row"]!=current[ident]["row"]:raise ValueError("pending manifest frozen input mismatch")
+        records=[r for r in records if tuple(map(str,r["identity"])) in wanted]
+    raw_digest=key([(r["identity"],r["row"]["instance_id"]) for r in data["records"]])
+    previous=load(dest/"backlog_status.json") if (dest/"backlog_status.json").exists() else {}
+    initial=previous.get("initial_instances",[]) if previous.get("raw_identity_digest")==raw_digest else []
+    if not initial:initial=[r["row"]["instance_id"] for r in records]
+    completed=sum(r["valid"] and r["row"]["instance_id"] in initial for r in data["records"])
+    status={"scope":"evaluation_backlog","status":"PARTIAL","backlog_initial":len(initial),
+            "initial_instances":initial,"raw_identity_digest":raw_digest,
+            "backlog_completed":completed,"backlog_remaining":len(initial)-completed,"backlog_failed":0,"failures":[]}
+    dump(dest/"backlog_status.json",status)
+    model=None;completed_this_attempt=0
+    with tempfile.TemporaryDirectory() as tmp:
+        for rec in records:
+            if getattr(a,"max_new_issues",0) and completed_this_attempt>=a.max_new_issues:break
+            row,d=rec["row"],rec["issue_dir"]
+            d.mkdir(parents=True,exist_ok=True)
+            track("issue_start",repo=row["repo"],issue_number=row["issue_number"],instance_id=row["instance_id"])
+            if (d/"result.json").exists():(d/"result.json").replace(d/"invalid_result.json")
+            try:
+                model=evaluator(row,rec["repo_dir"],a,model,Path(tmp))
+                valid,reason=validate_result(d,a.embedding_max_tokens)
+                if not valid:raise ValueError(reason)
+                status["backlog_completed"]+=1
+                completed_this_attempt+=1
+                (d/"error.json").unlink(missing_ok=True)
+                track("issue_complete",**{k:v for k,v in status.items() if k.startswith("backlog_")})
+            except Exception as exc:
+                failure={"identity":list(rec["identity"]),"instance_id":row["instance_id"],"error":str(exc),"retryable":True}
+                status["failures"].append(failure);status["backlog_failed"]+=1
+                dump(d/"error.json",failure)
+                track("issue_error",error=str(exc)[:300])
+            status["backlog_remaining"]=status["backlog_initial"]-status["backlog_completed"]
+            dump(dest/"backlog_status.json",status)
+    # Include pending outside an optional manifest in the final completeness claim.
+    final=scan(dest)
+    remaining=[r for r in final["records"] if not r["valid"]]
+    status["pending_total"]=len(remaining)
+    status["status"]="FAILED" if status["backlog_failed"] else "PARTIAL" if remaining else "BACKLOG_COMPLETE"
+    dump(dest/"backlog_status.json",status)
+    (dest/"backlog_retry.jsonl").write_text("".join(json.dumps(pending_record(r,dest))+"\n" for r in remaining),encoding="utf8")
+    track("backlog_complete" if status["status"]=="BACKLOG_COMPLETE" else "backlog_incomplete",**status)
+    return status
+
+
+def evaluate_issue(row,rd,a,model,tmp):
+    import numpy as np
+    d=rd/"issues"/row["instance_id"]
+    d.mkdir(parents=True,exist_ok=True)
+    if (d/"issue.json").exists() and load(d/"issue.json")!=row:
+        raise ValueError("refusing to change frozen issue input")
+    dump(d/"issue.json",row)
+    if model is None:
+        track("loading_model")
+        from sentence_transformers import SentenceTransformer
+        model=SentenceTransformer(MODEL,revision=a.model_revision,trust_remote_code=True,device="cpu")
+        model._swerank_original_max_tokens=model.max_seq_length
+        model.max_seq_length=min(model._swerank_original_max_tokens,a.embedding_max_tokens)
+    track("checkout")
+    root=source_snapshot(row,rd,d,Path(tmp))
+    track("snapshot")
+    if not (d/"snapshot.json").exists():
+        snap=snapshot(root,row["base_commit"],rd/"snapshots");dump(d/"snapshot.json",snap)
+    track("graph")
+    symbols,edges,stats=cached_graph(root,rd,row["base_commit"])
+    track("graph_ready",graph_nodes=len(symbols),graph_edges=len(edges))
+    dump(d/"graph.json",{"nodes":[{k:v for k,v in vars(s).items() if k!="imports"} for s in symbols.values()],"edges":edges,"stats":stats})
+    ids=sorted(n for n,s in symbols.items() if is_source(s.path))
+    if len(ids)>a.max_functions:raise ValueError("corpus_too_large")
+    if not ids:raise ValueError("empty_corpus")
+    docs=[symbols[n].path+"\n"+symbols[n].qualname+"\n"+symbols[n].source for n in ids]
+    emb=encode_cached(model,docs,rd/"embedding_cache",a.model_revision)
+    q=encode_cached(model,[row["query"]],rd/"embedding_cache",a.model_revision,prompt_name="query")[0]
+    track("ranking")
+    ranked=sorted(zip(ids,(np.asarray(emb)@np.asarray(q)).tolist()),key=lambda x:(-x[1],x[0]))
+    dump(d/"ranking.json",ranked)
+    fr={}
+    for n,s in ranked:fr[symbols[n].path]=max(s,fr.get(symbols[n].path,-2))
+    dump(d/"file_ranking.json",sorted(fr.items(),key=lambda x:(-x[1],x[0])))
+    track("paths")
+    with (d/"paths.jsonl.gz.tmp").open("wb") as raw:
+        with gzip.GzipFile(fileobj=raw,mode="wb",mtime=0) as f:
+            result=analyze(row["target"],symbols,edges,ranked,a.raw_depth,lambda x:f.write((json.dumps(x,ensure_ascii=False)+"\n").encode()),row["instance_id"],row["repo"],row["base_commit"],a.path_safety_limit)
+    (d/"paths.jsonl.gz.tmp").replace(d/"paths.jsonl.gz")
+    result.update({"instance_id":row["instance_id"],"repo":row["repo"],"repo_id":row["repo_id"],"issue_number":row["issue_number"],"issue_url":row["issue_url"],"pr_url":row["pr_url"],"target":row["target"],"base_commit":row["base_commit"],"graph_stats":stats,"nodes":len(symbols),"edges":len(edges),"edge_types":dict(Counter(e["type"] for e in edges)),"query_tokens":len(model.tokenizer(model.prompts.get("query","")+row["query"],truncation=False)["input_ids"]),"model_max_tokens":model.max_seq_length,"original_model_max_tokens":model._swerank_original_max_tokens,"embedding_policy":"length_bucketed_cpu_2048_default","source_truncated_for_embedding":sum(len(model.tokenizer(doc,truncation=False)["input_ids"])>model.max_seq_length for doc in docs),"temporal_risk":row["temporal_risk"],"text_history_verified":False,"groundtruth_review":"unverified"})
+    if result["case"] in ("case3_no_topk_path","target_missing"):result["graph_diagnostics"]=diagnostics(root,row["target"],symbols,edges,stats)
+    if result.get("multihop"):
+        feats=[]; labels=[]
+        for f,l in decision_rows(result["multihop"],symbols,edges,ranked):feats.append(f);labels.append(l)
+        dump(d/"decision_features.json",feats);dump(d/"teacher_labels.json",labels)
+        result["informative_states"]=sum(any(c["label"]==1 for c in l["candidates"]) and any(c["label"]==0 for c in l["candidates"]) for l in labels)
+    dump(d/"result.json",result)
+
+    valid,reason=validate_result(d,a.embedding_max_tokens)
+    if not valid:
+        (d/"result.json").replace(d/"invalid_result.json")
+        raise ValueError("result validation failed: "+reason)
+    return model
+
+
 def config_for(a):
     return {"schema":SCHEMA,**vars(a),"goal_multihop_issues":1000,"model":MODEL,
+            "goal_selected_unique_issues":1000,"selection_min_hops":1,"selection_max_hops":4,
             "candidate_digest":candidate_digest(a.repos_file),"protocol":"typed-v2-full-source-v1",
             "graph_sha256":digest(Path(__file__).with_name("typed_call_graph.py").read_bytes().replace(b"\r\n",b"\n"))}
 
@@ -271,20 +434,32 @@ def main():
     for n in ["repos-file","exclusions","output","model-revision"]:p.add_argument("--"+n,required=True)
     for n,v in [("shard-index",0),("shard-count",1),("max-prs",200),("max-issues-per-repo",100),("pr-pages",20),("min-stars",100),("max-size-kb",150000),("max-functions",15000),("raw-depth",8),("path-safety-limit",0),("embedding-max-tokens",2048)]:p.add_argument("--"+n,type=int,default=v)
     p.add_argument("--config-only",action="store_true")
+    p.add_argument("--backlog-only",action="store_true")
+    p.add_argument("--pending",help="Frozen inventory pending_issues.jsonl")
     p.add_argument("--max-new-issues",type=int,default=0)
     p.add_argument("--replay-instance",default="",help="Validation only: evaluate one frozen instance in an isolated output")
     a=p.parse_args(); assert 0<=a.shard_index<a.shard_count and a.raw_depth>=H
-    m=load(Path(a.exclusions));excluded=manifest_check(m)
+    from navigation_exclusions import Exclusions
+    m=load(Path(a.exclusions));excluded=Exclusions([m])
     repos=candidates(a.repos_file)
     dest=Path(a.output);dest.mkdir(parents=True,exist_ok=True)
     config=config_for(a)
+    if a.backlog_only and not (dest/"config.json").exists():
+        raise ValueError("backlog mode requires a restored shard config")
     if (dest/"config.json").exists():
         old=load(dest/"config.json")
-        if not compatible(old,config) or old.get("candidate_digest")!=config["candidate_digest"]:
+        if (not compatible(old,config) or old.get("candidate_digest")!=config["candidate_digest"]
+                or old.get("graph_sha256",config["graph_sha256"])!=config["graph_sha256"]
+                or old.get("protocol",config["protocol"])!=config["protocol"]):
             raise ValueError("output configuration mismatch; use a separate output directory")
-    dump(dest/"config.json",config);dump(dest/"exclusions.json",m)
+    if not a.backlog_only:dump(dest/"config.json",config)
+    dump(dest/"exclusions.json",m)
     if a.config_only:return
     _progress=Progress(dest,a.shard_index)
+    if a.backlog_only:
+        status=run_backlog(dest,a,a.pending)
+        if status["status"]=="FAILED":raise SystemExit(1)
+        return
     track("starting",repos_assigned=len(repos[a.shard_index::a.shard_count]))
     for marker in ("shard_deferred.json","shard_timeout.json","shard_complete.json"):
         (dest/marker).unlink(missing_ok=True)
@@ -299,6 +474,9 @@ def main():
             rd=dest/"repos"/repo.replace("/","__");rd.mkdir(parents=True,exist_ok=True)
             if a.replay_instance and not (rd/"collection.json").exists():continue
             try:
+                if (rd/"repository.json").exists():
+                    meta=load(rd/"repository.json")
+                    if excluded.matches(meta["id"],meta["full_name"]):continue
                 if (rd/"collection.json").exists():c=load(rd/"collection.json"); rows,report=c["rows"],c["report"]
                 else:
                     rows,report=repo_collect(repo,a,excluded,rd)
@@ -308,7 +486,7 @@ def main():
                 if report.get("canonical_repo",report.get("repo",repo)).lower() in excluded:continue
                 if a.replay_instance:rows=[r for r in rows if r["instance_id"]==a.replay_instance]
                 seen=set()
-                for row in sorted(rows,key=lambda x:(x["issue_number"],x.get("pr_merged_at") or "",x["pr_number"])):
+                for row in sorted(rows,key=lambda x:(x["issue_number"],x.get("pr_merged_at") or "~",x["pr_number"],x["instance_id"])):
                     identity=(row["repo_id"],row["issue_number"])
                     if identity in seen:
                         append(rd/"duplicate_issue_prs.jsonl",{"instance_id":row["instance_id"],"issue_number":row["issue_number"],"pr_number":row["pr_number"],"reason":"earliest_merged_pr_selected_for_evaluation"})
@@ -320,49 +498,12 @@ def main():
                         print("RESUMED ISSUE",repo,row["issue_number"],flush=True);continue
                     if a.max_new_issues and new_issues>=a.max_new_issues:
                         dump(dest/"shard_smoke.json",{"status":"bounded_smoke","new_issues":new_issues});return
-                    dump(d/"issue.json",row)
                     track("issue_start",repo=row["repo"],issue_number=row["issue_number"],instance_id=row["instance_id"])
                     (d/"restored.json").unlink(missing_ok=True)
                     if (d/"result.json").exists():(d/"result.json").replace(d/"invalid_result.json")
                     try:
-                        if model is None:
-                            track("loading_model")
-                            from sentence_transformers import SentenceTransformer
-                            model=SentenceTransformer(MODEL,revision=a.model_revision,trust_remote_code=True)
-                            original_model_max_tokens=model.max_seq_length
-                            model.max_seq_length=min(original_model_max_tokens,a.embedding_max_tokens)
-                        track("checkout")
-                        root=code_checkout(row["repo"],row["base_commit"],Path(tmp))
-                        track("snapshot")
-                        snap=snapshot(root,row["base_commit"],rd/"snapshots");dump(d/"snapshot.json",snap)
-                        track("graph")
-                        symbols,edges,stats=collect_repo_v2(root,max_source_chars=10**9)
-                        track("graph_ready",graph_nodes=len(symbols),graph_edges=len(edges))
-                        dump(d/"graph.json",{"nodes":[s.public() for s in symbols.values()],"edges":edges,"stats":stats})
-                        ids=sorted(n for n,s in symbols.items() if is_source(s.path))
-                        if len(ids)>a.max_functions:raise ValueError("corpus_too_large")
-                        if not ids:raise ValueError("empty_corpus")
-                        docs=[symbols[n].path+"\n"+symbols[n].qualname+"\n"+symbols[n].source for n in ids]
-                        emb=encode_cached(model,docs,rd/"embedding_cache",a.model_revision)
-                        q=encode_cached(model,[row["query"]],rd/"embedding_cache",a.model_revision,prompt_name="query")[0]
-                        track("ranking")
-                        ranked=sorted(zip(ids,(np.asarray(emb)@np.asarray(q)).tolist()),key=lambda x:(-x[1],x[0]))
-                        dump(d/"ranking.json",ranked)
-                        fr={}
-                        for n,s in ranked:fr[symbols[n].path]=max(s,fr.get(symbols[n].path,-2))
-                        dump(d/"file_ranking.json",sorted(fr.items(),key=lambda x:(-x[1],x[0])))
-                        track("paths")
-                        with (d/"paths.jsonl.gz").open("wb") as raw:
-                            with gzip.GzipFile(fileobj=raw,mode="wb",mtime=0) as f:
-                                result=analyze(row["target"],symbols,edges,ranked,a.raw_depth,lambda x:f.write((json.dumps(x,ensure_ascii=False)+"\n").encode()),row["instance_id"],row["repo"],row["base_commit"],a.path_safety_limit)
-                        result.update({"instance_id":row["instance_id"],"repo":row["repo"],"repo_id":row["repo_id"],"issue_number":row["issue_number"],"issue_url":row["issue_url"],"pr_url":row["pr_url"],"target":row["target"],"base_commit":row["base_commit"],"graph_stats":stats,"nodes":len(symbols),"edges":len(edges),"edge_types":dict(Counter(e["type"] for e in edges)),"query_tokens":len(model.tokenizer(model.prompts.get("query","")+row["query"],truncation=False)["input_ids"]),"model_max_tokens":model.max_seq_length,"original_model_max_tokens":original_model_max_tokens,"embedding_policy":"length_bucketed_cpu_2048_default","source_truncated_for_embedding":sum(len(model.tokenizer(doc,truncation=False)["input_ids"])>model.max_seq_length for doc in docs),"temporal_risk":row["temporal_risk"],"text_history_verified":False,"groundtruth_review":"unverified"})
-                        if result["case"] in ("case3_no_topk_path","target_missing"):result["graph_diagnostics"]=diagnostics(root,row["target"],symbols,edges,stats)
-                        if result.get("multihop"):
-                            feats=[]; labels=[]
-                            for f,l in decision_rows(result["multihop"],symbols,edges,ranked):feats.append(f);labels.append(l)
-                            dump(d/"decision_features.json",feats);dump(d/"teacher_labels.json",labels)
-                            result["informative_states"]=sum(any(c["label"]==1 for c in l["candidates"]) and any(c["label"]==0 for c in l["candidates"]) for l in labels)
-                        dump(d/"result.json",result)
+                        model=evaluate_issue(row,rd,a,model,tmp)
+                        result=load(d/"result.json")
                         new_issues+=1
                         track("issue_complete",new_issues_this_attempt=new_issues,case=result["case"],raw_paths=result.get("raw_paths",0))
                         (d/"error.json").unlink(missing_ok=True)

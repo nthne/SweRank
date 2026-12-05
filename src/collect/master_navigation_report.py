@@ -5,35 +5,31 @@ from collections import Counter
 from pathlib import Path
 from master_navigation_v2 import dump,load,rankbin,canonical_key,manifest_check
 from navigation_resume import selected_rows, CONFIG_KEYS
-def summarize(root,out,expected):
-    out.mkdir(parents=True,exist_ok=True); rows=[]; errors=[]; raw_issues=[]; repo_reports=[]; duplicates=[]
-    for p in root.rglob("collection.json"):
-        c=load(p);repo_reports.append(c["report"]);raw_issues.extend(c["rows"])
-    for p in root.rglob("collection_progress.json"):
-        if not (p.parent/"collection.json").exists():
-            c=load(p);raw_issues.extend(c["rows"])
-            repo_reports.append({"repo":c["repo"],"status":"partial_collection","prs_inspected":c["prs_inspected"],"rejections":c["rejections"]})
-    deferred=[load(p) for p in root.rglob("shard_deferred.json")]
-    timed_out=list(root.rglob("shard_timeout.json"))
-    configs=[load(p) for p in root.rglob("config.json")]
-    protocols={tuple(c.get(k) for k in CONFIG_KEYS if k!="shard_index")+(c.get("candidate_digest"),c.get("protocol"),c.get("graph_sha256")) for c in configs}
-    if len(protocols)>1:raise ValueError("incompatible shard configurations; report separately")
-    for p in root.rglob("error.json"):errors.append(load(p))
-    for p in root.rglob("repo_error.json"):errors.append(load(p))
-    manifests=list(root.rglob("exclusions.json"))
-    if not manifests:raise ValueError("no exclusions")
-    excluded=set().union(*(manifest_check(load(p)) for p in manifests))
-    for p in root.rglob("result.json"):
-        r=load(p);r["artifact_path"]=str(p.relative_to(root));rows.append(r)
-        if (p.parent/"issue.json").exists():raw_issues.append(load(p.parent/"issue.json"))
-    if any(r["repo"].lower() in excluded for r in rows+raw_issues):raise ValueError("benchmark overlap")
-    groups={}
-    selected={r["instance_id"] for r in selected_rows(raw_issues)}
-    for r in sorted(rows,key=lambda x:(x["repo_id"],x["issue_number"],x["instance_id"] not in selected,x["instance_id"])):
-        k=(r["repo_id"],r["issue_number"])
-        if k in groups:duplicates.append(r);continue
-        groups[k]=r
-    unique=list(groups.values()); multi=[r for r in unique if r.get("multihop_eligible")]
+def summarize(root,out,expected,selected=None):
+    from build_repository_inventory import scan, build_inventory
+    root,out=Path(root).resolve(),Path(out).resolve()
+    if root==out or root in out.parents:raise ValueError("report output must be outside raw")
+    data=scan(root)
+    out.mkdir(parents=True,exist_ok=True)
+    repo_reports=[]
+    for repo in data["repos"].values():
+        reports=[s["report"] for s in repo["states"] if "report" in s]
+        repo_reports.append(reports[0] if reports else {"repo":repo["repo"],"status":"partial_collection",
+                            "prs_inspected":repo["inspected"],"rejections":{}})
+    raw_issues=[r["row"] for r in data["records"]]
+    errors=list(data["errors"])+list(data["failures"])
+    rows=[]
+    for rec in data["records"]:
+        if rec["valid"]:
+            r=load(rec["issue_dir"]/"result.json")
+            r["artifact_path"]=str((rec["issue_dir"]/"result.json").relative_to(root))
+            rows.append(r)
+    unique=rows
+    duplicates=[p for r in data["records"] for p in r["provenance"][1:]]
+    deferred=[load(p/"shard_deferred.json") for p in data["roots"] if (p/"shard_deferred.json").exists()]
+    timed_out=[p/"shard_timeout.json" for p in data["roots"] if (p/"shard_timeout.json").exists()]
+    manifests=data["roots"]
+    multi=[r for r in unique if r.get("multihop_eligible")]
     multi.sort(key=lambda r:(r["case"]!="case2_forward",canonical_key(r["multihop"]),r["instance_id"]))
     direct=[r for r in unique if r["case"]=="case1_direct"]
     c3=[r for r in unique if r["case"]=="case3_no_topk_path"]
@@ -49,15 +45,40 @@ def summarize(root,out,expected):
                    "incomplete_shards":max(0,expected-len(list(root.rglob("shard_complete.json")))),
                    "restored_evaluations":sum(r["instance_id"] in restored for r in rows),
                    "new_evaluations":sum(r["instance_id"] not in restored for r in rows)})
+    present={c["shard_index"] for c in data["configs"]}
+    if len(present)!=len(data["configs"]):raise ValueError("duplicate shard indexes; report each batch separately")
+    if any(c["shard_count"]!=expected for c in data["configs"]):raise ValueError("expected shard count conflicts with protocol")
+    missing=sorted(set(range(expected))-present)
+    backlog=[load(p/"backlog_status.json") for p in data["roots"] if (p/"backlog_status.json").exists()]
+    result.update(backlog_pending=n-len(unique),missing_shards=missing,benchmark_excluded=data["excluded"],
+                  canonical_selected=sum(bool(r.get("canonical")) and r.get("enumeration_complete",False) for r in unique),
+                  selection_materialized=False,selected_unique_issues=None,selected_paths=None,informative_training_issues=None,
+                  status="FAILED" if errors else "PARTIAL" if missing or n!=len(unique) or result["incomplete_shards"] else "COMPLETE",
+                  backlog_status=backlog)
+    if selected:
+        selection=load(Path(selected)/"summary.json")
+        with (Path(selected)/"selected_issues.csv").open(encoding="utf8",newline="") as f:
+            selected_rows_index=list(csv.DictReader(f))
+        valid_ids={(str(r["repo_id"]),int(r["issue_number"])) for r in unique}
+        selected_ids={(r["repo_id"],int(r["issue_number"])) for r in selected_rows_index}
+        if not selected_ids<=valid_ids or len(selected_ids)!=selection["selected_unique_issues"]:
+            raise ValueError("selected view does not match raw canonical evaluations")
+        result.update({k:selection[k] for k in ("selected_unique_issues","selected_paths","informative_training_issues",
+                      "canonical_hop_distribution","case_distribution","integrity_errors")})
+        result["selection_materialized"]=True
+    build_inventory(root,out/"inventory",selected=selected)
     dump(out/"summary.json",result)
     for name,data in {"all_issues":rows,"unique_issues":unique,"case1_all":direct,"case1_top1":[r for r in direct if r["target_rank"]==1],"case1_multihop":[r for r in multi if r["case"]=="case1_direct"],"case2_multihop":[r for r in multi if r["case"]=="case2_forward"],"case3_reverse_reachable":[r for r in c3 if r["reverse_reachable"]],"case3_unreachable":[r for r in c3 if not r["reverse_reachable"]],"case3_graph_diagnostics":c3,"multihop_candidates":multi,"multihop_1000":multi[:1000],"duplicates":duplicates,"errors":errors}.items():
-        with (out/(name+".jsonl")).open("w") as f:
+        with (out/(name+".jsonl")).open("w",encoding="utf8") as f:
             for r in data:f.write(json.dumps(r,ensure_ascii=False)+"\n")
         fields=["repo","issue_number","issue_url","pr_url","base_commit","target","case","target_rank","best_ancestor_rank","nearest_top10_distance","reverse_reachable","raw_paths","multihop_eligible","informative_states","diagnostics","canonical","multihop","artifact_path"]
-        with (out/(name+".csv")).open("w",newline="") as f:
+        with (out/(name+".csv")).open("w",encoding="utf8",newline="") as f:
             w=csv.DictWriter(f,fieldnames=fields,extrasaction="ignore");w.writeheader()
             for r in data:w.writerow({k:json.dumps(v,ensure_ascii=False) if isinstance(v,(dict,list)) else v for k,v in r.items()})
     print(json.dumps(result,indent=2))
     return result
 if __name__=="__main__":
-    p=argparse.ArgumentParser();p.add_argument("--root",required=True);p.add_argument("--output",required=True);p.add_argument("--expected-shards",type=int,default=20);a=p.parse_args();summarize(Path(a.root),Path(a.output),a.expected_shards)
+    p=argparse.ArgumentParser();p.add_argument("--root",required=True);p.add_argument("--output",required=True)
+    p.add_argument("--expected-shards",type=int,default=20);p.add_argument("--selected")
+    a=p.parse_args(); result=summarize(Path(a.root),Path(a.output),a.expected_shards,a.selected)
+    if result["status"]=="FAILED":raise SystemExit(1)

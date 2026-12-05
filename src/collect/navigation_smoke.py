@@ -21,6 +21,11 @@ def replay(root, output, seconds):
     dest = output / "repos" / repo.name
     dest.mkdir(parents=True, exist_ok=True)
     write(dest / "collection.json", {"rows":[row], "report":{"repo":row["repo"], "status":"isolated_replay"}})
+    snap = read(chosen / "snapshot.json")
+    archive = dest / "snapshots" / snap["file"]
+    archive.parent.mkdir(parents=True, exist_ok=True)
+    shutil.copy2(repo / "snapshots" / snap["file"], archive)
+    write(dest / "issues" / chosen.name / "snapshot.json", snap)
     write(output / "exclusions.json", read(root / "exclusions.json"))
     command = [sys.executable, str(Path(__file__).with_name("master_navigation_v2.py")),
                "--repos-file", config["repos_file"], "--exclusions", str(output / "exclusions.json"),

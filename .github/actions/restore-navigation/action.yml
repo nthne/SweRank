@@ -9,6 +9,10 @@ inputs:
     required: true
   token:
     required: true
+outputs:
+  needs-recovery:
+    description: Primary is missing or contains corrupt/incompatible published data
+    value: ${{ steps.validate.outputs.needs-recovery }}
 runs:
   using: composite
   steps:
@@ -60,6 +64,7 @@ runs:
           const client = new DefaultArtifactClient();
           const dest = process.env.DESTINATION;
           const provenance = JSON.parse(fs.readFileSync(`${dest}/provenance.json`, 'utf8'));
+          const recovery = [];
           const plan = JSON.parse(execFileSync('python', ['-c', "import sys,json;sys.path.insert(0,'src/collect');from navigation_resume import restore_plan;print(json.dumps(restore_plan(sys.argv[1],sys.argv[2],int(sys.argv[3]),20)))", `${dest}/input/candidates.txt`, 'candidates.txt', process.env.SHARD], {encoding:'utf8'}));
           core.info(`Target shard ${process.env.SHARD} needs source shards ${plan.join(',')} from ${provenance.run_id}`);
           for (const shard of plan) {
@@ -67,14 +72,53 @@ runs:
             const artifact = artifacts.find(a => a.name === `master-shard-${shard}`) || artifacts
               .filter(a => a.name.startsWith(`master-checkpoint-${shard}-`))
               .sort((a,b) => b.created_at.localeCompare(a.created_at))[0];
-            if (!artifact) { core.info(`Source shard ${shard} has no uploaded artifact yet`); continue; }
-            if (artifact.expired) throw Error(`Source shard ${shard} expired`);
+            if (!artifact || artifact.expired) {
+              recovery.push({shard, reason:artifact ? 'expired' : 'missing'});
+              core.warning(`Source shard ${shard} missing or expired; compatible fallback required`);
+              continue;
+            }
             const disk = fs.statfsSync('.');
             if (disk.bavail * disk.bsize < 3 * artifact.size_in_bytes + 2 * 1024**3) throw Error('Insufficient disk for safe restore');
             const part = `${dest}/parts/${shard}`;
             fs.mkdirSync(part, {recursive:true});
             fs.cpSync(`${dest}/input`, `${part}/input`, {recursive:true});
             fs.writeFileSync(`${part}/provenance.json`, JSON.stringify({...provenance, artifact, source_shard:shard},null,2));
-            const result = await client.downloadArtifact(artifact.id, {path:`${part}/shard`, findBy:{token:process.env.ACTIONS_READ_TOKEN, workflowRunId:provenance.run_id, repositoryOwner:context.repo.owner, repositoryName:context.repo.repo}});
-            if (result.digestMismatch) throw Error(`Artifact ${artifact.id} digest mismatch`);
+            try {
+              const result = await client.downloadArtifact(artifact.id, {path:`${part}/shard`, findBy:{token:process.env.ACTIONS_READ_TOKEN, workflowRunId:provenance.run_id, repositoryOwner:context.repo.owner, repositoryName:context.repo.repo}});
+              if (result.digestMismatch) throw Error(`Artifact ${artifact.id} digest mismatch`);
+            } catch (error) {
+              recovery.push({shard, reason:String(error)});
+              if (fs.existsSync(`${part}/shard`)) fs.renameSync(`${part}/shard`,`${part}/invalid-shard`);
+            }
           }
+          fs.writeFileSync(`${dest}/recovery.json`,JSON.stringify(recovery,null,2));
+    - id: validate
+      name: Check primary shard before optional fallback
+      shell: bash
+      env:
+        DESTINATION: ${{ inputs.destination }}
+      run: |
+        python - <<'PY'
+        import json, os, sys
+        from pathlib import Path
+        sys.path.insert(0,'src/collect')
+        from navigation_resume import read, compatible, validate_result
+        dest=Path(os.environ['DESTINATION'])
+        expected=read('out/config.json')
+        shards=list(dest.glob('parts/*/shard/config.json'))
+        recovery=not shards or bool(read(dest/'recovery.json'))
+        for path in shards:
+            config=read(path)
+            comparison={**expected,'shard_index':config['shard_index']}
+            if (not compatible(config,comparison)
+                or config.get('graph_sha256',expected['graph_sha256'])!=expected['graph_sha256']
+                or config.get('protocol',expected['protocol'])!=expected['protocol']):
+                path.rename(path.with_name('incompatible_config.json'))
+                recovery=True
+                continue
+            for result in path.parent.glob('repos/*/issues/*/result.json'):
+                if not validate_result(result.parent,expected['embedding_max_tokens'])[0]:
+                    recovery=True
+        with open(os.environ['GITHUB_OUTPUT'],'a') as stream:
+            stream.write('needs-recovery='+str(recovery).lower()+'\n')
+        PY

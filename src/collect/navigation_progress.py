@@ -5,7 +5,22 @@ import subprocess
 import time
 from datetime import datetime, timezone
 from pathlib import Path
-from navigation_resume import read, write, selected_rows
+from navigation_resume import read, write, selected_rows, validate_result
+
+_validation_cache = {}
+_snapshot_cache = {}
+
+
+def result_valid(directory):
+    directory = Path(directory)
+    files = sorted(directory.glob("*.json")) + [directory / "paths.jsonl.gz"]
+    if (directory / "snapshot.json").exists():
+        files.append(directory.parent.parent / "snapshots" / Path(read(directory / "snapshot.json")["file"]).name)
+    fingerprint = tuple((str(p), p.stat().st_size, p.stat().st_mtime_ns) for p in files if p.exists())
+    key = str(directory.resolve())
+    if _validation_cache.get(key, (None,))[0] != fingerprint:
+        _validation_cache[key] = (fingerprint, validate_result(directory, snapshot_cache=_snapshot_cache)[0])
+    return _validation_cache[key][1]
 
 
 def now():
@@ -35,6 +50,10 @@ def snapshot(root):
     state = read(root / "progress.json") if (root / "progress.json").exists() else {}
     accepted, reports, results = [], [], []
     for repo in root.glob("repos/*"):
+        if (repo / "repository.json").exists():
+            from build_repository_inventory import reconcile_repository
+            _, records, _, _, _ = reconcile_repository(repo)
+            accepted.extend(r["row"] for r in records)
         path = repo / "collection_progress.json"
         if not path.exists():
             path = repo / "collection.json"
@@ -43,6 +62,8 @@ def snapshot(root):
             accepted.extend(c.get("rows", []))
             reports.append(c)
     for p in root.glob("repos/*/issues/*/result.json"):
+        if not result_valid(p.parent):
+            continue
         r = read(p)
         r["restored"] = (p.parent / "restored.json").exists()
         results.append(r)
@@ -51,14 +72,21 @@ def snapshot(root):
     selected = {r["instance_id"] for r in selected_rows(accepted)}
     unique = {}
     for r in sorted(results, key=lambda r:(r["instance_id"] not in selected, r["instance_id"])):
+        if r["instance_id"] not in selected:
+            continue
         unique.setdefault((r["repo_id"], r["issue_number"]), r)
     values = list(unique.values())
     state.update(observed_at=now(), accepted_unique=len({(r["repo_id"],r["issue_number"]) for r in accepted}),
                  evaluated_unique=len(values), restored_unique=sum(r["restored"] for r in values),
                  new_unique=sum(not r["restored"] for r in values),
                  multihop_unique=sum(bool(r.get("multihop_eligible")) for r in values),
+                 canonical_selected=sum(bool(r.get("canonical")) and r.get("enumeration_complete",False) for r in values),
+                 selected_1_4_hops=sum(bool(r.get("canonical")) and r.get("enumeration_complete",False) for r in values),
+                 pending_unique=max(0,len({(r["repo_id"],r["issue_number"]) for r in accepted})-len(values)),
                  prs_inspected=sum(c.get("prs_inspected",c.get("report",{}).get("prs_inspected",0)) for c in reports),
                  errors=len(list(root.glob("repos/*/repo_error.json")))+len(list(root.glob("repos/*/issues/*/error.json"))))
+    if (root / "backlog_status.json").exists():
+        state.update({k:v for k,v in read(root/"backlog_status.json").items() if k.startswith("backlog_")})
     write(root / "progress_snapshot.json", state)
     return state
 

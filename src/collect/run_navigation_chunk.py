@@ -40,6 +40,10 @@ def run(command, output, seconds):
                 process.kill()
             process.wait()
         write(output / "shard_timeout.json", {"status": "incomplete_time_budget", "seconds": seconds})
+        if (output / "backlog_status.json").exists():
+            from navigation_resume import read
+            state=read(output / "backlog_status.json")
+            write(output / "backlog_status.json", {**state,"status":"PARTIAL","reason":"time_budget"})
         print("Time budget exhausted; checkpoint retained", flush=True)
         heartbeat(output,publish=True)
         return

@@ -5,6 +5,7 @@ import gzip
 import hashlib
 import json
 import shutil
+import tempfile
 from collections import Counter, defaultdict, deque
 from pathlib import Path
 
@@ -68,101 +69,156 @@ def decision_rows(path, ranking, edges):
 
 
 def select(raw, selected, min_hops=1, max_hops=4):
+    from build_repository_inventory import scan
+    from navigation_resume import validate_result
     raw, selected = Path(raw).resolve(), Path(selected).resolve()
     if not raw.is_dir() or raw == selected or raw in selected.parents or selected in raw.parents:
         raise ValueError("raw and selected must be separate directories")
-    if selected.exists() and any(selected.iterdir()):
-        raise ValueError("selected must be empty; use a new output directory")
+    if selected.exists():
+        raise ValueError("selected must not exist; use a versioned output directory")
     if not 1 <= min_hops <= max_hops <= 4:
         raise ValueError("expected 1 <= min_hops <= max_hops <= 4")
-    selected.mkdir(parents=True, exist_ok=True)
-    evaluated, chosen, issues, rejected = set(), set(), [], []
-    case_counts, hop_counts, path_hops, case_hops = Counter(), Counter(), Counter(), Counter()
-    checked_snapshots = set()
-    excluded = set()
-    manifests = list(raw.rglob("exclusions.json"))
-    if not manifests:
-        raise ValueError("missing benchmark exclusion manifest")
-    for p in manifests:
-        m = read(p)
-        if m.get("policy") != "fail_closed_repository_level_exclusion" or not m.get("excluded_repos"):
-            raise ValueError("invalid benchmark exclusion manifest")
-        excluded.update(m["excluded_repos"])
-    with (selected / "selected_paths.jsonl").open("w", encoding="utf-8") as paths, (selected / "canonical_paths.jsonl").open("w", encoding="utf-8") as canonical_out:
-        for result_file in sorted(raw.rglob("result.json")):
-            result = read(result_file)
-            identity = (result["repo_id"], result["issue_number"])
-            evaluated.add(identity)
-            if result["repo"].lower() in excluded:
-                raise ValueError("benchmark repository in raw data: " + result["repo"])
-            if identity in chosen or not result.get("enumeration_complete") or result["case"] not in ("case1_direct", "case2_forward"):
+    data = scan(raw)
+    errors = list(data["errors"])
+    selected.parent.mkdir(parents=True, exist_ok=True)
+    stage = Path(tempfile.mkdtemp(prefix=selected.name + ".staging-", dir=selected.parent))
+    issues, all_paths, canonicals = [], [], []
+    checked_archives = {}
+    try:
+        for rec in data["records"]:
+            d, row = rec["issue_dir"], rec["row"]
+            if not rec["valid"]:
+                # A missing evaluation is backlog. A published invalid result is integrity failure.
+                if (d / "result.json").exists():
+                    errors.append({"identity": list(rec["identity"]), "error": rec["reason"]})
                 continue
-            d = result_file.parent
             try:
+                result = read(d / "result.json")
                 ranking = read(d / "ranking.json")
                 ranks = {n: i + 1 for i, (n, _) in enumerate(ranking)}
-                edges = {(e["source"], e["target"]) for e in read(d / "graph.json")["edges"]}
-                candidates = {}
-                with gzip.open(d / "paths.jsonl.gz", "rt", encoding="utf-8") as f:
-                    for line in f:
-                        p = json.loads(line)
-                        if eligible(p, result, ranks, edges, min_hops, max_hops):
-                            candidates[p["path_id"]] = p
+                graph = read(d / "graph.json")
+                from et1_single_root_paths import is_source
+                prod = {n["id"] for n in graph["nodes"] if is_source(n.get("path", ""))}
+                if set(ranks) != prod:
+                    raise ValueError("ranking does not cover the full production corpus")
+                edges = {(e["source"], e["target"]) for e in graph["edges"]}
+                prod_inc = defaultdict(set)
+                for source,target in edges:
+                    if source in prod and target in prod:prod_inc[target].add(source)
+                dist,queue={row["target"]:0},deque([row["target"]])
+                while queue:
+                    target=queue.popleft()
+                    for source in prod_inc[target]:
+                        if source not in dist:dist[source]=dist[target]+1;queue.append(source)
+                expected_case=("case1_direct" if ranks[row["target"]]<=10 else "case2_forward"
+                               if any(n!=row["target"] and ranks[n]<=10 and distance<=4 for n,distance in dist.items())
+                               else "case3_no_topk_path")
+                if result["case"]!=expected_case:raise ValueError("case disagrees with production graph/ranking")
+                candidates, seen_paths = [], set()
+                with gzip.open(d / "paths.jsonl.gz", "rt", encoding="utf8") as stream:
+                    for line in stream:
+                        path = json.loads(line)
+                        nodes = tuple(path["nodes"])
+                        production=all(n in prod for n in nodes)
+                        inference=production and ranks.get(nodes[0],11)<=10
+                        if path.get("production_path")!=production or path.get("oracle_only")==inference:
+                            raise ValueError("path inference flags disagree with production graph/ranking")
+                        if nodes in seen_paths:
+                            raise ValueError("duplicate raw path")
+                        seen_paths.add(nodes)
+                        if eligible(path, result, ranks, edges, min_hops, max_hops) and all(n in prod for n in nodes):
+                            candidates.append(path)
+                # Verify the claimed enumeration against the graph, including auxiliary paths.
+                incoming = defaultdict(set)
+                for a, b in edges:
+                    incoming[b].add(a)
+                from master_navigation_v2 import simple_paths
+                expected = simple_paths(row["target"], incoming, rec["config"]["raw_depth"])
+                for nodes in expected:
+                    if tuple(nodes) not in seen_paths:
+                        raise ValueError("incomplete raw path enumeration")
+                    seen_paths.remove(tuple(nodes))
+                if seen_paths:
+                    raise ValueError("raw paths exceed configured depth")
                 if not candidates:
                     continue
-                paths_for_issue = sorted(candidates.values(), key=lambda p: (p["entry_rank"], p["hops"], p["nodes"], p["path_id"]))
-                canonical = paths_for_issue[0]
-                snap = read(d / "snapshot.json")
-                repo_dir = d.parent.parent
-                archive = repo_dir / "snapshots" / snap["file"]
-                if archive not in checked_snapshots:
-                    with archive.open("rb") as f:
-                        if hashlib.file_digest(f, "sha256").hexdigest() != snap["sha256"]:
-                            raise ValueError("snapshot checksum mismatch")
-                    checked_snapshots.add(archive)
-                if snap["commit"] != result["base_commit"]:
-                    raise ValueError("snapshot commit mismatch")
+                candidates.sort(key=lambda p: (p["entry_rank"], p["hops"], p["nodes"], p["path_id"]))
+                canonical = candidates[0]
                 features, teachers, informative = decision_rows(canonical, ranking, edges)
-                dest = selected / d.relative_to(raw)
+                dest = stage / d.relative_to(raw)
                 shutil.copytree(d, dest)
-                archive_dest = selected / archive.relative_to(raw)
+                snap = read(d / "snapshot.json")
+                archive = rec["repo_dir"] / "snapshots" / snap["file"]
+                archive_dest = stage / archive.relative_to(raw)
                 archive_dest.parent.mkdir(parents=True, exist_ok=True)
                 if not archive_dest.exists():
                     shutil.copy2(archive, archive_dest)
-                if (repo_dir / "repository.json").exists():
-                    shutil.copy2(repo_dir / "repository.json", selected / repo_dir.relative_to(raw) / "repository.json")
-                # Original result and labels stay unchanged; new labels are explicitly namespaced.
-                write(dest / "selection.json", {"canonical": canonical, "eligible_path_count": len(paths_for_issue), "informative_states": informative})
+                valid, reason = validate_result(dest, rec["config"]["embedding_max_tokens"], archive_dest.parent)
+                if not valid:
+                    raise ValueError("copied result validation: " + reason)
+                shutil.copy2(rec["repo_dir"] / "repository.json", stage / rec["repo_dir"].relative_to(raw) / "repository.json")
+                for name in ("config.json", "exclusions.json"):
+                    target = stage / rec["shard"].relative_to(raw) / name
+                    if not target.exists():
+                        shutil.copy2(rec["shard"] / name, target)
+                write(dest / "selection.json", {"canonical": canonical, "eligible_path_count": len(candidates),
+                      "informative_states": informative, "provenance": rec["provenance"]})
                 write(dest / "selected_decision_features.json", features)
                 write(dest / "selected_teacher_labels.json", teachers)
-                for p in paths_for_issue:
-                    paths.write(json.dumps(p, ensure_ascii=False) + "\n")
-                    path_hops[p["hops"]] += 1
-                canonical_out.write(json.dumps(canonical, ensure_ascii=False) + "\n")
-                chosen.add(identity)
-                case_counts[result["case"]] += 1
-                hop_counts[canonical["hops"]] += 1
-                case_hops[f'{result["case"]}:{canonical["hops"]}'] += 1
-                issues.append({"repo": result["repo"], "repo_id": result["repo_id"], "issue_number": result["issue_number"], "issue_url": result["issue_url"], "case": result["case"], "entry_rank": canonical["entry_rank"], "target_rank": canonical["target_rank"], "hops": canonical["hops"], "eligible_paths": len(paths_for_issue), "informative_states": informative, "path": json.dumps(canonical["nodes"]), "function_links": json.dumps(canonical["function_links"]), "artifact_path": str(dest.relative_to(selected))})
-            except (OSError, ValueError, KeyError, TypeError) as exc:
-                rejected.append({"identity": list(identity), "error": str(exc)})
-    fields = ["repo", "repo_id", "issue_number", "issue_url", "case", "entry_rank", "target_rank", "hops", "eligible_paths", "informative_states", "path", "function_links", "artifact_path"]
-    with (selected / "selected_issues.csv").open("w", encoding="utf-8", newline="") as f:
-        writer = csv.DictWriter(f, fieldnames=fields)
-        writer.writeheader()
-        writer.writerows(issues)
-    summary = {"goal": 1000, "evaluated_unique_issues": len(evaluated), "selected_unique_issues": len(chosen), "selected_paths": sum(path_hops.values()), "case_distribution": dict(case_counts), "canonical_hop_distribution": dict(hop_counts), "case_hop_distribution": dict(case_hops), "all_selected_path_hop_distribution": dict(path_hops), "informative_training_issues": sum(r["informative_states"] > 0 for r in issues), "shortfall": max(0, 1000 - len(chosen)), "integrity_errors": len(rejected), "min_hops": min_hops, "max_hops": max_hops}
-    write(selected / "summary.json", summary)
-    write(selected / "selection_errors.json", rejected)
-    write(selected / "exclusions.json", {"policy": "fail_closed_repository_level_exclusion", "excluded_repos": sorted(excluded)})
-    return summary
+                write(dest / "selected_paths.json", candidates)
+                for file in dest.iterdir():
+                    if file.is_file():
+                        checked_archives[str(file.relative_to(stage))] = hashlib.sha256(file.read_bytes()).hexdigest()
+                if str(archive_dest.relative_to(stage)) not in checked_archives:
+                    checked_archives[str(archive_dest.relative_to(stage))] = snap["sha256"]
+                all_paths.extend(candidates)
+                canonicals.append(canonical)
+                issues.append({"repo": row["repo"], "repo_id": row["repo_id"], "issue_number": row["issue_number"],
+                               "issue_url": row["issue_url"], "instance_id": row["instance_id"], "case": result["case"],
+                               "entry_rank": canonical["entry_rank"], "target_rank": canonical["target_rank"],
+                               "hops": canonical["hops"], "eligible_paths": len(candidates), "informative_states": informative,
+                               "path": json.dumps(canonical["nodes"]), "function_links": json.dumps(canonical["function_links"]),
+                               "artifact_path": str(d.relative_to(raw))})
+            except (OSError, ValueError, KeyError, TypeError, EOFError) as exc:
+                errors.append({"identity": list(rec["identity"]), "error": str(exc)})
+        # Publish only a complete, internally consistent selected view.
+        if errors:
+            error_file = selected.with_name(selected.name + ".selection_errors.json")
+            write(error_file, errors)
+            raise ValueError(f"selection rejected {len(errors)} integrity errors; see {error_file}")
+        for name, paths in (("selected_paths", all_paths), ("canonical_paths", canonicals)):
+            (stage / (name + ".jsonl")).write_text("".join(json.dumps(p, ensure_ascii=False) + "\n" for p in paths), encoding="utf8")
+        fields = ["repo", "repo_id", "issue_number", "issue_url", "instance_id", "case", "entry_rank", "target_rank", "hops",
+                  "eligible_paths", "informative_states", "path", "function_links", "artifact_path"]
+        with (stage / "selected_issues.csv").open("w", encoding="utf8", newline="") as f:
+            w = csv.DictWriter(f, fieldnames=fields); w.writeheader(); w.writerows(issues)
+        summary = {"goal": 1000, "evaluated_unique_issues": sum(r["valid"] for r in data["records"]),
+                   "selected_unique_issues": len(issues), "selected_paths": len(all_paths),
+                   "case_distribution": dict(Counter(r["case"] for r in issues)),
+                   "canonical_hop_distribution": dict(Counter(p["hops"] for p in canonicals)),
+                   "all_selected_path_hop_distribution": dict(Counter(p["hops"] for p in all_paths)),
+                   "informative_training_issues": sum(r["informative_states"] > 0 for r in issues),
+                   "shortfall": max(0, 1000 - len(issues)), "integrity_errors": 0,
+                   "min_hops": min_hops, "max_hops": max_hops}
+        write(stage / "summary.json", summary)
+        write(stage / "selection_errors.json", [])
+        write(stage / "checksums.json", checked_archives)
+        stage.rename(selected)
+        return summary
+    finally:
+        if stage.exists():
+            if stage.resolve().parent != selected.parent:
+                raise ValueError("refusing to remove staging directory outside selected parent")
+            shutil.rmtree(stage)
+
+
+def main():
+    p = argparse.ArgumentParser(description=__doc__)
+    p.add_argument("--raw", required=True); p.add_argument("--selected", required=True)
+    p.add_argument("--min-hops", type=int, default=1); p.add_argument("--max-hops", type=int, default=4)
+    a = p.parse_args()
+    print(json.dumps(select(a.raw, a.selected, a.min_hops, a.max_hops), indent=2))
 
 
 if __name__ == "__main__":
-    p = argparse.ArgumentParser(description=__doc__)
-    p.add_argument("--raw", required=True)
-    p.add_argument("--selected", required=True)
-    p.add_argument("--min-hops", type=int, default=1)
-    p.add_argument("--max-hops", type=int, default=4)
-    a = p.parse_args()
-    print(json.dumps(select(a.raw, a.selected, a.min_hops, a.max_hops), indent=2))
+    main()
