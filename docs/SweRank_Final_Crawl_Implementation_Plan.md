@@ -1,7 +1,8 @@
 # SweRank — Kế hoạch hoàn thiện Master Navigation Dataset và merge main
 
-**Ngày chốt:** 05/12/2026  
-**Repository:** https://github.com/nthne/SweRank  
+**Ngày chốt:** 05/12/2026
+
+**Repository:** https://github.com/nthne/SweRank
 **Mục đích:** Tài liệu handover triển khai cho developer/coding agent. Đây là kế hoạch và tiêu chí nghiệm thu, không phải xác nhận rằng các công việc bên dưới đã chạy thành công. Thay thế mục tiêu multi-hop 2–4 của tài liệu resume cũ bằng selection 1–4 hops.
 
 ## 0. Trạng thái triển khai local — 05/12/2026

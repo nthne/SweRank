@@ -1,5 +1,8 @@
 name: Freeze navigation expansion candidates
 on:
+  push:
+    branches: [integration/navigation-final-20261205]
+    paths: ['manifests/navigation-operations/discovery-request.json']
   workflow_dispatch:
     inputs:
       backlog_run:
@@ -26,16 +29,35 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: '3.11'
+      - id: request
+        name: Validate explicit discovery request
+        uses: actions/github-script@v7
+        env:
+          REQUESTED_RUN: ${{ inputs.backlog_run }}
+          REQUESTED_BATCH: ${{ inputs.batch_id }}
+          REQUESTED_COUNT: ${{ inputs.count }}
+        with:
+          script: |
+            const fs = require('fs');
+            const request = context.eventName === 'push'
+              ? JSON.parse(fs.readFileSync('manifests/navigation-operations/discovery-request.json','utf8'))
+              : {backlog_run:process.env.REQUESTED_RUN,batch_id:process.env.REQUESTED_BATCH,count:process.env.REQUESTED_COUNT};
+            if (!/^[1-9][0-9]*$/.test(String(request.backlog_run))) throw Error('Invalid backlog run');
+            if (!/^expansion-[a-z0-9-]+$/.test(request.batch_id)) throw Error('Invalid batch ID');
+            if (!Number.isInteger(Number(request.count)) || Number(request.count)<1 || Number(request.count)>1000) throw Error('Invalid candidate count');
+            core.setOutput('backlog-run',String(request.backlog_run));
+            core.setOutput('batch-id',request.batch_id);
+            core.setOutput('count',String(request.count));
       - uses: actions/download-artifact@v4
         with:
           name: master-quality-report
-          run-id: ${{ inputs.backlog_run }}
+          run-id: ${{ steps.request.outputs.backlog-run }}
           github-token: ${{ github.token }}
           path: baseline
       - uses: actions/download-artifact@v4
         with:
           name: master-input
-          run-id: ${{ inputs.backlog_run }}
+          run-id: ${{ steps.request.outputs.backlog-run }}
           github-token: ${{ github.token }}
           path: previous-input
       - name: Require reconciled backlog before any discovery requests
@@ -62,11 +84,11 @@ jobs:
           GITHUB_TOKEN: ${{ secrets.SWERANK_CRAWL_TOKEN }}
           SWERANK_API_INTERVAL: '4'
           SWERANK_API_MAX_WAIT: '90'
-          COUNT: ${{ inputs.count }}
+          COUNT: ${{ steps.request.outputs.count }}
         run: python src/collect/crawl_navigation.py discover --exclusions exclusions.json --inventory baseline/inventory.csv --frozen-candidates previous-input/candidates.txt --count "$COUNT" --reserve 400 --output discovery
       - name: Freeze expansion input
         env:
-          BATCH_ID: ${{ inputs.batch_id }}
+          BATCH_ID: ${{ steps.request.outputs.batch-id }}
         run: python src/collect/prepare_navigation_expansion.py --discovery discovery --baseline baseline --exclusions exclusions.json --revision previous-input/model_revision.txt --output frozen --batch-id "$BATCH_ID"
       - uses: actions/upload-artifact@v4
         if: always()

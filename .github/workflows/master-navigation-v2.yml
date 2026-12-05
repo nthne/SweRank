@@ -19,6 +19,9 @@ on:
       checkpoint_run:
         default: ''
         description: Additional rolling checkpoint; preserves embedding work from the previous smoke
+      pilot_manifest:
+        default: ''
+        description: Reviewed repository manifest for a fresh bounded pilot; leave empty when resuming
 permissions:
   contents: read
   actions: read
@@ -45,6 +48,7 @@ jobs:
       - run: python -m unittest discover -s tests -p 'test_navigation_discovery.py' -v
       - run: python -m unittest discover -s tests -p 'test_navigation_pipeline.py' -v
       - run: python -m unittest discover -s tests -p 'test_prepare_navigation_expansion.py' -v
+      - run: python -m unittest discover -s tests -p 'test_prepare_navigation_pilot.py' -v
   manifest:
     needs: tests
     runs-on: ubuntu-latest
@@ -104,6 +108,16 @@ jobs:
           GITHUB_TOKEN: ${{ secrets.SWERANK_CRAWL_TOKEN }}
         run: |
           python src/collect/build_benchmark_exclusions.py --extra frozen/exclusions.json --resolve-identities --output exclusions.current.json
+      - name: Freeze the reviewed bounded pilot as a separate input
+        if: inputs.pilot_manifest != ''
+        env:
+          PILOT_MANIFEST: ${{ inputs.pilot_manifest }}
+          MODE: ${{ inputs.mode }}
+          PRIMARY_RUN: ${{ inputs.primary_run }}
+          INPUT_RUN: ${{ inputs.input_run }}
+        run: |
+          test "$MODE" = expansion && test "$PRIMARY_RUN" = 0
+          python src/collect/prepare_navigation_pilot.py --frozen frozen --manifest "$PILOT_MANIFEST" --output pilot-frozen --input-run "$INPUT_RUN"
       - name: Preserve both benchmark manifests and union exclusions
         env:
           INPUT_RUN: ${{ inputs.input_run || '47298393186' }}
@@ -114,18 +128,20 @@ jobs:
           from pathlib import Path
           sys.path.insert(0,'src/collect')
           from master_navigation_v2 import manifest_check, dump, load
+          source=Path('pilot-frozen') if Path('pilot-frozen').exists() else Path('frozen')
           if os.environ['MODE']=='expansion':
-              batch=load(Path('frozen/batch.json'))
+              batch=load(source/'batch.json')
               assert batch['max_issues_per_repo']==10 and batch['batch_id'].startswith('expansion-')
-              assert hashlib.sha256(Path('frozen/candidates.txt').read_bytes()).hexdigest()==batch['candidate_file_sha256']
-              shutil.copy2('frozen/batch.json','batch.json')
+              assert hashlib.sha256((source/'candidates.txt').read_bytes()).hexdigest()==batch['candidate_file_sha256']
+              shutil.copy2(source/'batch.json','batch.json')
+              if (source/'pilot_manifest.json').exists():shutil.copy2(source/'pilot_manifest.json','pilot_manifest.json')
           old=load(Path('frozen/exclusions.json')); new=load(Path('exclusions.current.json'))
           union=manifest_check(old) | manifest_check(new)
           identities={str(r['id']):r for m in (old,new) for r in m.get('repository_identities',[])}
           dump(Path('exclusions.json'), {**new,'excluded_repos':sorted(union),'excluded_repo_ids':sorted({str(i) for m in (old,new) for i in m.get('excluded_repo_ids',[])}),'repository_identities':list(identities.values()),'union_policy':'previous_union_current'})
           shutil.copy2('frozen/exclusions.json','exclusions.previous.json')
           for name in ('candidates.txt','model_revision.txt'):
-              shutil.copy2('frozen/'+name,name)
+              shutil.copy2(source/name,name)
           dump(Path('input_provenance.json'), {'input_run':os.environ['INPUT_RUN'], 'sha256':{name:hashlib.sha256(Path(name).read_bytes()).hexdigest() for name in ('candidates.txt','model_revision.txt','exclusions.previous.json','exclusions.current.json','exclusions.json')}})
           PY
       - uses: actions/download-artifact@v4
@@ -150,6 +166,7 @@ jobs:
             model_revision.txt
             input_provenance.json
             batch.json
+            pilot_manifest.json
           retention-days: 90
   crawl:
     needs: manifest
@@ -226,6 +243,13 @@ jobs:
         with:
           name: master-checkpoint-${{ matrix.shard }}-restored
           path: out/
+          retention-days: 90
+      - name: Save identity baseline before evaluation
+        run: python src/collect/build_repository_inventory.py --raw out --output restored-inventory
+      - uses: actions/upload-artifact@v4
+        with:
+          name: master-backlog-baseline-${{ matrix.shard }}
+          path: restored-inventory/
           retention-days: 90
       - name: Release downloaded duplicates after preserving merged checkpoint
         run: rm -rf -- restore
