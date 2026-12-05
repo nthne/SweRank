@@ -359,13 +359,6 @@ jobs:
       - uses: actions/upload-artifact@v4
         if: always() && env.MODE == 'smoke'
         with:
-          name: master-smoke-validation
-          path: out/smoke_validation.json
-          if-no-files-found: error
-          retention-days: 90
-      - uses: actions/upload-artifact@v4
-        if: always() && env.MODE == 'smoke'
-        with:
           name: master-smoke-replay
           path: smoke-replay/
           retention-days: 90
