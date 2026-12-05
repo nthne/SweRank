@@ -315,7 +315,7 @@ jobs:
           retention-days: 90
       - name: Validate selected view and export compact index
         if: always()
-        run: python src/collect/publish_navigation_shard.py --raw out --selected selected --output shard-index --artifact "master-selected-$SHARD"
+        run: python src/collect/publish_navigation_shard.py --raw out --selected selected --output shard-index --artifact "master-selected-$SHARD" --mode "$MODE"
       - uses: actions/upload-artifact@v4
         if: always()
         with:
@@ -364,17 +364,17 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: '3.11'
-      - uses: actions/download-artifact@v4
+      - uses: ./.github/actions/download-navigation-indexes
         with:
-          pattern: master-index-*
-          path: indexes
-      - uses: actions/download-artifact@v4
+          run-id: ${{ github.run_id }}
+          destination: indexes
+          token: ${{ github.token }}
+      - uses: ./.github/actions/download-navigation-indexes
         if: inputs.shards != '' && inputs.primary_run != '0'
         with:
-          pattern: master-index-*
           run-id: ${{ inputs.primary_run }}
-          github-token: ${{ github.token }}
-          path: prior-indexes
+          destination: prior-indexes
+          token: ${{ github.token }}
       - name: Preserve prior completed shards in a scoped resume report
         if: inputs.shards != '' && inputs.primary_run != '0'
         run: python src/collect/merge_navigation_indexes.py --current indexes --previous prior-indexes

@@ -37,7 +37,7 @@ runs:
           core.setOutput('input-id', String(input.id));
     - uses: actions/download-artifact@v4
       with:
-        artifact-ids: ${{ steps.inventory.outputs.input-id }}
+        name: master-input
         merge-multiple: true
         run-id: ${{ inputs.source-run }}
         github-token: ${{ inputs.token }}

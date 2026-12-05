@@ -10,7 +10,7 @@ from navigation_resume import read, write
 from select_navigation_dataset import select
 
 
-def publish(raw, selected, output, artifact):
+def publish(raw, selected, output, artifact, mode=None):
     raw, selected, output = Path(raw).resolve(), Path(selected).resolve(), Path(output).resolve()
     data = scan(raw)
     if len(data["roots"]) != 1:
@@ -18,6 +18,12 @@ def publish(raw, selected, output, artifact):
     if output == raw or raw in output.parents:
         raise ValueError("index output must be outside raw")
     output.mkdir(parents=True, exist_ok=True)
+    if mode == "backlog" and (not (raw/"backlog_status.json").exists() or not (raw/"resume_manifest.json").exists()):
+        write(output/"selection_failure.json",{"error":"backlog restore/evaluation never started; refusing an empty completion index"})
+        return False
+    if mode in ("full","expansion") and not (raw/"progress.json").exists():
+        write(output/"selection_failure.json",{"error":"collection never started; refusing an empty completion index"})
+        return False
     failure = None
     try:
         selection = select(raw, selected)
@@ -60,5 +66,6 @@ def publish(raw, selected, output, artifact):
 if __name__ == "__main__":
     p = argparse.ArgumentParser(description=__doc__)
     for name in ("raw", "selected", "output", "artifact"):p.add_argument("--" + name, required=True)
+    p.add_argument("--mode",choices=("smoke","backlog","full","expansion"))
     a = p.parse_args()
-    raise SystemExit(0 if publish(a.raw, a.selected, a.output, a.artifact) else 1)
+    raise SystemExit(0 if publish(a.raw, a.selected, a.output, a.artifact,a.mode) else 1)

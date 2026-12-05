@@ -1,0 +1,50 @@
+name: Download all immutable navigation indexes
+description: Paginate the REST artifact inventory and download matching index IDs directly.
+inputs:
+  run-id:
+    required: true
+  destination:
+    required: true
+  token:
+    required: true
+runs:
+  using: composite
+  steps:
+    - name: Install official artifact client
+      shell: bash
+      run: |
+        if [ ! -d "$RUNNER_TEMP/navigation-artifact-client/node_modules/@actions/artifact" ]; then
+          npm install --prefix "$RUNNER_TEMP/navigation-artifact-client" --no-audit --no-fund @actions/artifact@2.3.2
+        fi
+    - uses: actions/github-script@v7
+      env:
+        SOURCE_RUN: ${{ inputs.run-id }}
+        DESTINATION: ${{ inputs.destination }}
+        ACTIONS_READ_TOKEN: ${{ inputs.token }}
+      with:
+        github-token: ${{ inputs.token }}
+        script: |
+          const fs = require('fs');
+          const path = require('path');
+          const {DefaultArtifactClient} = require(path.join(process.env.RUNNER_TEMP,'navigation-artifact-client/node_modules/@actions/artifact'));
+          const run_id = Number(process.env.SOURCE_RUN);
+          if (!Number.isSafeInteger(run_id) || run_id <= 0) throw Error('Invalid source run');
+          const {data:run} = await github.rest.actions.getWorkflowRun({...context.repo,run_id});
+          if (run.path !== '.github/workflows/master-navigation-v2.yml') throw Error('Unexpected index source workflow');
+          const all = await github.paginate(github.rest.actions.listWorkflowRunArtifacts,{...context.repo,run_id,per_page:100});
+          const artifacts = all.filter(a=>/^master-index-\d+$/.test(a.name));
+          if (!artifacts.length) throw Error('No published navigation indexes');
+          const client = new DefaultArtifactClient();
+          const names = new Set();
+          fs.mkdirSync(process.env.DESTINATION,{recursive:true});
+          for (const artifact of artifacts) {
+            if (artifact.expired || names.has(artifact.name)) throw Error('Expired or duplicate source index');
+            names.add(artifact.name);
+            const result = await client.downloadArtifact(artifact.id,{
+              path:path.join(process.env.DESTINATION,artifact.name),
+              findBy:{token:process.env.ACTIONS_READ_TOKEN,workflowRunId:run_id,repositoryOwner:context.repo.owner,repositoryName:context.repo.repo}
+            });
+            if (result.digestMismatch) throw Error(`Index artifact ${artifact.id} checksum mismatch`);
+          }
+          fs.writeFileSync(path.join(process.env.DESTINATION,'download_provenance.json'),JSON.stringify({run_id,head_sha:run.head_sha,artifacts},null,2));
+          core.info(`Downloaded ${artifacts.length} indexes from all ${all.length} source artifacts`);

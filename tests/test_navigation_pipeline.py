@@ -13,6 +13,18 @@ from merge_navigation_indexes import supplement
 
 
 class PipelineTests(unittest.TestCase):
+    def test_failed_restore_cannot_publish_empty_backlog_index(self):
+        raw=shard(self.base/"empty")
+        output=self.base/"index"
+        self.assertFalse(publish(raw,self.base/"selected",output,"master-selected-0",mode="backlog"))
+        self.assertFalse((output/"index.json").exists())
+
+    def test_model_install_failure_cannot_publish_empty_expansion(self):
+        raw=shard(self.base/"empty")
+        output=self.base/"index"
+        self.assertFalse(publish(raw,self.base/"selected",output,"master-selected-0",mode="expansion"))
+        self.assertFalse((output/"index.json").exists())
+
     def test_scoped_resume_preserves_prior_shards_and_requires_monotonic_results(self):
         import hashlib,shutil
         prior=self.base/"prior"
