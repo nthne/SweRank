@@ -29,7 +29,7 @@ class RateLimitDeferred(RuntimeError):
 
 _last_request = 0.0
 
-def api(url, token):
+def api(url, token, *, on_attempt=None):
     global _last_request
     headers = {"Accept": "application/vnd.github+json", "User-Agent": "SweRank-groundtruth-audit"}
     if token:
@@ -39,6 +39,8 @@ def api(url, token):
     max_wait = float(os.getenv("SWERANK_API_MAX_WAIT", "3700"))
     for attempt in range(5):
         time.sleep(max(0, interval - (time.monotonic() - _last_request)))
+        if on_attempt is not None:
+            on_attempt(url)
         _last_request = time.monotonic()
         try:
             with urlopen(req, timeout=35) as response:

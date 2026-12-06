@@ -1,0 +1,297 @@
+name: Repository yield screening
+on:
+  workflow_dispatch:
+    inputs:
+      mode:
+        type: choice
+        options: [metadata, prs, rank]
+        default: prs
+      source_run:
+        default: '0'
+        description: Completed screening checkpoint; 0 creates a frozen session
+      baseline_run:
+        default: '47664803843'
+      session:
+        default: screening-001
+      linked_budget:
+        default: '0'
+        description: 0 observes PRs only; 1-200 enables shared AST validation
+      pr_pages:
+        default: '1'
+      max_requests:
+        default: '900'
+      max_seconds:
+        default: '4200'
+      shards:
+        default: ''
+        description: Optional JSON list of shard indexes
+      only_manifest:
+        default: ''
+        description: Optional reviewed repository-ID list under manifests
+  push:
+    branches: [feature/navigation-yield-screening]
+    paths: ['manifests/navigation-screening-operations/request.json']
+permissions:
+  contents: read
+  actions: read
+concurrency:
+  group: navigation-screening
+  cancel-in-progress: false
+jobs:
+  tests:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - run: pip install numpy
+      - run: python -m compileall -q src/collect
+      - run: python -m unittest discover -s tests -v
+  manifest:
+    needs: tests
+    runs-on: ubuntu-latest
+    outputs:
+      mode: ${{ steps.request.outputs.mode }}
+      source_run: ${{ steps.request.outputs.source_run }}
+      baseline_run: ${{ steps.request.outputs.baseline_run }}
+      session: ${{ steps.request.outputs.session }}
+      linked_budget: ${{ steps.request.outputs.linked_budget }}
+      pr_pages: ${{ steps.request.outputs.pr_pages }}
+      max_requests: ${{ steps.request.outputs.max_requests }}
+      max_seconds: ${{ steps.request.outputs.max_seconds }}
+      only_manifest: ${{ steps.request.outputs.only_manifest }}
+      shards: ${{ steps.request.outputs.shards }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - id: request
+        uses: actions/github-script@v7
+        env:
+          REQUEST_INPUTS: ${{ toJSON(inputs) }}
+        with:
+          script: |
+            const fs=require('fs');
+            const r=context.eventName==='push'
+              ? JSON.parse(fs.readFileSync('manifests/navigation-screening-operations/request.json','utf8'))
+              : JSON.parse(process.env.REQUEST_INPUTS);
+            const defaults={mode:'prs',source_run:'0',baseline_run:'47664803843',session:'screening-001',
+              linked_budget:'0',pr_pages:'1',max_requests:'900',max_seconds:'4200',only_manifest:''};
+            const p={...defaults,...r};
+            if(!['metadata','prs','rank'].includes(p.mode))throw Error('Invalid screening mode');
+            if(!/^\d+$/.test(String(p.source_run))||!/^[1-9]\d*$/.test(String(p.baseline_run)))throw Error('Invalid source run');
+            if(!/^screening-[a-z0-9-]+$/.test(p.session))throw Error('Invalid screening session');
+            for(const [name,lo,hi] of [['linked_budget',0,200],['pr_pages',1,20],['max_requests',0,10000],['max_seconds',30,7200]]){
+              const n=Number(p[name]);if(!Number.isInteger(n)||n<lo||n>hi)throw Error('Invalid '+name);
+            }
+            if(p.only_manifest&&!/^manifests\/navigation-screening-operations\/[a-z0-9-]+\.txt$/.test(p.only_manifest))throw Error('Invalid repository scope path');
+            const shards=p.shards?(typeof p.shards==='string'?JSON.parse(p.shards):p.shards):Array.from({length:20},(_,i)=>i);
+            if(!Array.isArray(shards)||!shards.length||new Set(shards).size!==shards.length||shards.some(n=>!Number.isInteger(n)||n<0||n>=20))throw Error('Invalid shard scope');
+            if(p.mode==='rank'&&String(p.source_run)==='0')throw Error('Ranking requires screening cache');
+            if(String(p.source_run)!=='0'){
+              const {data:source}=await github.rest.actions.getWorkflowRun({...context.repo,run_id:Number(p.source_run)});
+              if(source.path!=='.github/workflows/navigation-screening.yml'||source.status!=='completed')throw Error('Source screening run must be completed');
+            }
+            for(const [key,value] of Object.entries(p))if(key!=='shards')core.setOutput(key,String(value));
+            core.setOutput('shards',JSON.stringify(shards));
+      - name: Verify crawl credential
+        env:
+          GITHUB_TOKEN: ${{ secrets.SWERANK_CRAWL_TOKEN }}
+        run: python src/collect/navigation_preflight.py
+      - if: steps.request.outputs.source_run == '0'
+        uses: actions/download-artifact@v4
+        with:
+          name: master-quality-report
+          run-id: ${{ steps.request.outputs.baseline_run }}
+          github-token: ${{ github.token }}
+          path: baseline
+      - if: steps.request.outputs.source_run == '0'
+        uses: actions/download-artifact@v4
+        with:
+          name: master-input
+          run-id: ${{ steps.request.outputs.baseline_run }}
+          github-token: ${{ github.token }}
+          path: baseline-input
+      - if: steps.request.outputs.source_run != '0'
+        uses: actions/download-artifact@v4
+        with:
+          name: screening-input
+          run-id: ${{ steps.request.outputs.source_run }}
+          github-token: ${{ github.token }}
+          path: screening-input
+      - run: pip install 'datasets>=3,<5' 'huggingface_hub>=0.25,<2'
+      - name: Refresh pinned benchmark sources and identities
+        env:
+          GITHUB_TOKEN: ${{ secrets.SWERANK_CRAWL_TOKEN }}
+        run: |
+          python - <<'PY'
+          import json
+          from pathlib import Path
+          p=Path('screening-input/exclusions.json') if Path('screening-input').exists() else Path('manifests/navigation-expansion-001/exclusions.json')
+          m=json.load(p.open())
+          json.dump({s['dataset']:s['revision'] for s in m['sources'] if 'dataset' in s},open('screening-revisions.json','w'))
+          PY
+          EXTRA=manifests/navigation-expansion-001/exclusions.json
+          if [ -f screening-input/exclusions.json ]; then EXTRA=screening-input/exclusions.json; fi
+          MORE=()
+          if [ -f baseline-input/exclusions.json ]; then MORE=(--extra baseline-input/exclusions.json); fi
+          python src/collect/build_benchmark_exclusions.py --revisions screening-revisions.json --extra "$EXTRA" "${MORE[@]}" --resolve-identities --output exclusions.current.json
+          python - <<'PY'
+          import json
+          from pathlib import Path
+          current=json.load(open('exclusions.current.json'))
+          files=[Path('screening-input/exclusions.json'),Path('manifests/navigation-expansion-001/exclusions.json'),Path('baseline-input/exclusions.json')]
+          manifests=[current]+[json.load(p.open()) for p in files if p.exists()]
+          current['excluded_repo_ids']=sorted({str(i) for m in manifests for i in m.get('excluded_repo_ids',[])})
+          current['excluded_repos']=sorted({r for m in manifests for r in m['excluded_repos']})
+          identities={}
+          for m in manifests:
+              for row in m.get('repository_identities',[]):
+                  prior=identities.setdefault(str(row['id']),row.copy())
+                  prior['aliases']=sorted(set(prior.get('aliases',[])+row.get('aliases',[])+[row['full_name']]))
+          current['repository_identities']=list(identities.values())
+          json.dump(current,open('exclusions.current.json','w'),indent=2)
+          PY
+      - name: Create or validate frozen session
+        env:
+          BASELINE_RUN: ${{ steps.request.outputs.baseline_run }}
+          SESSION: ${{ steps.request.outputs.session }}
+        run: |
+          if [ ! -d screening-input ]; then
+            python src/collect/prepare_screening_input.py --input manifests/navigation-expansion-001 --baseline baseline --revision baseline-input/model_revision.txt --exclusions exclusions.current.json --output screening-input --baseline-run "$BASELINE_RUN" --session "$SESSION"
+          fi
+          python - <<'PY'
+          import json,os
+          old=json.load(open('screening-input/exclusions.json'));new=json.load(open('exclusions.current.json'))
+          assert set(map(str,new['excluded_repo_ids']))<=set(map(str,old['excluded_repo_ids'])), 'Benchmark identity set expanded; audit a new screening session'
+          s=json.load(open('screening-input/session.json'))
+          assert s['baseline_run']==os.environ['BASELINE_RUN'] and s['session']==os.environ['SESSION'], 'Frozen session mismatch'
+          PY
+      - uses: actions/upload-artifact@v4
+        with:
+          name: screening-input
+          path: screening-input/
+          retention-days: 90
+      - uses: actions/upload-artifact@v4
+        with:
+          name: screening-benchmark-refresh
+          path: exclusions.current.json
+          retention-days: 90
+  screen:
+    needs: manifest
+    if: needs.manifest.outputs.mode != 'rank'
+    runs-on: ubuntu-latest
+    timeout-minutes: 150
+    strategy:
+      fail-fast: false
+      max-parallel: 4
+      matrix:
+        shard: ${{ fromJSON(needs.manifest.outputs.shards) }}
+    env:
+      GITHUB_TOKEN: ${{ secrets.SWERANK_CRAWL_TOKEN }}
+      SWERANK_API_INTERVAL: '4'
+      SWERANK_API_MAX_WAIT: '90'
+      PYTHONUNBUFFERED: '1'
+      SHARD: ${{ matrix.shard }}
+      MODE: ${{ needs.manifest.outputs.mode }}
+      SOURCE_RUN: ${{ needs.manifest.outputs.source_run }}
+      BASELINE_RUN: ${{ needs.manifest.outputs.baseline_run }}
+      SESSION: ${{ needs.manifest.outputs.session }}
+      LINKED_BUDGET: ${{ needs.manifest.outputs.linked_budget }}
+      PR_PAGES: ${{ needs.manifest.outputs.pr_pages }}
+      MAX_REQUESTS: ${{ needs.manifest.outputs.max_requests }}
+      MAX_SECONDS: ${{ needs.manifest.outputs.max_seconds }}
+      ONLY: ${{ needs.manifest.outputs.only_manifest }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - uses: actions/download-artifact@v4
+        with:
+          name: screening-input
+          path: screening-input
+      - if: needs.manifest.outputs.source_run != '0'
+        uses: actions/download-artifact@v4
+        with:
+          name: screening-cache-${{ matrix.shard }}
+          run-id: ${{ needs.manifest.outputs.source_run }}
+          github-token: ${{ github.token }}
+          path: screening
+      - name: Bounded metadata and PR screening
+        id: screen
+        continue-on-error: true
+        run: |
+          STAGE=light
+          if [ "$MODE" = metadata ]; then STAGE=metadata; elif [ "$LINKED_BUDGET" -gt 0 ]; then STAGE=exact; fi
+          EXTRA=()
+          if [ -n "$ONLY" ]; then EXTRA=(--only "$ONLY"); fi
+          python src/collect/crawl_navigation.py screen --input screening-input/candidates --baseline-report screening-input/baseline --baseline-run "$BASELINE_RUN" --exclusions screening-input/exclusions.json --output screening --session "$SESSION" --stage "$STAGE" --shard-index "$SHARD" --shard-count 20 --max-requests "$MAX_REQUESTS" --max-seconds "$MAX_SECONDS" --max-pages "$PR_PAGES" --linked-budget "$LINKED_BUDGET" "${EXTRA[@]}"
+      - name: Verify current cache attempt before publication
+        id: cache
+        if: always()
+        run: |
+          python - <<'PY'
+          import json,os
+          from pathlib import Path
+          p=Path('screening/screening_attempt.json')
+          valid=p.exists() and json.load(p.open()).get('run_id')==os.environ['GITHUB_RUN_ID']
+          with open(os.environ['GITHUB_OUTPUT'],'a') as f:f.write('publish='+str(valid).lower()+'\n')
+          PY
+      - if: always() && steps.cache.outputs.publish == 'true'
+        uses: actions/upload-artifact@v4
+        with:
+          name: screening-cache-${{ matrix.shard }}
+          path: screening/
+          if-no-files-found: error
+          retention-days: 90
+      - if: always()
+        name: Report incomplete attempts after checkpoint upload
+        env:
+          SCREEN_OUTCOME: ${{ steps.screen.outcome }}
+        run: test "$SCREEN_OUTCOME" = success
+  rank:
+    needs: [manifest, screen]
+    if: always() && needs.manifest.result == 'success'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - if: needs.manifest.outputs.mode != 'rank'
+        uses: ./.github/actions/download-screening-caches
+        with:
+          run-id: ${{ github.run_id }}
+          destination: current-cache
+          token: ${{ github.token }}
+      - if: needs.manifest.outputs.source_run != '0'
+        uses: ./.github/actions/download-screening-caches
+        with:
+          run-id: ${{ needs.manifest.outputs.source_run }}
+          destination: prior-cache
+          token: ${{ github.token }}
+      - name: Reconcile monotonic caches and rank the complete pool
+        run: |
+          mkdir -p current-cache prior-cache
+          python src/collect/merge_screening_caches.py --current current-cache --previous prior-cache --output merged-cache
+          python src/collect/crawl_navigation.py rank-screened --screening merged-cache --output ranking
+      - if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: screening-report
+          path: ranking/
+          if-no-files-found: error
+          retention-days: 90
+      - if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: screening-cache-provenance
+          path: |
+            current-cache/download_provenance.json
+            prior-cache/download_provenance.json
+          retention-days: 90
+      - name: Require complete screening scope
+        run: python -c "import json; assert json.load(open('ranking/screening_summary.json'))['status']=='COMPLETE'"

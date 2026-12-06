@@ -111,9 +111,11 @@ def decision_rows(p,symbols,edges,ranked):
             dv=d.get(v); label=1 if dv is not None and dv==d.get(u,0)-1 else 0 if dv is None else None
             labels.append({"function":v,"label":label,"teacher_distance":dv})
         yield {"state_id":state,"instance_id":p["instance_id"],"current":u,"prefix":p["nodes"][:i+1],"candidates":features},{"state_id":state,"candidates":labels,"label_type":"static_proxy"}
-def repo_collect(repo,a,excluded,root):
-    token=os.environ["GITHUB_TOKEN"]
-    meta=api("/repos/"+repo,token)
+def repo_collect(repo,a,excluded,root,*,request=None,page_reader=None,source_reader=None,pr_records=None,metadata=None,token=None):
+    # Screening supplies frozen pages and a budgeted cache client; validation stays shared.
+    request=request or api;page_reader=page_reader or stream_pages;source_reader=source_reader or source_at
+    token=os.environ["GITHUB_TOKEN"] if token is None else token
+    meta=metadata if metadata is not None else request("/repos/"+repo,token)
     full=meta["full_name"].lower()
     dump(root/"repository.json",meta)
     if repo in excluded or full in excluded or (hasattr(excluded,"matches") and excluded.matches(meta["id"],repo,full)):return [],{"repo":repo,"status":"benchmark_overlap"}
@@ -132,16 +134,17 @@ def repo_collect(repo,a,excluded,root):
     def source(sha,name):
         cached=root/"source_cache"/(key(full,sha,name)+".json")
         if cached.exists():return load(cached)["text"]
-        text=source_at(full,sha,name,token);dump(cached,{"text":text});return text
-    for pr in stream_pages("/repos/"+full+"/pulls?state=closed&sort=updated&direction=desc",token,a.pr_pages,root/"pr_pages"):
+        text=source_reader(full,sha,name,token);dump(cached,{"text":text});return text
+    observed=pr_records if pr_records is not None else page_reader("/repos/"+full+"/pulls?state=closed&sort=updated&direction=desc",token,a.pr_pages,root/"pr_pages")
+    for pr in observed:
         nums=fixing_issues(pr,full)
         if not pr.get("merged_at") or not nums or pr["number"] in done:continue
         if inspected>=a.max_prs or unique_count()>=a.max_issues_per_repo:break
         rec={"repo":full,"pr_number":pr["number"],"pr":pr,"issue_numbers":nums}
         row_start=len(rows)
         try:
-            detail=api(f"/repos/{full}/pulls/{pr['number']}",token)
-            files=list(stream_pages(f"/repos/{full}/pulls/{pr['number']}/files",token,30))
+            detail=request(f"/repos/{full}/pulls/{pr['number']}",token)
+            files=list(page_reader(f"/repos/{full}/pulls/{pr['number']}/files",token,30))
             rec["files"]=files; rec["pr_detail"]=detail
             if len(files)!=detail.get("changed_files") or len(files)>=3000:raise ValueError("incomplete_file_list")
             for f in files:
@@ -152,7 +155,7 @@ def repo_collect(repo,a,excluded,root):
             if not target:raise ValueError(reason)
             for num in nums:
                 if unique_count()>=a.max_issues_per_repo:break
-                issue=api(f"/repos/{full}/issues/{num}",token)
+                issue=request(f"/repos/{full}/issues/{num}",token)
                 if issue.get("state")!="closed" or "pull_request" in issue:continue
                 query=((issue.get("title") or "")+"\n"+(issue.get("body") or "")).strip()
                 if not query:continue

@@ -1,0 +1,41 @@
+name: Download all frozen screening caches
+description: Paginate screening artifact inventory and verify direct downloads.
+inputs:
+  run-id:
+    required: true
+  destination:
+    required: true
+  token:
+    required: true
+runs:
+  using: composite
+  steps:
+    - shell: bash
+      run: npm install --prefix "$RUNNER_TEMP/navigation-artifact-client" --no-audit --no-fund @actions/artifact@2.3.2
+    - uses: actions/github-script@v7
+      env:
+        SOURCE_RUN: ${{ inputs.run-id }}
+        DESTINATION: ${{ inputs.destination }}
+        ACTIONS_READ_TOKEN: ${{ inputs.token }}
+      with:
+        github-token: ${{ inputs.token }}
+        script: |
+          const fs=require('fs'),path=require('path');
+          const run_id=Number(process.env.SOURCE_RUN);
+          if(!Number.isSafeInteger(run_id)||run_id<=0)throw Error('Invalid screening source');
+          const {data:run}=await github.rest.actions.getWorkflowRun({...context.repo,run_id});
+          if(run.path!=='.github/workflows/navigation-screening.yml')throw Error('Unexpected screening source workflow');
+          const all=await github.paginate(github.rest.actions.listWorkflowRunArtifacts,{...context.repo,run_id,per_page:100});
+          const artifacts=all.filter(a=>/^screening-cache-\d+$/.test(a.name));
+          if(!artifacts.length)throw Error('No published screening caches');
+          const {DefaultArtifactClient}=require(path.join(process.env.RUNNER_TEMP,'navigation-artifact-client/node_modules/@actions/artifact'));
+          const client=new DefaultArtifactClient(),names=new Set();
+          fs.mkdirSync(process.env.DESTINATION,{recursive:true});
+          for(const a of artifacts){
+            if(a.expired||names.has(a.name))throw Error('Expired or duplicate screening cache');
+            names.add(a.name);
+            const r=await client.downloadArtifact(a.id,{path:path.join(process.env.DESTINATION,a.name),
+              findBy:{token:process.env.ACTIONS_READ_TOKEN,workflowRunId:run_id,repositoryOwner:context.repo.owner,repositoryName:context.repo.repo}});
+            if(r.digestMismatch)throw Error('Screening artifact digest mismatch');
+          }
+          fs.writeFileSync(path.join(process.env.DESTINATION,'download_provenance.json'),JSON.stringify({run_id,head_sha:run.head_sha,artifacts},null,2));
