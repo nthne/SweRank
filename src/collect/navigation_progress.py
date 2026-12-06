@@ -1,6 +1,7 @@
 """Small durable progress records; counts use repository ID and issue number."""
 import json
 import os
+import shutil
 import subprocess
 import time
 from datetime import datetime, timezone
@@ -48,6 +49,11 @@ class Progress:
 def snapshot(root):
     root = Path(root)
     state = read(root / "progress.json") if (root / "progress.json").exists() else {}
+    disk = shutil.disk_usage(root)
+    prior = read(root / "progress_snapshot.json") if (root / "progress_snapshot.json").exists() else {}
+    state.update(disk_total_bytes=disk.total, disk_used_bytes=disk.used, disk_free_bytes=disk.free,
+                 peak_disk_used_bytes=max(disk.used, prior.get("peak_disk_used_bytes", 0)),
+                 min_disk_free_bytes=min(disk.free, prior.get("min_disk_free_bytes", disk.free)))
     accepted, reports, results = [], [], []
     for repo in root.glob("repos/*"):
         if (repo / "repository.json").exists():
