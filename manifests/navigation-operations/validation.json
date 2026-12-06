@@ -1,6 +1,6 @@
 {
   "implementation_pr": 4,
-  "implementation_merge_status": "awaiting_final_ci_and_merge",
+  "implementation_merge_status": "merged_and_verified",
   "validated_code_commit": "f66355215d8ee851834ab9f72c2ae525b80421a2",
   "backlog_run": 47635033260,
   "discovery_run": 47645773005,
@@ -14,7 +14,8 @@
   "raw_checkpoint_sources": {
     "shard_12": 47635033260,
     "other_shards": 47542767490,
-    "immutable_historical_archive": 47298393186
+    "immutable_historical_archive": 47298393186,
+    "pilot_shards": 47664803843
   },
   "backlog": {
     "new_evaluations": 301,
@@ -91,5 +92,29 @@
     "baseline_used": true
   },
   "next_phase": "Review candidate sampling and observed issue yield before full expansion to 1000 validated selected issues.",
-  "protocol_tag": "navigation-selected-v1.0.0"
+  "protocol_tag": "navigation-selected-v1.0.0",
+  "implementation_merge_sha": "da72ffb97ecb760935527ad2c947c182c0b4ad8e",
+  "final_integration_ci_run": 47664607849,
+  "final_pull_request_ci_run": 47664614259,
+  "protocol_tag_target": "da72ffb97ecb760935527ad2c947c182c0b4ad8e",
+  "protocol_tag_published": true,
+  "post_merge_pilot_run": 47664803843,
+  "post_merge_validation": {
+    "status": "PASS",
+    "run_id": 47664803843,
+    "main_commit": "da72ffb97ecb760935527ad2c947c182c0b4ad8e",
+    "identities_unchanged": 1640,
+    "new_identities": 0,
+    "changed_rows_or_results": 0,
+    "selected_issues": 202,
+    "selected_paths": 350,
+    "informative_issues": 165,
+    "pending": 0,
+    "missing_shards": [],
+    "integrity_errors": 0,
+    "benchmark_overlap": 0,
+    "validation": "All 1640 frozen rows, results and selection records match the pre-merge pilot; run executed on merged main."
+  },
+  "baseline_for_next_discovery": 47664803843,
+  "frozen_pilot_input_run": 47664803843
 }

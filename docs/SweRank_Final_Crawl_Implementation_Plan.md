@@ -17,7 +17,7 @@
 - [x] CI remote Python 3.11 pass: [run 47646649405](https://github.com/nthne/SweRank/actions/runs/47646649405), commit `f66355215d8ee851834ab9f72c2ae525b80421a2` (107 tests).
 - [x] Đánh giá xong 301 backlog issues; [run 47635033260](https://github.com/nthne/SweRank/actions/runs/47635033260) SUCCESS, report đủ 20 shards, pending 0, không có integrity errors.
 - [x] [Discovery 47645773005](https://github.com/nthne/SweRank/actions/runs/47645773005): 1.000 repo + 400 reserve, đủ 1.400 stable IDs không giao benchmark/assignment cũ. [Pilot 47646650264](https://github.com/nthne/SweRank/actions/runs/47646650264): 20 repo completed scope, 12 accepted/evaluated issues, 1 selected và informative issue; đã review yield thấp.
-- [ ] Review/merge [PR #4](https://github.com/nthne/SweRank/pull/4) vào main, verify SHA và protocol tag.
+- [x] [PR #4](https://github.com/nthne/SweRank/pull/4) merged vào main `da72ffb97ecb760935527ad2c947c182c0b4ad8e`; verified expected head `511b0dedbe321ff8563e975d3d60035f4bba58d9`, protocol tag `navigation-selected-v1.0.0` trỏ cùng merge commit.
 - [ ] Full expansion đến 1.000 validated selected issues; đây là giai đoạn sau discovery/pilot, chưa được nghiệm thu.
 
 Đã tải, kiểm checksum và reconcile đủ 20 compact indexes của [47542767490](https://github.com/nthne/SweRank/actions/runs/47542767490), rồi tiếp tục shard 12 qua [47574883178](https://github.com/nthne/SweRank/actions/runs/47574883178) và [47635033260](https://github.com/nthne/SweRank/actions/runs/47635033260). Report cuối: **1.628 evaluated / 1.628 retained raw, 0 pending, 201 selected issues, 349 selected paths, 164 informative issues; 0 integrity errors, 0 benchmark overlap, 0 duplicate identities**. 301 identities mới đã được evaluate; toàn bộ 1.327 evaluations lịch sử được giữ lại đều không đổi identity, case, target rank, path counts, hop counts và canonical. Raw/provenance nằm tại các run sở hữu artifact: shard 12 từ `47635033260`, các shard còn lại từ `47542767490`.
@@ -38,6 +38,14 @@ Ngưỡng 20 accepted issues trong helper là trigger yêu cầu review, không 
 
 Evidence: `manifests/navigation-pilot-001/validation.json`, `metrics.json` và `manifests/navigation-operations/validation.json`. Đã tải và kiểm checksum selected snapshot, graph/rank/path; features không chứa target/teacher labels. Raw pilot ZIP tổng 5.999.897 bytes, selected ZIP 148.560 bytes. Metrics cache/stage là heartbeat sampling; số đo disk là toàn filesystem runner, gồm môi trường cài sẵn.
 
+### Main, protocol tag và kiểm chứng sau merge
+
+- [PR #4](https://github.com/nthne/SweRank/pull/4) merge SHA `da72ffb97ecb760935527ad2c947c182c0b4ad8e`, expected implementation head `511b0dedbe321ff8563e975d3d60035f4bba58d9`; không force push.
+- Final integration CI [47664607849](https://github.com/nthne/SweRank/actions/runs/47664607849) và PR CI [47664614259](https://github.com/nthne/SweRank/actions/runs/47664614259) pass (107 tests).
+- Published tag [`navigation-selected-v1.0.0`](https://github.com/nthne/SweRank/releases/tag/navigation-selected-v1.0.0) trỏ merge SHA trên.
+- Pilot checkpoint chạy lại từ main: [47664803843](https://github.com/nthne/SweRank/actions/runs/47664803843), SUCCESS. Cả 1.640 frozen identities/rows/results/selection records không đổi, thêm 0 identities; global vẫn 202 selected / 350 paths / 165 informative, pending/integrity/overlap 0.
+- `manifests/navigation-pilot-001/main-parity.json` là proof sau merge. Rollback/re-run và baseline cho discovery tiếp theo xem guide; full expansion đến 1.000 selected vẫn chưa chạy.
+
 ## 1. Mục tiêu và phạm vi
 
 - [x] Ưu tiên đánh giá 301 raw issues còn tồn đọng; không thu thập PR/repo mới trong giai đoạn này.
@@ -45,7 +53,7 @@ Evidence: `manifests/navigation-pilot-001/validation.json`, `metrics.json` và `
 - [x] Xuất inventory repo đã kiểm tra, repo crawl một phần, repo đã hoàn tất phạm vi và backlog từng issue.
 - [x] Chuẩn bị khoảng 1.000 repository mới, thực tế và không giao với benchmark hoặc repo đã xử lý. Có danh sách dự phòng nếu yield thấp.
 - [ ] Crawl khoảng 10 unique single-root issues hợp lệ/repo mới, hướng tới 10.000 raw issues toàn dataset; dừng khi đủ 1.000 unique selected issues đã kiểm tra.
-- [ ] Hợp nhất code cuối cùng qua pull request vào `main` sau kiểm thử; cập nhật tài liệu vận hành và reproducibility.
+- [x] Hợp nhất code cuối cùng qua pull request vào `main` sau kiểm thử; cập nhật tài liệu vận hành và reproducibility.
 
 ### 1.1. Định nghĩa selection chính thức
 
@@ -424,9 +432,9 @@ Các đường dẫn viết tắt trong bảng thuộc `src/collect/` nếu khô
 - [x] CI pass, smoke thật, raw immutability, resume parity, benchmark exclusions, no credential exposure.
 - [x] Hoàn thành backlog hoặc có danh sách blocker được ghi rõ và chấp nhận; không đánh dấu done giả.
 - [x] Có report thực tế, danh sách repo đã crawl và ~1.000 candidates verified, link artifacts.
-- [ ] Mở PR vào main, review diff, merge với expected head SHA, verify main chứa commit cuối.
-- [ ] Gắn tag/version protocol, ghi commit/PR/workflow IDs, hướng dẫn rollback/re-run.
-- [ ] Sau merge chạy pilot từ main trước full expansion.
+- [x] Mở PR vào main, review diff, merge với expected head SHA, verify main chứa commit cuối.
+- [x] Gắn tag/version protocol, ghi commit/PR/workflow IDs, hướng dẫn rollback/re-run.
+- [x] Sau merge chạy pilot từ main trước full expansion.
 
 Ví dụ GitHub CLI (sau khi hoàn thiện tests và review):
 
@@ -484,6 +492,6 @@ next_checkpoint_run / artifact_links
 - Full raw text được giữ, embedding có cap 2048; không trộn ranking 8192.
 - Không có đảm bảo 10 issue/repo hoặc 12,23% yield không đổi. Đo thực tế và mở rộng dựa trên thiếu hụt.
 - 20 shard timeout trước đây không phải 20 shard hoàn tất; token hoạt động không đồng nghĩa hết bottleneck CPU/storage.
-- Trạng thái triển khai và evidence mới xem mục 0. Backlog và discovery đã hoàn tất, pilot 20 repo đã review yield thấp; frozen model replay và CI pass. Merge/main SHA và post-merge pilot còn chờ kiểm chứng. Full expansion đến 1.000 selected chưa chạy.
+- Trạng thái triển khai và evidence mới xem mục 0. Backlog và discovery đã hoàn tất, pilot 20 repo đã review yield thấp; frozen model replay và CI pass. PR #4 đã merge, main SHA/tag verified; post-merge pilot parity pass cho toàn bộ 1.640 identities. Full expansion đến 1.000 selected chưa chạy.
 
 **Thứ tự bắt buộc:** Restore → reconcile backlog → evaluate pending → selection + tests → inventory + discovery → pilot → merge main sau review → full expansion/resume đến mục tiêu 1.000 selected issues.
