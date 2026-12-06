@@ -3,7 +3,7 @@
 **Cập nhật vận hành:** 06/12/2026 (Asia/Bangkok)
 
 **Repository:** https://github.com/nthne/SweRank
-**Mục đích:** Tài liệu handover triển khai cho developer/coding agent. Đây là kế hoạch và tiêu chí nghiệm thu, không phải xác nhận rằng các công việc bên dưới đã chạy thành công. Thay thế mục tiêu multi-hop 2–4 của tài liệu resume cũ bằng selection 1–4 hops.
+**Mục đích:** Tài liệu triển khai, nghiệm thu và handover cho developer/coding agent. Các hạng mục đã chạy có checklist và bằng chứng ở mục 0; phần full expansion vẫn là kế hoạch. Selection chính thức là 1–4 hops, thay thế mục tiêu multi-hop 2–4 của tài liệu resume cũ.
 
 ## 0. Trạng thái triển khai và vận hành — 06/12/2026
 
@@ -14,26 +14,36 @@
 - [x] Smoke selection/report trên shard raw lưu sẵn: 21 raw, 10 evaluated, 11 pending; 2 selected issues, 8 paths, 2 informative issues; hash của 94 file raw không đổi.
 - [x] Restore đủ 20 primary shards trên Actions; identity reconciliation xác nhận backlog ban đầu 301. Đã đối chiếu checksum khi tải và bảo toàn artifacts cũ.
 - [x] Replay embedding thật trên frozen issue/model pass: [run 47575681570](https://github.com/nthne/SweRank/actions/runs/47575681570), sai lệch score tối đa `1.0337680578231812e-07` (ngưỡng `1e-5`).
-- [x] CI remote Python 3.11 pass: [run 47576825860](https://github.com/nthne/SweRank/actions/runs/47576825860), commit `3ccf231a6cbbd8fd5a39c76845e841685facf347`.
-- [ ] Đánh giá xong toàn bộ backlog; full run đã hoàn tất 19/20 shard, scoped resume đầu tiên còn 6 issues. Đang tiếp tục [shard 12 — 47635033260](https://github.com/nthne/SweRank/actions/runs/47635033260) từ checkpoint [47574883178](https://github.com/nthne/SweRank/actions/runs/47574883178).
-- [ ] Discovery thật 1.000 repo + 400 reserve và pilot 20 repo, sau gate backlog pending bằng 0.
+- [x] CI remote Python 3.11 pass: [run 47646649405](https://github.com/nthne/SweRank/actions/runs/47646649405), commit `f66355215d8ee851834ab9f72c2ae525b80421a2` (107 tests).
+- [x] Đánh giá xong 301 backlog issues; [run 47635033260](https://github.com/nthne/SweRank/actions/runs/47635033260) SUCCESS, report đủ 20 shards, pending 0, không có integrity errors.
+- [x] [Discovery 47645773005](https://github.com/nthne/SweRank/actions/runs/47645773005): 1.000 repo + 400 reserve, đủ 1.400 stable IDs không giao benchmark/assignment cũ. [Pilot 47646650264](https://github.com/nthne/SweRank/actions/runs/47646650264): 20 repo completed scope, 12 accepted/evaluated issues, 1 selected và informative issue; đã review yield thấp.
 - [ ] Review/merge [PR #4](https://github.com/nthne/SweRank/pull/4) vào main, verify SHA và protocol tag.
 - [ ] Full expansion đến 1.000 validated selected issues; đây là giai đoạn sau discovery/pilot, chưa được nghiệm thu.
 
-Đã tải, kiểm checksum và reconcile đủ 20 compact indexes của [47542767490](https://github.com/nthne/SweRank/actions/runs/47542767490), rồi thay shard 12 bằng monotonic checkpoint [47574883178](https://github.com/nthne/SweRank/actions/runs/47574883178). Kết quả: **1.622 evaluated / 1.628 retained raw, 6 pending, 200 selected issues, 348 selected paths, 164 informative issues; 0 integrity errors, 0 benchmark overlap, 0 duplicate identities**. 295/301 evaluations backlog đã hoàn tất; toàn bộ 1.327 evaluations lịch sử được giữ lại đều không đổi identity, case, target rank, path counts, hop counts và canonical. Raw/provenance vẫn nằm tại các run sở hữu artifact, không phải một ZIP mới gộp toàn dataset.
+Đã tải, kiểm checksum và reconcile đủ 20 compact indexes của [47542767490](https://github.com/nthne/SweRank/actions/runs/47542767490), rồi tiếp tục shard 12 qua [47574883178](https://github.com/nthne/SweRank/actions/runs/47574883178) và [47635033260](https://github.com/nthne/SweRank/actions/runs/47635033260). Report cuối: **1.628 evaluated / 1.628 retained raw, 0 pending, 201 selected issues, 349 selected paths, 164 informative issues; 0 integrity errors, 0 benchmark overlap, 0 duplicate identities**. 301 identities mới đã được evaluate; toàn bộ 1.327 evaluations lịch sử được giữ lại đều không đổi identity, case, target rank, path counts, hop counts và canonical. Raw/provenance nằm tại các run sở hữu artifact: shard 12 từ `47635033260`, các shard còn lại từ `47542767490`.
 
-Graph CPU là bottleneck của DeerFlow; lượt scoped đầu tiên quan sát khoảng 118 phút ở graph và 30 phút embedding, sampled embedding cache hit rate 97,8%. Đây là heartbeat sampling, không phải profiler toàn bộ; peak disk chưa được instrument. Lượt mới giữ cache và áp dụng heartbeat không đọc lại toàn PR patch audit. Bộ điều phối từng dừng do lỗi kết nối GitHub; đã nối lại với retry cho các phép đọc, không retry mù các mutation/dispatch. Số heartbeat không thay thế nghiệm thu pending bằng 0.
+Backlog đã COMPLETE trong phạm vi evaluation. `summary.status=PARTIAL` vẫn phản ánh collection lịch sử chưa scan hết phạm vi; backlog mode không giả lập collection completion. Discovery chỉ mở sau khi kiểm đủ shard, pending 0 và integrity 0. [Discovery 47645773005](https://github.com/nthne/SweRank/actions/runs/47645773005) đã COMPLETE và freeze đủ 1.000 candidates + 400 reserve, checksum đã đối chiếu. Candidate names/URLs, metadata, exclusions và inventory nằm trong `manifests/navigation-expansion-001/`.
+
+Graph CPU là bottleneck của DeerFlow; lượt scoped cuối quan sát khoảng 97 phút ở graph và 10 phút embedding, sampled embedding cache hit rate 99,18%. Đây là heartbeat sampling, không phải profiler toàn bộ. Heartbeat giữ cache, tránh đọc lại toàn PR patch audit; pilot mới có số đo disk. Chỉ retry tự động các phép đọc lỗi mạng; mutation/dispatch giữ checkpoint và run ID cụ thể.
 
 Exclusion theo stable repository ID phát hiện 14 evaluations lịch sử của `567-labs/instructor` (alias benchmark `instructor-ai/instructor`, ID `653589102`), gồm 1 canonical selected. Raw lịch sử vẫn giữ nguyên; 14 issues này được loại khỏi dataset hiện tại. Vì vậy baseline hợp lệ sau exclusion là 1.327 evaluations cũ + 301 backlog = **1.628 issues**, không phải 1.642. Report cuối phải ghi riêng 14 exclusions và chứng minh 1.327 evaluations còn lại không đổi.
 
-Evidence local: `outputs/navigation-all-checks.log`, `outputs/navigation-real-smoke.log`, `outputs/navigation-final-validation-v2/`, `outputs/navigation-ops/operations-state.json` và các compact indexes/receipts trong `outputs/navigation-ops/`. Tests local dùng Python 3.14; Actions dùng Python 3.11 và frozen dependencies/model. Integration branch `integration/navigation-final-20261205` ở worktree riêng; file người dùng `audit_results/latest/review_queue.csv` không được đưa vào commit. Bộ điều phối tiếp tục checkpoint → discovery → pilot → CI và dừng trước merge để đối chiếu bằng chứng.
+Evidence local: `outputs/navigation-all-checks.log`, `outputs/navigation-real-smoke.log`, `outputs/navigation-final-validation-v2/`, `outputs/navigation-ops/operations-state.json` và các compact indexes/receipts trong `outputs/navigation-ops/`. Tests local dùng Python 3.14; Actions dùng Python 3.11 và frozen dependencies/model. Integration branch `integration/navigation-final-20261205` ở worktree riêng; file người dùng `audit_results/latest/review_queue.csv` không được đưa vào commit. Bộ điều phối đã dừng để review pilot yield; review độc lập và kiểm dữ liệu hoàn tất trước bước final CI/merge.
+
+### Kết quả pilot đã review
+
+Pilot đủ 20 repo, kiểm tra 76 merged PR có closing-keyword linkage trong phạm vi hữu hạn; 5 repo tạo 12 issues, 15 repo không có issue đủ điều kiện. Mỗi repo tối đa 6 issues, thấp hơn cap 10. Có 1 selected path/issue và 1 informative issue mới; giữ nguyên toàn bộ 1.628 evaluations trước pilot. Global sau pilot: **1.640 raw/evaluated, 202 selected, 350 selected paths, 165 informative, pending 0; integrity/benchmark overlap/duplicates đều 0**.
+
+Ngưỡng 20 accepted issues trong helper là trigger yêu cầu review, không phải điều kiện 20–50 repo của kế hoạch. Review giữ nguyên quality gates và nghiệm thu pilot quan sát, ghi `COMPLETE_WITH_LOW_YIELD_REVIEWED`; chưa nghiệm thu khả năng scale. Yield 0,6 accepted/repo và 1/12 selected cho thấy kích thước repo nhỏ + open issue count chưa dự đoán được merged issue-linked single-function fixes. Cần điều chỉnh sampling dựa trên hoạt động PR/linkage và đo tiếp trước full expansion; không ngoại suy 10 issues/repo.
+
+Evidence: `manifests/navigation-pilot-001/validation.json`, `metrics.json` và `manifests/navigation-operations/validation.json`. Đã tải và kiểm checksum selected snapshot, graph/rank/path; features không chứa target/teacher labels. Raw pilot ZIP tổng 5.999.897 bytes, selected ZIP 148.560 bytes. Metrics cache/stage là heartbeat sampling; số đo disk là toàn filesystem runner, gồm môi trường cài sẵn.
 
 ## 1. Mục tiêu và phạm vi
 
-- [ ] Ưu tiên đánh giá 301 raw issues còn tồn đọng; không thu thập PR/repo mới trong giai đoạn này.
-- [ ] Hoàn thiện, kiểm thử và tích hợp pipeline `raw → selected → reports`.
-- [ ] Xuất inventory repo đã kiểm tra, repo crawl một phần, repo đã hoàn tất phạm vi và backlog từng issue.
-- [ ] Chuẩn bị khoảng 1.000 repository mới, thực tế và không giao với benchmark hoặc repo đã xử lý. Có danh sách dự phòng nếu yield thấp.
+- [x] Ưu tiên đánh giá 301 raw issues còn tồn đọng; không thu thập PR/repo mới trong giai đoạn này.
+- [x] Hoàn thiện, kiểm thử và tích hợp pipeline `raw → selected → reports`.
+- [x] Xuất inventory repo đã kiểm tra, repo crawl một phần, repo đã hoàn tất phạm vi và backlog từng issue.
+- [x] Chuẩn bị khoảng 1.000 repository mới, thực tế và không giao với benchmark hoặc repo đã xử lý. Có danh sách dự phòng nếu yield thấp.
 - [ ] Crawl khoảng 10 unique single-root issues hợp lệ/repo mới, hướng tới 10.000 raw issues toàn dataset; dừng khi đủ 1.000 unique selected issues đã kiểm tra.
 - [ ] Hợp nhất code cuối cùng qua pull request vào `main` sau kiểm thử; cập nhật tài liệu vận hành và reproducibility.
 
@@ -140,7 +150,7 @@ assert len(canonical_rows) == len(evaluated) + len(pending)
 
 Xuất `pending_issues.jsonl` (row đầy đủ, shard, reason, instance ID, repo ID, issue number, base SHA, PR, target, artifact path); `backlog_baseline.json` với identity digest; `inventory.csv` với repo ID/name/URL, số raw/evaluated/selected, PR inspected, collection status, evaluation status, shard/provenance; `completed_repositories.txt`, `partial_repositories.txt`, `inspected_repositories.txt`, `repos_with_issues.txt`, `no_eligible_repositories.txt`, `unstarted_repositories.txt`. Phân biệt hoàn tất phạm vi crawl hữu hạn với đã crawl toàn bộ lịch sử repo. Repo được kiểm tra nhưng không có issue cũng phải xuất hiện.
 
-### A3. Collector backlog-only (đã triển khai code; chờ nghiệm thu full run)
+### A3. Collector backlog-only (đã triển khai và nghiệm thu 301 evaluations)
 
 Sửa `master_navigation_v2.py` thêm `--backlog-only` (không làm thay đổi CONFIG_KEYS dùng để kiểm tra protocol). Nên tách `evaluate_issue()` khỏi vòng repo để dùng chung. Chế độ này phải:
 
@@ -186,12 +196,14 @@ Nếu workflow chưa đăng ký trên default branch, dùng cơ chế CI đượ
 
 ### A5. Gate kết thúc backlog
 
-- [ ] Báo cáo identity-level baseline, không chỉ 301 theo phép trừ.
-- [ ] Tất cả backlog được đánh giá hoặc có failure record cụ thể và danh sách retry.
-- [ ] Không có PR mới được crawl trong backlog mode.
-- [ ] Các result cũ giữ nguyên; mọi thay đổi có provenance.
-- [ ] Báo cáo raw/evaluated/selected mới, counts Case 1/2/3, hops, selected paths, informative states.
-- [ ] Không tuyên bố backlog hoàn tất nếu còn retryable pending.
+- [x] Báo cáo identity-level baseline, không chỉ 301 theo phép trừ.
+- [x] Tất cả backlog được đánh giá hoặc có failure record cụ thể và danh sách retry.
+- [x] Không có PR mới được crawl trong backlog mode.
+- [x] Các result cũ giữ nguyên; mọi thay đổi có provenance.
+- [x] Báo cáo raw/evaluated/selected mới, counts Case 1/2/3, hops, selected paths, informative states.
+- [x] Không tuyên bố backlog hoàn tất nếu còn retryable pending.
+
+Evidence: `outputs/navigation-ops/backlog-validation.json` và artifact `master-quality-report` của run `47635033260`. Evaluated Case 1/2/3: **1.242 / 86 / 300**. Selected Case 1/2: **115 / 86**. Canonical hops 1/2/3/4: **150 / 34 / 13 / 4**; raw paths 0–8 hops: **17.453**. Graph extractor files không đổi so với commit primary `d0bcd912df883673e58655577a7fa7f5d565be9a`.
 
 ## 4. Giai đoạn B — Tích hợp selection và kiểm thử pipeline
 
@@ -400,18 +412,18 @@ Collector đã sửa quota theo unique issue identity, kiểm tra giới hạn n
 | `.github/workflows/master-navigation-v2.yml` | Có; thêm backlog/full expansion modes, selection, inventory |
 | `tests/test_navigation_backlog.py`, `tests/test_repository_inventory.py`, discovery/pipeline/freeze tests | Đã có và pass local |
 | `docs/CRAWL_NAVIGATION_GUIDE.md` | Đã tạo theo interface thực |
-| `datasets/manifests/*` | Cần sinh từ dữ liệu thật |
+| `manifests/navigation-expansion-001/*`, `navigation-pilot-001/*`, `navigation-operations/*` | Đã sinh từ artifacts thật; names/URLs, metadata, inventory, validation và metrics |
 
 Các đường dẫn viết tắt trong bảng thuộc `src/collect/` nếu không nêu khác. Không commit raw snapshots, ZIP, vector DB hay credential vào Git; lưu artifact/storage, commit manifests nhỏ, code, tests và docs. Gitignore output folders và work dirs.
 
 ### E2. Merge checklist
 
-- [ ] Kiểm tra branch ancestry, diff với main mới nhất; resolve conflicts, không overwrite main.
-- [ ] Review workflow triggers của các experiment cũ; mặc định manual hoặc branch-specific, không vô tình kích hoạt crawl full khi merge.
-- [ ] Commit theo nhóm: backlog+inventory; selection/report; discovery+quota; integration tests+docs.
-- [ ] CI pass, smoke thật, raw immutability, resume parity, benchmark exclusions, no credential exposure.
-- [ ] Hoàn thành backlog hoặc có danh sách blocker được ghi rõ và chấp nhận; không đánh dấu done giả.
-- [ ] Có report thực tế, danh sách repo đã crawl và ~1.000 candidates verified, link artifacts.
+- [x] Kiểm tra branch ancestry, diff với main mới nhất; resolve conflicts, không overwrite main.
+- [x] Review workflow triggers của các experiment cũ; mặc định manual hoặc branch-specific, không vô tình kích hoạt crawl full khi merge.
+- [x] Commit theo nhóm: backlog+inventory; selection/report; discovery+quota; integration tests+docs.
+- [x] CI pass, smoke thật, raw immutability, resume parity, benchmark exclusions, no credential exposure.
+- [x] Hoàn thành backlog hoặc có danh sách blocker được ghi rõ và chấp nhận; không đánh dấu done giả.
+- [x] Có report thực tế, danh sách repo đã crawl và ~1.000 candidates verified, link artifacts.
 - [ ] Mở PR vào main, review diff, merge với expected head SHA, verify main chứa commit cuối.
 - [ ] Gắn tag/version protocol, ghi commit/PR/workflow IDs, hướng dẫn rollback/re-run.
 - [ ] Sau merge chạy pilot từ main trước full expansion.
@@ -472,6 +484,6 @@ next_checkpoint_run / artifact_links
 - Full raw text được giữ, embedding có cap 2048; không trộn ranking 8192.
 - Không có đảm bảo 10 issue/repo hoặc 12,23% yield không đổi. Đo thực tế và mở rộng dựa trên thiếu hụt.
 - 20 shard timeout trước đây không phải 20 shard hoàn tất; token hoạt động không đồng nghĩa hết bottleneck CPU/storage.
-- Trạng thái triển khai và evidence mới xem mục 0. Full backlog đang chạy remote, frozen model replay và CI đã pass; discovery/pilot/merge chưa nghiệm thu cho đến khi có artifacts và SHA xác nhận.
+- Trạng thái triển khai và evidence mới xem mục 0. Backlog và discovery đã hoàn tất, pilot 20 repo đã review yield thấp; frozen model replay và CI pass. Merge/main SHA và post-merge pilot còn chờ kiểm chứng. Full expansion đến 1.000 selected chưa chạy.
 
 **Thứ tự bắt buộc:** Restore → reconcile backlog → evaluate pending → selection + tests → inventory + discovery → pilot → merge main sau review → full expansion/resume đến mục tiêu 1.000 selected issues.

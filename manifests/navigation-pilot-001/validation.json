@@ -1,0 +1,243 @@
+{
+  "status": "COMPLETE_WITH_LOW_YIELD_REVIEWED",
+  "pilot_run": 47646650264,
+  "repositories": 20,
+  "accepted_unique": 12,
+  "selected_unique": 1,
+  "informative_training_issues": 1,
+  "accepted_per_repository": 0.6,
+  "selected_yield": 0.08333333333333333,
+  "repositories_with_accepted_issues": 5,
+  "maximum_issues_per_repository": 6,
+  "inspected_linked_merged_prs": 76,
+  "historical_and_backlog_evaluations_preserved": 1628,
+  "pending": 0,
+  "integrity_errors": 0,
+  "benchmark_overlap": 0,
+  "duplicate_identities": 0,
+  "global_summary": {
+    "status": "COMPLETE",
+    "scope": "bounded_collection_and_evaluation",
+    "expected_shards": 20,
+    "missing_shards": [],
+    "raw_unique": 1640,
+    "evaluated_unique": 1640,
+    "backlog_pending": 0,
+    "selected_unique_issues": 202,
+    "selected_paths": 350,
+    "informative_training_issues": 165,
+    "canonical_hop_distribution": {
+      "1": 151,
+      "4": 4,
+      "2": 34,
+      "3": 13
+    },
+    "case_distribution": {
+      "case1_direct": 116,
+      "case2_forward": 86
+    },
+    "integrity_errors": 0,
+    "evaluated_case_distribution": {
+      "case1_direct": 1253,
+      "case3_no_topk_path": 301,
+      "case2_forward": 86
+    },
+    "raw_paths": 17560,
+    "duplicate_identities": 0,
+    "goal": 1000,
+    "goal_reached": false,
+    "shortfall": 798,
+    "benchmark_overlap": 0,
+    "artifact_layout": "download selected artifacts into separate shard directories; artifact/path columns resolve copies",
+    "retrieval_protocol": {
+      "schema": "master-v2",
+      "model": "Salesforce/SweRankEmbed-Small",
+      "model_revision": "745d2a06103a66d3cfa600aa52fc0d3523010daa",
+      "embedding_max_tokens": 2048,
+      "raw_depth": 8,
+      "max_functions": 15000,
+      "path_safety_limit": 0,
+      "protocol": "typed-v2-full-source-v1",
+      "graph_sha256": "2c80937e2cb6bef3629498a63b0433c75e009112088eec716b7eec46d0030424"
+    },
+    "baseline_used": true
+  },
+  "review_trigger": "The continuation helper requested review below 20 accepted issues; the plan requires 20-50 repositories, without guaranteeing accepted yield.",
+  "review_decision": "The bounded 20-repository pilot completed and validated new selected output. Record low yield; do not start full expansion or claim ten accepted issues per repository. Selection, snapshot, model and benchmark gates remain unchanged.",
+  "scale_readiness": false,
+  "sampling_limit": "Small repository size and open issue count did not predict merged closing-keyword single-function fixes. Fifteen repositories yielded no eligible issue in the bounded scan.",
+  "zero_yield_audit_sample": {
+    "repo": "bowenpay/wechat-spider",
+    "closed_prs_in_saved_pages": 2,
+    "merged_closing_keyword_matches": 0
+  },
+  "repository_yields": [
+    {
+      "repo": "ahmetoner/whisper-asr-webservice",
+      "repo_id": "540020892",
+      "raw": "1",
+      "selected": "0",
+      "prs_inspected": "12",
+      "collection_stop_reason": "page_budget_or_history_end"
+    },
+    {
+      "repo": "bowenpay/wechat-spider",
+      "repo_id": "63926271",
+      "raw": "0",
+      "selected": "0",
+      "prs_inspected": "0",
+      "collection_stop_reason": "page_budget_or_history_end"
+    },
+    {
+      "repo": "jsvine/markovify",
+      "repo_id": "28726679",
+      "raw": "2",
+      "selected": "0",
+      "prs_inspected": "2",
+      "collection_stop_reason": "page_budget_or_history_end"
+    },
+    {
+      "repo": "kachayev/fn.py",
+      "repo_id": "7589332",
+      "raw": "0",
+      "selected": "0",
+      "prs_inspected": "3",
+      "collection_stop_reason": "page_budget_or_history_end"
+    },
+    {
+      "repo": "kennethreitz/maya",
+      "repo_id": "76606572",
+      "raw": "1",
+      "selected": "0",
+      "prs_inspected": "7",
+      "collection_stop_reason": "page_budget_or_history_end"
+    },
+    {
+      "repo": "majidmanzarpour/threejs-game-skills",
+      "repo_id": "1268895491",
+      "raw": "0",
+      "selected": "0",
+      "prs_inspected": "0",
+      "collection_stop_reason": "page_budget_or_history_end"
+    },
+    {
+      "repo": "meetps/pytorch-semseg",
+      "repo_id": "85873012",
+      "raw": "0",
+      "selected": "0",
+      "prs_inspected": "1",
+      "collection_stop_reason": "page_budget_or_history_end"
+    },
+    {
+      "repo": "miksus/rocketry",
+      "repo_id": "270611419",
+      "raw": "0",
+      "selected": "0",
+      "prs_inspected": "2",
+      "collection_stop_reason": "page_budget_or_history_end"
+    },
+    {
+      "repo": "minimaxir/gpt-2-simple",
+      "repo_id": "181222410",
+      "raw": "0",
+      "selected": "0",
+      "prs_inspected": "0",
+      "collection_stop_reason": "page_budget_or_history_end"
+    },
+    {
+      "repo": "op7418/nanobanana-ppt-skills",
+      "repo_id": "1130841791",
+      "raw": "0",
+      "selected": "0",
+      "prs_inspected": "0",
+      "collection_stop_reason": "page_budget_or_history_end"
+    },
+    {
+      "repo": "oxylabs/google-news-scraper",
+      "repo_id": "766796560",
+      "raw": "0",
+      "selected": "0",
+      "prs_inspected": "0",
+      "collection_stop_reason": "page_budget_or_history_end"
+    },
+    {
+      "repo": "skelsec/pypykatz",
+      "repo_id": "134909880",
+      "raw": "0",
+      "selected": "0",
+      "prs_inspected": "2",
+      "collection_stop_reason": "page_budget_or_history_end"
+    },
+    {
+      "repo": "clovaai/craft-pytorch",
+      "repo_id": "190153979",
+      "raw": "0",
+      "selected": "0",
+      "prs_inspected": "0",
+      "collection_stop_reason": "page_budget_or_history_end"
+    },
+    {
+      "repo": "deepseek-ai/smallpond",
+      "repo_id": "938011478",
+      "raw": "0",
+      "selected": "0",
+      "prs_inspected": "0",
+      "collection_stop_reason": "page_budget_or_history_end"
+    },
+    {
+      "repo": "gd3kr/blendergpt",
+      "repo_id": "616992960",
+      "raw": "0",
+      "selected": "0",
+      "prs_inspected": "0",
+      "collection_stop_reason": "page_budget_or_history_end"
+    },
+    {
+      "repo": "google-gemini/gemini-skills",
+      "repo_id": "1151113612",
+      "raw": "0",
+      "selected": "0",
+      "prs_inspected": "3",
+      "collection_stop_reason": "page_budget_or_history_end"
+    },
+    {
+      "repo": "h4ckforjob/dirmap",
+      "repo_id": "180784386",
+      "raw": "0",
+      "selected": "0",
+      "prs_inspected": "1",
+      "collection_stop_reason": "page_budget_or_history_end"
+    },
+    {
+      "repo": "hamuchiwa/autorccar",
+      "repo_id": "38638440",
+      "raw": "0",
+      "selected": "0",
+      "prs_inspected": "0",
+      "collection_stop_reason": "page_budget_or_history_end"
+    },
+    {
+      "repo": "instagram/monkeytype",
+      "repo_id": "96832580",
+      "raw": "6",
+      "selected": "1",
+      "prs_inspected": "15",
+      "collection_stop_reason": "page_budget_or_history_end"
+    },
+    {
+      "repo": "jendrikseipp/vulture",
+      "repo_id": "84045805",
+      "raw": "2",
+      "selected": "0",
+      "prs_inspected": "28",
+      "collection_stop_reason": "page_budget_or_history_end"
+    }
+  ],
+  "discovery": {
+    "primary": 1000,
+    "reserve": 400,
+    "unique_repository_ids": 1400,
+    "benchmark_or_previous_assignment_overlap": 0,
+    "candidate_sha256": "4c518c59b95acffd3f7434994d3e4f62011d8d240e35892be100ad9b8baa278b"
+  }
+}

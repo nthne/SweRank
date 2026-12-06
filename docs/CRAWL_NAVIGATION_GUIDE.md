@@ -133,15 +133,14 @@ python src/collect/crawl_navigation.py crawl --candidates work/expansion/candida
 
 `--baseline-report` kiểm goal trước attempt; người vận hành cập nhật report giữa các attempts. Không có dịch vụ coordinator tự khởi chạy vô hạn các batch. Chia train/validation/test theo repo ID và kiểm clone/temporal leakage trước khi dùng cho training/evaluation.
 
-## Kiểm chứng đến ngày 06/12/2026 (Asia/Bangkok)
+## Kiểm chứng ngày 06/12/2026 (Asia/Bangkok)
 
-- `python -m compileall -q src/collect`: pass.
-- `python -m unittest discover -s tests -v`: 107 tests pass; môi trường local Python 3.14. CI Python 3.11 [47576825860](https://github.com/nthne/SweRank/actions/runs/47576825860) pass tại commit `3ccf231a6cbbd8fd5a39c76845e841685facf347`.
-- `actionlint` cho hai workflow mới/cập nhật: pass.
-- Smoke dữ liệu thật tại `outputs/resume-inspect/shard0`: 21 raw / 10 evaluated / 11 pending; 2 selected / 8 selected paths / 2 informative issues; 94 file raw giữ nguyên hash. Đây là shard lưu sẵn, không phải toàn primary run và không phải embedding replay.
-- Frozen embedding replay thật [47575681570](https://github.com/nthne/SweRank/actions/runs/47575681570) pass: automatic-ripping-machine issue 121, 39 nodes, target rank 1, sai lệch score tối đa `1.0337680578231812e-07`.
-- Restore đủ 20 primary shards remote. Full backlog [47542767490](https://github.com/nthne/SweRank/actions/runs/47542767490) hoàn tất 19/20 shards; scoped resume [47574883178](https://github.com/nthne/SweRank/actions/runs/47574883178) hoàn tất thêm 6 evaluations. Đang chạy [47635033260](https://github.com/nthne/SweRank/actions/runs/47635033260) cho 6 issues còn lại; timeout giữ checkpoint.
-- Đủ 20 downloaded indexes + monotonic shard-12 checkpoint: 1.622 evaluated / 1.628 raw, 6 pending, 200 selected issues / 348 paths / 164 informative issues; integrity, benchmark overlap và duplicate identities đều 0. Toàn bộ 1.327 evaluations lịch sử còn hợp lệ được đối chiếu không đổi. Exclude riêng 14 issues lịch sử (1 selected) của benchmark repository ID `653589102`; không cộng exclusions vào evaluation failures.
-- Log và outputs: `outputs/navigation-all-checks.log`, `outputs/navigation-real-smoke.log`, `outputs/navigation-final-validation-v2/`, `outputs/navigation-ops/`.
+- 107 unit/integration tests, compileall và actionlint pass; CI Python 3.11 [47646649405](https://github.com/nthne/SweRank/actions/runs/47646649405).
+- Frozen embedding replay [47575681570](https://github.com/nthne/SweRank/actions/runs/47575681570) pass, max score difference `1.0337680578231812e-07`; smoke selection giữ hash của 94 files raw.
+- Backlog [47635033260](https://github.com/nthne/SweRank/actions/runs/47635033260): 301 evaluations mới, 1.327 evaluations cũ giữ nguyên, 14 benchmark issues lịch sử exclude riêng. 1.628 evaluated / 201 selected / 349 paths / 164 informative; pending 0, đủ 20 indexes, integrity/overlap/duplicates 0.
+- Raw checkpoint map: shard 12 từ `47635033260`; 19 shards còn lại từ `47542767490`. Original raw của 14 excluded issues vẫn ở immutable primary `47298393186`. Backlog report status PARTIAL phản ánh legacy collection chưa kết thúc; evaluation backlog đã hoàn tất.
+- Discovery [47645773005](https://github.com/nthne/SweRank/actions/runs/47645773005): 1.000 candidates + 400 reserve; 1.400 unique IDs, SHA verified, không giao benchmark/assignment cũ. Manifests names/URLs/metadata/inventory đã commit trong `manifests/navigation-expansion-001/`.
+- Pilot [47646650264](https://github.com/nthne/SweRank/actions/runs/47646650264): 20 repo completed scope, 12 accepted/evaluated issues, 1 selected/informative issue, max 6 issues/repo. Giữ nguyên 1.628 evaluations trước đó; global 1.640 evaluated / 202 selected / 350 paths / 165 informative, integrity/overlap/duplicates/pending đều 0.
+- Yield 0,6 accepted/repo và 8,33% selected đã được review, không bảo đảm 10 issues/repo. Pilot nghiệm thu về vận hành và dữ liệu; cần kiểm tra sampling/yield trước full expansion. Evidence + sampled cache/stage/disk metrics ở `manifests/navigation-pilot-001/`.
 
-Discovery 1.000 repo, pilot 20 repo và merge [PR #4](https://github.com/nthne/SweRank/pull/4) chỉ nghiệm thu sau khi có report global đủ shard/pending 0, artifacts thật và main SHA. Mục tiêu full expansion 1.000 selected vẫn là giai đoạn kế tiếp. Không suy rộng replay hoặc progress projection thành dataset hoàn tất.
+PR [#4](https://github.com/nthne/SweRank/pull/4) chờ final CI/merge; kế hoạch ghi các bước kiểm main/tag/post-merge pilot riêng. Mục tiêu 1.000 selected còn thiếu 798; full expansion chưa chạy.

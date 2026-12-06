@@ -1,0 +1,367 @@
+{
+  "run_id": 47646650264,
+  "run_url": "https://github.com/nthne/SweRank/actions/runs/47646650264",
+  "head_sha": "f66355215d8ee851834ab9f72c2ae525b80421a2",
+  "conclusion": "success",
+  "collected_at": "2026-12-06T15:00:01.708285+00:00",
+  "final_raw_compressed_bytes": 5999897,
+  "final_selected_compressed_bytes": 148560,
+  "all_artifact_compressed_bytes": 17555805,
+  "artifact_count": 147,
+  "observed_stage_seconds": {
+    "unknown": 520.997013,
+    "collect_prs": 743.005936,
+    "embedding": 327.453518
+  },
+  "stage_timing_method": "Attribute heartbeat intervals of at most 120 seconds to the preceding observed stage; short phases may be missed.",
+  "sampled_embedding_inputs": 1005,
+  "sampled_embedding_cache_hits": 377,
+  "sampled_embedding_cache_hit_rate": 0.37512437810945276,
+  "sampled_new_embeddings_completed": 240,
+  "embedding_sampling_method": "Per issue and prompt, maximum counters seen in one-minute heartbeats; short embeddings may be missed.",
+  "peak_runner_disk_used_bytes": 64102416384,
+  "minimum_runner_disk_free_bytes": 90874478592,
+  "disk_measurement_note": "Heartbeat samples of the whole runner filesystem, including its preinstalled environment; compressed artifact sizes are reported separately.",
+  "jobs": [
+    {
+      "job": "crawl (5)",
+      "job_id": 146073671434,
+      "conclusion": "success",
+      "seconds": 89.0,
+      "heartbeat_samples": 2,
+      "peak_disk_used_bytes": 63816187904,
+      "min_disk_free_bytes": 91160707072,
+      "failed_steps": [],
+      "last_metrics": {
+        "accepted_unique": 0,
+        "evaluated_unique": 0,
+        "pending_unique": 0,
+        "errors": 0,
+        "prs_inspected": 3
+      }
+    },
+    {
+      "job": "crawl (7)",
+      "job_id": 146073671435,
+      "conclusion": "success",
+      "seconds": 70.0,
+      "heartbeat_samples": 2,
+      "peak_disk_used_bytes": 63814656000,
+      "min_disk_free_bytes": 91162238976,
+      "failed_steps": [],
+      "last_metrics": {
+        "accepted_unique": 0,
+        "evaluated_unique": 0,
+        "pending_unique": 0,
+        "errors": 0,
+        "prs_inspected": 0
+      }
+    },
+    {
+      "job": "crawl (9)",
+      "job_id": 146073671442,
+      "conclusion": "success",
+      "seconds": 460.0,
+      "heartbeat_samples": 8,
+      "peak_disk_used_bytes": 64095662080,
+      "min_disk_free_bytes": 90881232896,
+      "failed_steps": [],
+      "last_metrics": {
+        "accepted_unique": 2,
+        "evaluated_unique": 2,
+        "pending_unique": 0,
+        "errors": 0,
+        "prs_inspected": 28
+      }
+    },
+    {
+      "job": "crawl (3)",
+      "job_id": 146073671450,
+      "conclusion": "success",
+      "seconds": 61.0,
+      "heartbeat_samples": 2,
+      "peak_disk_used_bytes": 63814766592,
+      "min_disk_free_bytes": 91162128384,
+      "failed_steps": [],
+      "last_metrics": {
+        "accepted_unique": 0,
+        "evaluated_unique": 0,
+        "pending_unique": 0,
+        "errors": 0,
+        "prs_inspected": 0
+      }
+    },
+    {
+      "job": "crawl (2)",
+      "job_id": 146073671455,
+      "conclusion": "success",
+      "seconds": 53.0,
+      "heartbeat_samples": 2,
+      "peak_disk_used_bytes": 63814873088,
+      "min_disk_free_bytes": 91162021888,
+      "failed_steps": [],
+      "last_metrics": {
+        "accepted_unique": 0,
+        "evaluated_unique": 0,
+        "pending_unique": 0,
+        "errors": 0,
+        "prs_inspected": 0
+      }
+    },
+    {
+      "job": "crawl (0)",
+      "job_id": 146073671461,
+      "conclusion": "success",
+      "seconds": 247.0,
+      "heartbeat_samples": 5,
+      "peak_disk_used_bytes": 64093663232,
+      "min_disk_free_bytes": 90883231744,
+      "failed_steps": [],
+      "last_metrics": {
+        "accepted_unique": 1,
+        "evaluated_unique": 1,
+        "pending_unique": 0,
+        "errors": 0,
+        "prs_inspected": 12
+      }
+    },
+    {
+      "job": "crawl (13)",
+      "job_id": 146073671471,
+      "conclusion": "success",
+      "seconds": 66.0,
+      "heartbeat_samples": 2,
+      "peak_disk_used_bytes": 63814680576,
+      "min_disk_free_bytes": 91162214400,
+      "failed_steps": [],
+      "last_metrics": {
+        "accepted_unique": 0,
+        "evaluated_unique": 0,
+        "pending_unique": 0,
+        "errors": 0,
+        "prs_inspected": 0
+      }
+    },
+    {
+      "job": "crawl (1)",
+      "job_id": 146073671473,
+      "conclusion": "success",
+      "seconds": 65.0,
+      "heartbeat_samples": 2,
+      "peak_disk_used_bytes": 63814627328,
+      "min_disk_free_bytes": 91162267648,
+      "failed_steps": [],
+      "last_metrics": {
+        "accepted_unique": 0,
+        "evaluated_unique": 0,
+        "pending_unique": 0,
+        "errors": 0,
+        "prs_inspected": 0
+      }
+    },
+    {
+      "job": "crawl (8)",
+      "job_id": 146073671478,
+      "conclusion": "success",
+      "seconds": 616.0,
+      "heartbeat_samples": 11,
+      "peak_disk_used_bytes": 64102416384,
+      "min_disk_free_bytes": 90874478592,
+      "failed_steps": [],
+      "last_metrics": {
+        "accepted_unique": 6,
+        "evaluated_unique": 6,
+        "pending_unique": 0,
+        "errors": 0,
+        "prs_inspected": 15
+      }
+    },
+    {
+      "job": "crawl (12)",
+      "job_id": 146073671479,
+      "conclusion": "success",
+      "seconds": 203.0,
+      "heartbeat_samples": 4,
+      "peak_disk_used_bytes": 64093016064,
+      "min_disk_free_bytes": 90883878912,
+      "failed_steps": [],
+      "last_metrics": {
+        "accepted_unique": 1,
+        "evaluated_unique": 1,
+        "pending_unique": 0,
+        "errors": 0,
+        "prs_inspected": 7
+      }
+    },
+    {
+      "job": "crawl (11)",
+      "job_id": 146073671491,
+      "conclusion": "success",
+      "seconds": 96.0,
+      "heartbeat_samples": 2,
+      "peak_disk_used_bytes": 60151865344,
+      "min_disk_free_bytes": 94825029632,
+      "failed_steps": [],
+      "last_metrics": {
+        "accepted_unique": 0,
+        "evaluated_unique": 0,
+        "pending_unique": 0,
+        "errors": 0,
+        "prs_inspected": 3
+      }
+    },
+    {
+      "job": "crawl (10)",
+      "job_id": 146073671493,
+      "conclusion": "success",
+      "seconds": 135.0,
+      "heartbeat_samples": 3,
+      "peak_disk_used_bytes": 64092864512,
+      "min_disk_free_bytes": 90884030464,
+      "failed_steps": [],
+      "last_metrics": {
+        "accepted_unique": 2,
+        "evaluated_unique": 2,
+        "pending_unique": 0,
+        "errors": 0,
+        "prs_inspected": 2
+      }
+    },
+    {
+      "job": "crawl (4)",
+      "job_id": 146073671495,
+      "conclusion": "success",
+      "seconds": 68.0,
+      "heartbeat_samples": 2,
+      "peak_disk_used_bytes": 63814717440,
+      "min_disk_free_bytes": 91162177536,
+      "failed_steps": [],
+      "last_metrics": {
+        "accepted_unique": 0,
+        "evaluated_unique": 0,
+        "pending_unique": 0,
+        "errors": 0,
+        "prs_inspected": 0
+      }
+    },
+    {
+      "job": "crawl (6)",
+      "job_id": 146073671501,
+      "conclusion": "success",
+      "seconds": 86.0,
+      "heartbeat_samples": 2,
+      "peak_disk_used_bytes": 63814856704,
+      "min_disk_free_bytes": 91162038272,
+      "failed_steps": [],
+      "last_metrics": {
+        "accepted_unique": 0,
+        "evaluated_unique": 0,
+        "pending_unique": 0,
+        "errors": 0,
+        "prs_inspected": 1
+      }
+    },
+    {
+      "job": "crawl (17)",
+      "job_id": 146073672876,
+      "conclusion": "success",
+      "seconds": 55.0,
+      "heartbeat_samples": 2,
+      "peak_disk_used_bytes": 63814602752,
+      "min_disk_free_bytes": 91162292224,
+      "failed_steps": [],
+      "last_metrics": {
+        "accepted_unique": 0,
+        "evaluated_unique": 0,
+        "pending_unique": 0,
+        "errors": 0,
+        "prs_inspected": 0
+      }
+    },
+    {
+      "job": "crawl (14)",
+      "job_id": 146073672906,
+      "conclusion": "success",
+      "seconds": 90.0,
+      "heartbeat_samples": 2,
+      "peak_disk_used_bytes": 63816613888,
+      "min_disk_free_bytes": 91160281088,
+      "failed_steps": [],
+      "last_metrics": {
+        "accepted_unique": 0,
+        "evaluated_unique": 0,
+        "pending_unique": 0,
+        "errors": 0,
+        "prs_inspected": 1
+      }
+    },
+    {
+      "job": "crawl (16)",
+      "job_id": 146073672921,
+      "conclusion": "success",
+      "seconds": 65.0,
+      "heartbeat_samples": 2,
+      "peak_disk_used_bytes": 63815348224,
+      "min_disk_free_bytes": 91161546752,
+      "failed_steps": [],
+      "last_metrics": {
+        "accepted_unique": 0,
+        "evaluated_unique": 0,
+        "pending_unique": 0,
+        "errors": 0,
+        "prs_inspected": 0
+      }
+    },
+    {
+      "job": "crawl (19)",
+      "job_id": 146073672927,
+      "conclusion": "success",
+      "seconds": 104.0,
+      "heartbeat_samples": 2,
+      "peak_disk_used_bytes": 63816122368,
+      "min_disk_free_bytes": 91160772608,
+      "failed_steps": [],
+      "last_metrics": {
+        "accepted_unique": 0,
+        "evaluated_unique": 0,
+        "pending_unique": 0,
+        "errors": 0,
+        "prs_inspected": 2
+      }
+    },
+    {
+      "job": "crawl (18)",
+      "job_id": 146073672933,
+      "conclusion": "success",
+      "seconds": 66.0,
+      "heartbeat_samples": 2,
+      "peak_disk_used_bytes": 63814774784,
+      "min_disk_free_bytes": 91162120192,
+      "failed_steps": [],
+      "last_metrics": {
+        "accepted_unique": 0,
+        "evaluated_unique": 0,
+        "pending_unique": 0,
+        "errors": 0,
+        "prs_inspected": 0
+      }
+    },
+    {
+      "job": "crawl (15)",
+      "job_id": 146073673016,
+      "conclusion": "success",
+      "seconds": 104.0,
+      "heartbeat_samples": 2,
+      "peak_disk_used_bytes": 60148006912,
+      "min_disk_free_bytes": 94828888064,
+      "failed_steps": [],
+      "last_metrics": {
+        "accepted_unique": 0,
+        "evaluated_unique": 0,
+        "pending_unique": 0,
+        "errors": 0,
+        "prs_inspected": 2
+      }
+    }
+  ]
+}
