@@ -1,0 +1,16 @@
+{
+  "status": "PASS",
+  "run_id": 47664803843,
+  "main_commit": "da72ffb97ecb760935527ad2c947c182c0b4ad8e",
+  "identities_unchanged": 1640,
+  "new_identities": 0,
+  "changed_rows_or_results": 0,
+  "selected_issues": 202,
+  "selected_paths": 350,
+  "informative_issues": 165,
+  "pending": 0,
+  "missing_shards": [],
+  "integrity_errors": 0,
+  "benchmark_overlap": 0,
+  "validation": "All 1640 frozen rows, results and selection records match the pre-merge pilot; run executed on merged main."
+}

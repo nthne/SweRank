@@ -143,4 +143,17 @@ python src/collect/crawl_navigation.py crawl --candidates work/expansion/candida
 - Pilot [47646650264](https://github.com/nthne/SweRank/actions/runs/47646650264): 20 repo completed scope, 12 accepted/evaluated issues, 1 selected/informative issue, max 6 issues/repo. Giữ nguyên 1.628 evaluations trước đó; global 1.640 evaluated / 202 selected / 350 paths / 165 informative, integrity/overlap/duplicates/pending đều 0.
 - Yield 0,6 accepted/repo và 8,33% selected đã được review, không bảo đảm 10 issues/repo. Pilot nghiệm thu về vận hành và dữ liệu; cần kiểm tra sampling/yield trước full expansion. Evidence + sampled cache/stage/disk metrics ở `manifests/navigation-pilot-001/`.
 
-PR [#4](https://github.com/nthne/SweRank/pull/4) chờ final CI/merge; kế hoạch ghi các bước kiểm main/tag/post-merge pilot riêng. Mục tiêu 1.000 selected còn thiếu 798; full expansion chưa chạy.
+PR [#4](https://github.com/nthne/SweRank/pull/4) đã merge tại `da72ffb97ecb760935527ad2c947c182c0b4ad8e`; final integration/PR CI [47664607849](https://github.com/nthne/SweRank/actions/runs/47664607849) / [47664614259](https://github.com/nthne/SweRank/actions/runs/47664614259) pass. Protocol tag `navigation-selected-v1.0.0` trỏ commit này. Post-merge pilot [47664803843](https://github.com/nthne/SweRank/actions/runs/47664803843) chạy từ main và giữ nguyên cả 1.640 rows/results/selection records, thêm 0 identities. Proof: `manifests/navigation-pilot-001/main-parity.json`. Mục tiêu 1.000 selected còn thiếu 798; full expansion chưa chạy.
+
+## Re-run, batch tiếp theo và rollback
+
+Resume đúng pilot đã freeze và kiểm parity, không collect lại các PR đã hoàn tất:
+
+```bash
+gh workflow run master-navigation-v2.yml -R nthne/SweRank --ref main \
+  -f mode=expansion -f input_run=47664803843 -f primary_run=47664803843
+```
+
+Trước full expansion, review yield/sampling và freeze batch mới từ inventory/global baseline đã bao gồm 20 pilot repos. Discovery tiếp theo dùng `backlog_run=47664803843`, `batch_id=expansion-002`; nó loại các repo đã inspect và giữ baseline 1.640 evaluations. Dùng frozen input mới cho fresh expansion. Manifest 1.000+400 đầu tiên vẫn giữ nguyên như bằng chứng discovery; không dùng nó để thu lại các pilot repos.
+
+Rollback code qua PR mới: tạo branch từ main, chạy `git revert -m 1 da72ffb97ecb760935527ad2c947c182c0b4ad8e`, review diff và kiểm thử trước merge. Giữ các artifacts/manifests đã freeze; rollback code không yêu cầu xóa dataset hay reset/force-push main. Resume bằng đúng run IDs, model revision và cap tương thích ghi trong manifests; bản 8192-token không được trộn với protocol 2048 này.
