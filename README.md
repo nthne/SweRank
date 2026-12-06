@@ -4,6 +4,8 @@ SweRank is a framework for software issue localization that uses a two-stage ret
 
 Link to Paper: [https://arxiv.org/pdf/2505.07849](https://arxiv.org/pdf/2505.07849)
 
+For the resumable navigation dataset pipeline, see the [crawl guide](docs/CRAWL_NAVIGATION_GUIDE.md) and [implementation plan](docs/SweRank_Final_Crawl_Implementation_Plan.md).
+
 ## Setup
 
 Clone the repository and install the required dependencies:

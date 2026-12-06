@@ -1,0 +1,87 @@
+{
+  "status": "PASS",
+  "historical_raw": 1642,
+  "historical_evaluated": 1341,
+  "evaluated_unique": 1628,
+  "new_evaluated_identities": 301,
+  "old_evaluations_preserved": 1327,
+  "pending": 0,
+  "historical_evaluations_excluded_by_benchmark_identity": [
+    {
+      "repo_id": 653589102,
+      "repo": "567-labs/instructor",
+      "issue_number": 174
+    },
+    {
+      "repo_id": 653589102,
+      "repo": "567-labs/instructor",
+      "issue_number": 1252
+    },
+    {
+      "repo_id": 653589102,
+      "repo": "567-labs/instructor",
+      "issue_number": 1421
+    },
+    {
+      "repo_id": 653589102,
+      "repo": "567-labs/instructor",
+      "issue_number": 1514
+    },
+    {
+      "repo_id": 653589102,
+      "repo": "567-labs/instructor",
+      "issue_number": 1542
+    },
+    {
+      "repo_id": 653589102,
+      "repo": "567-labs/instructor",
+      "issue_number": 1596
+    },
+    {
+      "repo_id": 653589102,
+      "repo": "567-labs/instructor",
+      "issue_number": 1648
+    },
+    {
+      "repo_id": 653589102,
+      "repo": "567-labs/instructor",
+      "issue_number": 1689
+    },
+    {
+      "repo_id": 653589102,
+      "repo": "567-labs/instructor",
+      "issue_number": 1690
+    },
+    {
+      "repo_id": 653589102,
+      "repo": "567-labs/instructor",
+      "issue_number": 1697
+    },
+    {
+      "repo_id": 653589102,
+      "repo": "567-labs/instructor",
+      "issue_number": 1775
+    },
+    {
+      "repo_id": 653589102,
+      "repo": "567-labs/instructor",
+      "issue_number": 1940
+    },
+    {
+      "repo_id": 653589102,
+      "repo": "567-labs/instructor",
+      "issue_number": 2253
+    },
+    {
+      "repo_id": 653589102,
+      "repo": "567-labs/instructor",
+      "issue_number": 2277
+    }
+  ],
+  "historical_selected_excluded": 1,
+  "benchmark_exclusion_sha256": "67823e32ddc5670adc583e72ac73b22c0b125d5c3ba754588f8f6ec76a88e3c2",
+  "selected_unique": 201,
+  "selected_paths": 349,
+  "informative_training_issues": 164,
+  "benchmark_overlap": 0
+}

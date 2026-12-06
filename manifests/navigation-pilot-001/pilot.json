@@ -1,0 +1,321 @@
+{
+  "parent_input_run": 47645773005,
+  "parent_candidate_sha256": "4c518c59b95acffd3f7434994d3e4f62011d8d240e35892be100ad9b8baa278b",
+  "batch_id": "expansion-pilot-001",
+  "sampling_policy": "size_100_3000KB_and_open_issues_at_least_3; round_robin_star_bands; no_target_rank_filter",
+  "repositories": [
+    {
+      "repo_id": 1151113612,
+      "repo": "google-gemini/gemini-skills",
+      "url": "https://github.com/google-gemini/gemini-skills",
+      "stars": 5107,
+      "size": 387,
+      "language": "Python",
+      "open_issues_count": 15,
+      "topics": [
+        "gemini",
+        "gemini-api",
+        "skills"
+      ],
+      "partition": "language:Python is:public fork:false archived:false stars:3915..5822 created:2007-01-01..2026-12-06 size:0..150000",
+      "discovered_at": "2026-12-06T11:54:42.298719+00:00"
+    },
+    {
+      "repo_id": 938011478,
+      "repo": "deepseek-ai/smallpond",
+      "url": "https://github.com/deepseek-ai/smallpond",
+      "stars": 5042,
+      "size": 1861,
+      "language": "Python",
+      "open_issues_count": 36,
+      "topics": [
+        "data-processing",
+        "duckdb"
+      ],
+      "partition": "language:Python is:public fork:false archived:false stars:3915..5822 created:2007-01-01..2026-12-06 size:0..150000",
+      "discovered_at": "2026-12-06T11:54:42.298719+00:00"
+    },
+    {
+      "repo_id": 84045805,
+      "repo": "jendrikseipp/vulture",
+      "url": "https://github.com/jendrikseipp/vulture",
+      "stars": 5035,
+      "size": 694,
+      "language": "Python",
+      "open_issues_count": 88,
+      "topics": [
+        "dead-code-removal",
+        "python"
+      ],
+      "partition": "language:Python is:public fork:false archived:false stars:3915..5822 created:2007-01-01..2026-12-06 size:0..150000",
+      "discovered_at": "2026-12-06T11:54:42.298719+00:00"
+    },
+    {
+      "repo_id": 616992960,
+      "repo": "gd3kr/blendergpt",
+      "url": "https://github.com/gd3kr/BlenderGPT",
+      "stars": 5010,
+      "size": 1964,
+      "language": "Python",
+      "open_issues_count": 69,
+      "topics": [],
+      "partition": "language:Python is:public fork:false archived:false stars:3915..5822 created:2007-01-01..2026-12-06 size:0..150000",
+      "discovered_at": "2026-12-06T11:54:42.298719+00:00"
+    },
+    {
+      "repo_id": 96832580,
+      "repo": "instagram/monkeytype",
+      "url": "https://github.com/Instagram/MonkeyType",
+      "stars": 5003,
+      "size": 773,
+      "language": "Python",
+      "open_issues_count": 81,
+      "topics": [],
+      "partition": "language:Python is:public fork:false archived:false stars:3915..5822 created:2007-01-01..2026-12-06 size:0..150000",
+      "discovered_at": "2026-12-06T11:54:42.298719+00:00"
+    },
+    {
+      "repo_id": 1268895491,
+      "repo": "majidmanzarpour/threejs-game-skills",
+      "url": "https://github.com/majidmanzarpour/threejs-game-skills",
+      "stars": 3444,
+      "size": 490,
+      "language": "Python",
+      "open_issues_count": 5,
+      "topics": [],
+      "partition": "language:Python is:public fork:false archived:false stars:2962..3914 created:2007-01-01..2026-12-06 size:0..150000",
+      "discovered_at": "2026-12-06T11:55:50.273512+00:00"
+    },
+    {
+      "repo_id": 190153979,
+      "repo": "clovaai/craft-pytorch",
+      "url": "https://github.com/clovaai/CRAFT-pytorch",
+      "stars": 3411,
+      "size": 1730,
+      "language": "Python",
+      "open_issues_count": 116,
+      "topics": [
+        "craft",
+        "curved-text",
+        "cvpr2019",
+        "detection",
+        "ocr",
+        "ocr-detection",
+        "pytorch",
+        "text-detection"
+      ],
+      "partition": "language:Python is:public fork:false archived:false stars:2962..3914 created:2007-01-01..2026-12-06 size:0..150000",
+      "discovered_at": "2026-12-06T11:55:55.937423+00:00"
+    },
+    {
+      "repo_id": 28726679,
+      "repo": "jsvine/markovify",
+      "url": "https://github.com/jsvine/markovify",
+      "stars": 3409,
+      "size": 547,
+      "language": "Python",
+      "open_issues_count": 21,
+      "topics": [],
+      "partition": "language:Python is:public fork:false archived:false stars:2962..3914 created:2007-01-01..2026-12-06 size:0..150000",
+      "discovered_at": "2026-12-06T11:55:55.937423+00:00"
+    },
+    {
+      "repo_id": 1130841791,
+      "repo": "op7418/nanobanana-ppt-skills",
+      "url": "https://github.com/op7418/NanoBanana-PPT-Skills",
+      "stars": 3409,
+      "size": 2757,
+      "language": "Python",
+      "open_issues_count": 8,
+      "topics": [],
+      "partition": "language:Python is:public fork:false archived:false stars:2962..3914 created:2007-01-01..2026-12-06 size:0..150000",
+      "discovered_at": "2026-12-06T11:55:55.937423+00:00"
+    },
+    {
+      "repo_id": 76606572,
+      "repo": "kennethreitz/maya",
+      "url": "https://github.com/kennethreitz/maya",
+      "stars": 3408,
+      "size": 344,
+      "language": "Python",
+      "open_issues_count": 21,
+      "topics": [
+        "date",
+        "dates",
+        "datetimes",
+        "forhumans",
+        "kennethreitz",
+        "parsing",
+        "python",
+        "time",
+        "times"
+      ],
+      "partition": "language:Python is:public fork:false archived:false stars:2962..3914 created:2007-01-01..2026-12-06 size:0..150000",
+      "discovered_at": "2026-12-06T11:55:55.937423+00:00"
+    },
+    {
+      "repo_id": 181222410,
+      "repo": "minimaxir/gpt-2-simple",
+      "url": "https://github.com/minimaxir/gpt-2-simple",
+      "stars": 3406,
+      "size": 240,
+      "language": "Python",
+      "open_issues_count": 177,
+      "topics": [
+        "openai",
+        "tensorflow",
+        "text-generation",
+        "textgenrnn"
+      ],
+      "partition": "language:Python is:public fork:false archived:false stars:2962..3914 created:2007-01-01..2026-12-06 size:0..150000",
+      "discovered_at": "2026-12-06T11:55:55.937423+00:00"
+    },
+    {
+      "repo_id": 63926271,
+      "repo": "bowenpay/wechat-spider",
+      "url": "https://github.com/bowenpay/wechat-spider",
+      "stars": 3401,
+      "size": 2581,
+      "language": "Python",
+      "open_issues_count": 67,
+      "topics": [],
+      "partition": "language:Python is:public fork:false archived:false stars:2962..3914 created:2007-01-01..2026-12-06 size:0..150000",
+      "discovered_at": "2026-12-06T11:55:55.937423+00:00"
+    },
+    {
+      "repo_id": 85873012,
+      "repo": "meetps/pytorch-semseg",
+      "url": "https://github.com/meetps/pytorch-semseg",
+      "stars": 3401,
+      "size": 279,
+      "language": "Python",
+      "open_issues_count": 133,
+      "topics": [
+        "deep-learning",
+        "fully-convolutional-networks",
+        "pytorch",
+        "semantic-segmentation"
+      ],
+      "partition": "language:Python is:public fork:false archived:false stars:2962..3914 created:2007-01-01..2026-12-06 size:0..150000",
+      "discovered_at": "2026-12-06T11:55:55.937423+00:00"
+    },
+    {
+      "repo_id": 134909880,
+      "repo": "skelsec/pypykatz",
+      "url": "https://github.com/skelsec/pypykatz",
+      "stars": 3391,
+      "size": 1076,
+      "language": "Python",
+      "open_issues_count": 56,
+      "topics": [],
+      "partition": "language:Python is:public fork:false archived:false stars:2962..3914 created:2007-01-01..2026-12-06 size:0..150000",
+      "discovered_at": "2026-12-06T11:55:55.937423+00:00"
+    },
+    {
+      "repo_id": 766796560,
+      "repo": "oxylabs/google-news-scraper",
+      "url": "https://github.com/oxylabs/google-news-scraper",
+      "stars": 3389,
+      "size": 723,
+      "language": "Python",
+      "open_issues_count": 6,
+      "topics": [
+        "api-for-google-news",
+        "api-google-news",
+        "api-stock-news",
+        "free-google-news-api",
+        "google-news-api",
+        "google-news-scraper",
+        "google-scraper",
+        "google-scraper-api",
+        "google-search-scraper",
+        "news-scraper",
+        "news-scraper-api",
+        "scraper-api"
+      ],
+      "partition": "language:Python is:public fork:false archived:false stars:2962..3914 created:2007-01-01..2026-12-06 size:0..150000",
+      "discovered_at": "2026-12-06T11:55:55.937423+00:00"
+    },
+    {
+      "repo_id": 540020892,
+      "repo": "ahmetoner/whisper-asr-webservice",
+      "url": "https://github.com/ahmetoner/whisper-asr-webservice",
+      "stars": 3373,
+      "size": 2953,
+      "language": "Python",
+      "open_issues_count": 37,
+      "topics": [
+        "asr",
+        "automatic-speech-recognition",
+        "docker",
+        "openai-whisper",
+        "speech",
+        "speech-recognition",
+        "speech-to-text"
+      ],
+      "partition": "language:Python is:public fork:false archived:false stars:2962..3914 created:2007-01-01..2026-12-06 size:0..150000",
+      "discovered_at": "2026-12-06T11:55:55.937423+00:00"
+    },
+    {
+      "repo_id": 180784386,
+      "repo": "h4ckforjob/dirmap",
+      "url": "https://github.com/H4ckForJob/dirmap",
+      "stars": 3365,
+      "size": 1503,
+      "language": "Python",
+      "open_issues_count": 41,
+      "topics": [
+        "dirscanner",
+        "pentest-tool",
+        "scanner",
+        "scanner-web"
+      ],
+      "partition": "language:Python is:public fork:false archived:false stars:2962..3914 created:2007-01-01..2026-12-06 size:0..150000",
+      "discovered_at": "2026-12-06T11:55:55.937423+00:00"
+    },
+    {
+      "repo_id": 7589332,
+      "repo": "kachayev/fn.py",
+      "url": "https://github.com/kachayev/fn.py",
+      "stars": 3364,
+      "size": 1001,
+      "language": "Python",
+      "open_issues_count": 33,
+      "topics": [],
+      "partition": "language:Python is:public fork:false archived:false stars:2962..3914 created:2007-01-01..2026-12-06 size:0..150000",
+      "discovered_at": "2026-12-06T11:55:55.937423+00:00"
+    },
+    {
+      "repo_id": 38638440,
+      "repo": "hamuchiwa/autorccar",
+      "url": "https://github.com/hamuchiwa/AutoRCCar",
+      "stars": 3350,
+      "size": 1200,
+      "language": "Python",
+      "open_issues_count": 42,
+      "topics": [],
+      "partition": "language:Python is:public fork:false archived:false stars:2962..3914 created:2007-01-01..2026-12-06 size:0..150000",
+      "discovered_at": "2026-12-06T11:55:55.937423+00:00"
+    },
+    {
+      "repo_id": 270611419,
+      "repo": "miksus/rocketry",
+      "url": "https://github.com/Miksus/rocketry",
+      "stars": 3348,
+      "size": 2604,
+      "language": "Python",
+      "open_issues_count": 59,
+      "topics": [
+        "automation",
+        "automation-framework",
+        "framework",
+        "pydantic",
+        "python",
+        "scheduler",
+        "scheduling"
+      ],
+      "partition": "language:Python is:public fork:false archived:false stars:2962..3914 created:2007-01-01..2026-12-06 size:0..150000",
+      "discovered_at": "2026-12-06T11:55:55.937423+00:00"
+    }
+  ]
+}

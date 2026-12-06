@@ -1,0 +1,95 @@
+{
+  "implementation_pr": 4,
+  "implementation_merge_status": "awaiting_final_ci_and_merge",
+  "validated_code_commit": "f66355215d8ee851834ab9f72c2ae525b80421a2",
+  "backlog_run": 47635033260,
+  "discovery_run": 47645773005,
+  "pilot_run": 47646650264,
+  "ci_run_before_handover": 47646649405,
+  "frozen_model_replay_run": 47575681570,
+  "model_revision": "745d2a06103a66d3cfa600aa52fc0d3523010daa",
+  "embedding_max_tokens": 2048,
+  "graph_sha256": "2c80937e2cb6bef3629498a63b0433c75e009112088eec716b7eec46d0030424",
+  "graph_source_files_unchanged_from_commit": "d0bcd912df883673e58655577a7fa7f5d565be9a",
+  "raw_checkpoint_sources": {
+    "shard_12": 47635033260,
+    "other_shards": 47542767490,
+    "immutable_historical_archive": 47298393186
+  },
+  "backlog": {
+    "new_evaluations": 301,
+    "old_evaluations_preserved": 1327,
+    "historical_benchmark_excluded": 14,
+    "retained_evaluated": 1628,
+    "selected": 201,
+    "selected_paths": 349,
+    "informative": 164,
+    "pending": 0
+  },
+  "discovery": {
+    "primary": 1000,
+    "reserve": 400,
+    "unique_repository_ids": 1400,
+    "benchmark_or_previous_assignment_overlap": 0,
+    "candidate_sha256": "4c518c59b95acffd3f7434994d3e4f62011d8d240e35892be100ad9b8baa278b"
+  },
+  "pilot": {
+    "status": "COMPLETE_WITH_LOW_YIELD_REVIEWED",
+    "repositories": 20,
+    "accepted_unique": 12,
+    "selected_unique": 1,
+    "accepted_per_repository": 0.6,
+    "selected_yield": 0.08333333333333333,
+    "maximum_issues_per_repository": 6,
+    "scale_readiness": false
+  },
+  "global": {
+    "status": "COMPLETE",
+    "scope": "bounded_collection_and_evaluation",
+    "expected_shards": 20,
+    "missing_shards": [],
+    "raw_unique": 1640,
+    "evaluated_unique": 1640,
+    "backlog_pending": 0,
+    "selected_unique_issues": 202,
+    "selected_paths": 350,
+    "informative_training_issues": 165,
+    "canonical_hop_distribution": {
+      "1": 151,
+      "4": 4,
+      "2": 34,
+      "3": 13
+    },
+    "case_distribution": {
+      "case1_direct": 116,
+      "case2_forward": 86
+    },
+    "integrity_errors": 0,
+    "evaluated_case_distribution": {
+      "case1_direct": 1253,
+      "case3_no_topk_path": 301,
+      "case2_forward": 86
+    },
+    "raw_paths": 17560,
+    "duplicate_identities": 0,
+    "goal": 1000,
+    "goal_reached": false,
+    "shortfall": 798,
+    "benchmark_overlap": 0,
+    "artifact_layout": "download selected artifacts into separate shard directories; artifact/path columns resolve copies",
+    "retrieval_protocol": {
+      "schema": "master-v2",
+      "model": "Salesforce/SweRankEmbed-Small",
+      "model_revision": "745d2a06103a66d3cfa600aa52fc0d3523010daa",
+      "embedding_max_tokens": 2048,
+      "raw_depth": 8,
+      "max_functions": 15000,
+      "path_safety_limit": 0,
+      "protocol": "typed-v2-full-source-v1",
+      "graph_sha256": "2c80937e2cb6bef3629498a63b0433c75e009112088eec716b7eec46d0030424"
+    },
+    "baseline_used": true
+  },
+  "next_phase": "Review candidate sampling and observed issue yield before full expansion to 1000 validated selected issues.",
+  "protocol_tag": "navigation-selected-v1.0.0"
+}

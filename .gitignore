@@ -32,6 +32,11 @@ src/collect/tasks
 
 # Output directories
 outputs/
+/dataset/
+/work/
+/out/
+/restore/
+*.sqlite3
 results/
 set_env.sh
 models/
