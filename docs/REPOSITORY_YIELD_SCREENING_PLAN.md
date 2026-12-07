@@ -9,6 +9,10 @@
 
 Workflow `navigation-screening.yml` hỗ trợ metadata/prs/rank; bootstrap trước khi workflow có trên main chỉ qua request JSON riêng trên feature branch, không chạy full crawl khi push thông thường. Vòng nhẹ dùng 20 shards, max-parallel 4, interval 4s, tối đa 100 closed PR/repo; chưa nghiệm thu kết quả remote. Pilot adapter/readiness và pilot thật 50 repo còn đang triển khai. Full expansion chờ scale gate PASS.
 
+Vòng nhẹ thật: run `47682048772` giữ cache đủ 20 shards; một repo tắt pull requests trả PR endpoint 404. Sau kiểm tra metadata `has_pull_requests=false`, [scoped recovery 47775209944](https://github.com/nthne/SweRank/actions/runs/47775209944) SUCCESS: 1.400 statuses gồm 609 EXHAUSTED_ZERO, 770 INSUFFICIENT_EVIDENCE, 20 ALREADY_PROCESSED và 1 REJECTED/pull_requests_disabled. Có 689 repo có linked PR, 341 repo có ít nhất 5; tổng 5.937 linked PR quan sát trong bounded sample. Chưa AST nên confirmed raw = 0, không suy ra toàn bộ repo zero-yield từ mẫu chưa đủ.
+
+Nhóm lấy bằng chứng AST đầu tiên được freeze tại `manifests/navigation-screening-operations/ast-frontier-100.txt` và policy JSON. Score acquisition dùng `min(linked,30)/(1+sqrt(size_kb/median_pool_size_kb))`, median 12.717 KB trên 341 repo có >=5 linked PR. Không dùng navigation/target rank. Mỗi repo tối đa 30 linked PR vòng đầu, mỗi shard tối đa 200 HTTP attempts; graph và embedding chưa chạy. `source_run` chỉ có scoped cache được bổ sung bằng `cache_run` full checkpoint; đối chiếu monotonic bảo toàn accepted rows và immutable cache.
+
 ## 1. Mục tiêu và baseline
 
 | Metric | Giá trị |
@@ -298,7 +302,7 @@ Adapter tạo `master-input` và `navigation-baseline` tương thích `master-na
 
 ### Definition of done
 
-- [ ] 1.400 candidates có screening status/provenance.
+- [x] 1.400 candidates có screening status/provenance.
 - [ ] Ranking có confirmed count, expected yield, uncertainty, cost.
 - [ ] Cache handoff validate, bảo toàn dữ liệu.
 - [ ] Top 50 pilot freeze và chạy thật, báo cả zero-yield repo.

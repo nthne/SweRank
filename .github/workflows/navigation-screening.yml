@@ -20,8 +20,9 @@ on:
         default: '1'
       max_requests:
         default: '900'
-      max_seconds:
-        default: '4200'
+      cache_run:
+        default: ''
+        description: Full cache checkpoint when source_run contains only scoped shards
       shards:
         default: ''
         description: Optional JSON list of shard indexes
@@ -54,6 +55,8 @@ jobs:
     outputs:
       mode: ${{ steps.request.outputs.mode }}
       source_run: ${{ steps.request.outputs.source_run }}
+      cache_run: ${{ steps.request.outputs.cache_run }}
+      source_shards: ${{ steps.request.outputs.source_shards }}
       baseline_run: ${{ steps.request.outputs.baseline_run }}
       session: ${{ steps.request.outputs.session }}
       linked_budget: ${{ steps.request.outputs.linked_budget }}
@@ -77,7 +80,7 @@ jobs:
             const r=context.eventName==='push'
               ? JSON.parse(fs.readFileSync('manifests/navigation-screening-operations/request.json','utf8'))
               : JSON.parse(process.env.REQUEST_INPUTS);
-            const defaults={mode:'prs',source_run:'0',baseline_run:'47664803843',session:'screening-001',
+            const defaults={mode:'prs',source_run:'0',cache_run:'',baseline_run:'47664803843',session:'screening-001',
               linked_budget:'0',pr_pages:'1',max_requests:'900',max_seconds:'4200',only_manifest:''};
             const p={...defaults,...r};
             if(!['metadata','prs','rank'].includes(p.mode))throw Error('Invalid screening mode');
@@ -90,12 +93,25 @@ jobs:
             const shards=p.shards?(typeof p.shards==='string'?JSON.parse(p.shards):p.shards):Array.from({length:20},(_,i)=>i);
             if(!Array.isArray(shards)||!shards.length||new Set(shards).size!==shards.length||shards.some(n=>!Number.isInteger(n)||n<0||n>=20))throw Error('Invalid shard scope');
             if(p.mode==='rank'&&String(p.source_run)==='0')throw Error('Ranking requires screening cache');
+            if(p.cache_run&&!/^[1-9]\d*$/.test(String(p.cache_run)))throw Error('Invalid full cache checkpoint');
+            let sourceShards=[];
             if(String(p.source_run)!=='0'){
               const {data:source}=await github.rest.actions.getWorkflowRun({...context.repo,run_id:Number(p.source_run)});
               if(source.path!=='.github/workflows/navigation-screening.yml'||source.status!=='completed')throw Error('Source screening run must be completed');
+              const artifacts=await github.paginate(github.rest.actions.listWorkflowRunArtifacts,{...context.repo,run_id:Number(p.source_run),per_page:100});
+              sourceShards=artifacts.filter(a=>!a.expired&&/^screening-cache-\d+$/.test(a.name)).map(a=>Number(a.name.match(/\d+$/)[0]));
+              let fallbackShards=[];
+              if(p.cache_run){
+                const {data:fallback}=await github.rest.actions.getWorkflowRun({...context.repo,run_id:Number(p.cache_run)});
+                if(fallback.path!=='.github/workflows/navigation-screening.yml'||fallback.status!=='completed')throw Error('Full cache checkpoint must be completed');
+                const previous=await github.paginate(github.rest.actions.listWorkflowRunArtifacts,{...context.repo,run_id:Number(p.cache_run),per_page:100});
+                fallbackShards=previous.filter(a=>!a.expired&&/^screening-cache-\d+$/.test(a.name)).map(a=>Number(a.name.match(/\d+$/)[0]));
+              }
+              if(shards.some(n=>!sourceShards.includes(n)&&!fallbackShards.includes(n)))throw Error('Source lacks requested shards; provide a compatible full cache_run');
             }
             for(const [key,value] of Object.entries(p))if(key!=='shards')core.setOutput(key,String(value));
             core.setOutput('shards',JSON.stringify(shards));
+            core.setOutput('source_shards',JSON.stringify(sourceShards));
       - name: Verify crawl credential
         env:
           GITHUB_TOKEN: ${{ secrets.SWERANK_CRAWL_TOKEN }}
@@ -213,11 +229,18 @@ jobs:
         with:
           name: screening-input
           path: screening-input
-      - if: needs.manifest.outputs.source_run != '0'
+      - if: needs.manifest.outputs.source_run != '0' && contains(fromJSON(needs.manifest.outputs.source_shards), matrix.shard)
         uses: actions/download-artifact@v4
         with:
           name: screening-cache-${{ matrix.shard }}
           run-id: ${{ needs.manifest.outputs.source_run }}
+          github-token: ${{ github.token }}
+          path: screening
+      - if: needs.manifest.outputs.source_run != '0' && !contains(fromJSON(needs.manifest.outputs.source_shards), matrix.shard)
+        uses: actions/download-artifact@v4
+        with:
+          name: screening-cache-${{ matrix.shard }}
+          run-id: ${{ needs.manifest.outputs.cache_run }}
           github-token: ${{ github.token }}
           path: screening
       - name: Bounded metadata and PR screening
@@ -261,16 +284,15 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: '3.11'
-      - if: needs.manifest.outputs.mode != 'rank'
-        uses: ./.github/actions/download-screening-caches
+      - uses: ./.github/actions/download-screening-caches
         with:
-          run-id: ${{ github.run_id }}
+          run-id: ${{ needs.manifest.outputs.mode == 'rank' && needs.manifest.outputs.source_run || github.run_id }}
           destination: current-cache
           token: ${{ github.token }}
       - if: needs.manifest.outputs.source_run != '0'
         uses: ./.github/actions/download-screening-caches
         with:
-          run-id: ${{ needs.manifest.outputs.source_run }}
+          run-id: ${{ needs.manifest.outputs.cache_run || needs.manifest.outputs.source_run }}
           destination: prior-cache
           token: ${{ github.token }}
       - name: Reconcile monotonic caches and rank the complete pool
