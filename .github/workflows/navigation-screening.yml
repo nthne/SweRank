@@ -4,7 +4,7 @@ on:
     inputs:
       mode:
         type: choice
-        options: [metadata, prs, rank]
+        options: [metadata, prs, rank, pilot_prepare]
         default: prs
       source_run:
         default: '0'
@@ -83,7 +83,7 @@ jobs:
             const defaults={mode:'prs',source_run:'0',cache_run:'',baseline_run:'47664803843',session:'screening-001',
               linked_budget:'0',pr_pages:'1',max_requests:'900',max_seconds:'4200',only_manifest:''};
             const p={...defaults,...r};
-            if(!['metadata','prs','rank'].includes(p.mode))throw Error('Invalid screening mode');
+            if(!['metadata','prs','rank','pilot_prepare'].includes(p.mode))throw Error('Invalid screening mode');
             if(!/^\d+$/.test(String(p.source_run))||!/^[1-9]\d*$/.test(String(p.baseline_run)))throw Error('Invalid source run');
             if(!/^screening-[a-z0-9-]+$/.test(p.session))throw Error('Invalid screening session');
             for(const [name,lo,hi] of [['linked_budget',0,200],['pr_pages',1,20],['max_requests',0,10000],['max_seconds',30,7200]]){
@@ -92,7 +92,7 @@ jobs:
             if(p.only_manifest&&!/^manifests\/navigation-screening-operations\/[a-z0-9-]+\.txt$/.test(p.only_manifest))throw Error('Invalid repository scope path');
             const shards=p.shards?(typeof p.shards==='string'?JSON.parse(p.shards):p.shards):Array.from({length:20},(_,i)=>i);
             if(!Array.isArray(shards)||!shards.length||new Set(shards).size!==shards.length||shards.some(n=>!Number.isInteger(n)||n<0||n>=20))throw Error('Invalid shard scope');
-            if(p.mode==='rank'&&String(p.source_run)==='0')throw Error('Ranking requires screening cache');
+            if(['rank','pilot_prepare'].includes(p.mode)&&String(p.source_run)==='0')throw Error('Ranking requires screening cache');
             if(p.cache_run&&!/^[1-9]\d*$/.test(String(p.cache_run)))throw Error('Invalid full cache checkpoint');
             let sourceShards=[];
             if(String(p.source_run)!=='0'){
@@ -197,7 +197,7 @@ jobs:
           retention-days: 90
   screen:
     needs: manifest
-    if: needs.manifest.outputs.mode != 'rank'
+    if: needs.manifest.outputs.mode != 'rank' && needs.manifest.outputs.mode != 'pilot_prepare'
     runs-on: ubuntu-latest
     timeout-minutes: 150
     strategy:
@@ -286,7 +286,7 @@ jobs:
           python-version: '3.11'
       - uses: ./.github/actions/download-screening-caches
         with:
-          run-id: ${{ needs.manifest.outputs.mode == 'rank' && needs.manifest.outputs.source_run || github.run_id }}
+          run-id: ${{ (needs.manifest.outputs.mode == 'rank' || needs.manifest.outputs.mode == 'pilot_prepare') && needs.manifest.outputs.source_run || github.run_id }}
           destination: current-cache
           token: ${{ github.token }}
       - if: needs.manifest.outputs.source_run != '0'
@@ -317,3 +317,53 @@ jobs:
           retention-days: 90
       - name: Require complete screening scope
         run: python -c "import json; assert json.load(open('ranking/screening_summary.json'))['status']=='COMPLETE'"
+      - if: needs.manifest.outputs.mode == 'pilot_prepare'
+        uses: actions/download-artifact@v4
+        with:
+          name: screening-input
+          path: screening-input
+      - if: needs.manifest.outputs.mode == 'pilot_prepare'
+        name: Freeze top 50 predictions and validate shared AST handoffs
+        run: |
+          PROVENANCE=()
+          if [ -f prior-cache/download_provenance.json ]; then PROVENANCE+=(prior-cache/download_provenance.json); fi
+          PROVENANCE+=(current-cache/download_provenance.json)
+          python src/collect/prepare_screened_pilot.py --ranking ranking --screening merged-cache --frozen screening-input --output pilot --cache-provenance "${PROVENANCE[@]}"
+      - if: needs.manifest.outputs.mode == 'pilot_prepare'
+        name: Publish immutable per-shard handoffs and pin artifact identities
+        uses: actions/github-script@v7
+        with:
+          script: |
+            const fs=require('fs'),path=require('path');
+            const {DefaultArtifactClient}=require(path.join(process.env.RUNNER_TEMP,'navigation-artifact-client/node_modules/@actions/artifact'));
+            const client=new DefaultArtifactClient(),names=[];
+            function files(dir){return fs.readdirSync(dir,{withFileTypes:true}).flatMap(e=>e.isDirectory()?files(path.join(dir,e.name)):[path.resolve(dir,e.name)]);}
+            for(let n=0;n<20;n++){
+              const name='screening-handoff-'+n,root=path.resolve('pilot/handoff/'+n);
+              await client.uploadArtifact(name,files(root),root,{retentionDays:90});names.push(name);
+            }
+            const inventory=await github.paginate(github.rest.actions.listWorkflowRunArtifacts,{...context.repo,run_id:context.runId,per_page:100});
+            const artifacts=inventory.filter(a=>names.includes(a.name));
+            if(artifacts.length!==20||artifacts.some(a=>a.expired||!a.digest))throw Error('Missing immutable handoff artifacts');
+            fs.writeFileSync('pilot/master-input/handoff_artifacts.json',JSON.stringify({run_id:String(context.runId),head_sha:context.sha,artifacts},null,2));
+      - if: needs.manifest.outputs.mode == 'pilot_prepare'
+        uses: actions/upload-artifact@v4
+        with:
+          name: master-input
+          path: pilot/master-input/
+          if-no-files-found: error
+          retention-days: 90
+      - if: needs.manifest.outputs.mode == 'pilot_prepare'
+        uses: actions/upload-artifact@v4
+        with:
+          name: navigation-baseline
+          path: pilot/navigation-baseline/
+          if-no-files-found: error
+          retention-days: 90
+      - if: needs.manifest.outputs.mode == 'pilot_prepare'
+        uses: actions/upload-artifact@v4
+        with:
+          name: screened-ranking
+          path: pilot/ranking/
+          if-no-files-found: error
+          retention-days: 90

@@ -102,20 +102,30 @@ class BudgetExceeded(RateLimitDeferred):
 
 
 class RequestBudget:
-    def __init__(self, max_requests=1000, max_seconds=4200, path=None):
+    def __init__(self, max_requests=1000, max_seconds=4200, path=None, cumulative=False):
         if max_requests < 0 or max_seconds <= 0:
             raise ValueError("invalid screening budget")
         self.maximum = max_requests; self.deadline = time.monotonic() + max_seconds
         self.calls = 0; self.hits = 0; self.path = Path(path) if path else None
         self.started_at = now()
+        self.prior_calls = read(self.path).get("http_attempts_total", 0) if cumulative and self.path and self.path.exists() else 0
+        self.prior_hits = read(self.path).get("cache_hits_total", 0) if cumulative and self.path and self.path.exists() else 0
+
+    def persist(self):
+        if self.path:
+            write(self.path, {"started_at": self.started_at, "updated_at": now(),
+                  "http_attempts": self.calls, "cache_hits": self.hits, "max_requests": self.maximum,
+                  "http_attempts_total": self.prior_calls+self.calls, "cache_hits_total": self.prior_hits+self.hits})
+
+    def hit(self):
+        self.hits += 1
+        self.persist()
 
     def before_request(self, url=None):
         if self.calls >= self.maximum or time.monotonic() >= self.deadline:
             raise BudgetExceeded("screening_request_or_time_budget")
         self.calls += 1
-        if self.path:
-            write(self.path, {"started_at": self.started_at, "updated_at": now(),
-                  "http_attempts": self.calls, "cache_hits": self.hits, "max_requests": self.maximum})
+        self.persist()
 
     def check_time(self):
         if time.monotonic() >= self.deadline:
@@ -135,7 +145,7 @@ class ScreeningClient:
             saved = read(cached)
             if saved["schema"] != SCHEMA or saved["url"] != url:
                 raise ValueError("API cache schema/key mismatch")
-            self.budget.hits += 1
+            self.budget.hit()
             value = saved["data"]
         else:
             if self.raw_request is None:
@@ -156,7 +166,7 @@ class ScreeningClient:
             url = f"{path}{'&' if '?' in path else '?'}per_page=100&page={page}"
             saved = Path(cache) / (key(url) + ".json") if cache else None
             if saved and saved.exists():
-                value = read(saved); self.budget.hits += 1
+                value = read(saved); self.budget.hit()
             else:
                 value = self.request(url)
                 if not isinstance(value, list):
