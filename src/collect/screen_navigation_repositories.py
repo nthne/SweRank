@@ -6,7 +6,7 @@ import os
 from pathlib import Path
 import sys
 
-from navigation_resume import read, write
+from navigation_resume import read, write, selected_rows
 from sample_sweloc import RateLimitDeferred
 from screening_common import SCHEMA, inputs, key, now, jsonl, RequestBudget, ScreeningClient, recover_audit
 from screen_repository_metadata import screen_metadata
@@ -74,13 +74,19 @@ def screen(input_dir, baseline, baseline_run, output, stage="light", session="sc
                                               linked_budget if stage == "exact" else 0, quota))
         except RateLimitDeferred as exc:
             progress, _ = recover_audit(root)
-            from navigation_resume import selected_rows
             result.update(status="PARTIAL", stop_reason=str(exc), retryable=True,
                           accepted_unique=len(list(selected_rows(progress.get("rows", [])))),
                           linked_prs_checked=progress.get("prs_inspected", 0))
             deferred = True
         except (ValueError, RuntimeError, OSError, KeyError, TypeError) as exc:
             result.update(status="FAILED", stop_reason=str(exc), retryable=True)
+        if result["status"] in ("PARTIAL", "FAILED"):
+            # A PR may commit rows before the next PR exhausts the shared budget.
+            # The canonical view must reflect durable progress even when validation cannot return.
+            progress, _ = recover_audit(root)
+            canonical = list(selected_rows(progress.get("rows", [])))
+            jsonl(root/"accepted_issues.jsonl", canonical)
+            result.update(accepted_unique=len(canonical), linked_prs_checked=progress.get("prs_inspected", 0))
         result.update(schema=SCHEMA, session=session, input_digest=key(contract),
                       cache_path=str(root.relative_to(output)), updated_at=now(),
                       cache_shard=shard_index, cache_artifact=f"screening-cache-{shard_index}",

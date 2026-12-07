@@ -224,6 +224,26 @@ class RepositoryScreeningTests(unittest.TestCase):
         error.close()
         self.assertEqual((network.call_count, budget.calls), (1,1))
 
+    def test_partial_after_accepted_pr_refreshes_canonical_view(self):
+        source, baseline = self.frozen_inputs()
+        self.metadata.update(id=2, full_name="other/repo", html_url="https://github.com/other/repo")
+        second = {**self.pr, "number": 2, "merged_at": "2020-01-03", "body": "Fixes #44"}
+        def request(url, token):
+            if url == "/repositories/2": return self.metadata
+            if "/pulls?" in url: return [self.pr, second]
+            if url.endswith("/pulls/2"): raise BudgetExceeded("screening_request_or_time_budget")
+            return self.request(url.replace("other/repo", "owner/repo"), token)
+        output = self.root/"partial-screening"
+        summary = screen(source, baseline, 1, output, stage="exact", shard_count=1,
+                         expected_count=2, request=request)
+        self.assertEqual(summary["status"], "PARTIAL")
+        repo = output/"repos/2"
+        rows = [json.loads(s) for s in (repo/"accepted_issues.jsonl").read_text().splitlines()]
+        self.assertEqual(len(rows), 2)
+        self.assertEqual(rows, read(repo/"collection_progress.json")["rows"])
+        self.assertEqual(read(repo/"screening_result.json")["accepted_unique"], 2)
+        self.assertFalse((repo/"collection.json").exists())
+
 
 if __name__ == "__main__":
     unittest.main()
