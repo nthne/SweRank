@@ -19,6 +19,8 @@ Adapter freeze đúng 50 repo mới đủ tier A/B/C, pin ranking/baseline/proto
 
 Readiness giữ đủ mẫu số 50, so sánh nguyên baseline row/result/selection, đo confirmed/incremental raw, API/cache/CPU/artifact bytes và bootstrap 5.000 lần theo repository (seed 20261207). Projection dùng conservative raw của pool còn lại và q10 selected yield theo tier; tier có dưới 10 repo pilot nhận lower bound 0, cần stratified pilot trước ngoại suy. Thiếu bằng chứng, raw <350, pending/integrity hoặc projected selected không đủ shortfall đều HOLD. Chưa có quyết định readiness từ dữ liệu pilot thật.
 
+[PR #6](https://github.com/nthne/SweRank/pull/6) đã merge tại `6bf10120568f1363bf5922cde4432869d385a198`; CI push `47779775254` và PR `47779784639` đều SUCCESS, 138 tests. [Frozen smoke sau merge 47780116707](https://github.com/nthne/SweRank/actions/runs/47780116707) đang chạy. Offline handoff validator đã kiểm 7 canonical raw thật của `sktime/pytorch-forecasting` từ artifact `screening-cache-0`, không phát sinh HTTP, source cache giữ nguyên. Repo PARTIAL chưa đủ điều kiện handoff; kiểm tra artifact phát hiện accepted view có thể cũ sau budget interruption, đã bổ sung đồng bộ view từ durable progress và regression test (13 screening tests pass). Baseline vẫn 1.640 evaluated / 202 selected; screening raw chưa được tính thành evaluated/selected.
+
 ## 1. Mục tiêu và baseline
 
 | Metric | Giá trị |
