@@ -59,7 +59,16 @@ def screen(input_dir, baseline, baseline_run, output, stage="light", session="sc
                   "successful_prs": 0, "M_low": None, "M_mid": None, "M_high": None}
         start_calls = budget.calls
         try:
-            if deferred or (ids is not None and rid not in ids):
+            prior = read(saved) if saved.exists() else {}
+            if stage == "exact" and prior.get("quota_reached") and prior.get("accepted_unique") == 10:
+                # A confirmed quota needs no additional history even when other repositories deepen.
+                progress, _ = recover_audit(root)
+                canonical = list(selected_rows(progress.get("rows", [])))
+                if len(canonical) != 10 or str(read(root/"repository.json")["id"]) != rid:
+                    raise ValueError("quota checkpoint identity/count mismatch")
+                jsonl(root/"accepted_issues.jsonl", canonical)
+                result = prior
+            elif deferred or (ids is not None and rid not in ids):
                 if saved.exists():
                     result = read(saved)
                 else:

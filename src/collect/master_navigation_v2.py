@@ -150,10 +150,12 @@ def repo_collect(repo,a,excluded,root,*,request=None,page_reader=None,source_rea
         cached=root/"source_cache"/(key(full,sha,name)+".json")
         if cached.exists():return load(cached)["text"]
         text=source_reader(full,sha,name,token);dump(cached,{"text":text});return text
-    observed=pr_records if pr_records is not None else page_reader("/repos/"+full+"/pulls?state=closed&sort=updated&direction=desc",token,a.pr_pages,root/"pr_pages")
     if screened_client is not None:
-        observed=sorted(observed,key=lambda p:(p.get("merged_at") or "~",p["number"]))
+        from screen_repository_prs import observe_prs
+        observed,_=observe_prs({"repo":full},screened_client,a.pr_pages)
         screened_client.frozen_prs={f"/repos/{full}/pulls/{p['number']}":p for p in observed if p.get("merged_at")}
+    else:
+        observed=pr_records if pr_records is not None else page_reader("/repos/"+full+"/pulls?state=closed&sort=updated&direction=desc",token,a.pr_pages,root/"pr_pages")
     for pr in observed:
         nums=fixing_issues(pr,full)
         if not pr.get("merged_at") or not nums or pr["number"] in done:continue

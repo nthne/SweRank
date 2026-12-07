@@ -1,0 +1,150 @@
+name: Prepare gated screened expansion
+on:
+  workflow_dispatch:
+    inputs:
+      source_run:
+        description: Complete screening run with all 20 cache artifacts
+        required: true
+      baseline_run:
+        description: Latest complete global evaluation report
+        required: true
+      gate_run:
+        description: Successful 50-repository pilot with scale-readiness PASS
+        required: true
+      batch_number:
+        default: '1'
+      count:
+        default: '50'
+permissions:
+  contents: read
+  actions: read
+concurrency:
+  group: navigation-expansion-prepare
+  cancel-in-progress: false
+jobs:
+  prepare:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - run: pip install numpy
+      - run: python -m unittest discover -s tests -v
+      - name: Validate frozen source runs and bounded batch
+        uses: actions/github-script@v7
+        env:
+          SOURCE_RUN: ${{ inputs.source_run }}
+          BASELINE_RUN: ${{ inputs.baseline_run }}
+          GATE_RUN: ${{ inputs.gate_run }}
+          BATCH_NUMBER: ${{ inputs.batch_number }}
+          COUNT: ${{ inputs.count }}
+        with:
+          script: |
+            const fs=require('fs'),runs={};
+            if(!/^[1-9]\d*$/.test(process.env.BATCH_NUMBER)||!/^\d+$/.test(process.env.COUNT)||Number(process.env.COUNT)<50||Number(process.env.COUNT)>100)throw Error('Invalid bounded batch');
+            for(const key of ['SOURCE_RUN','BASELINE_RUN','GATE_RUN']){
+              if(!/^[1-9]\d*$/.test(process.env[key]))throw Error('Invalid source run');
+              const {data:r}=await github.rest.actions.getWorkflowRun({...context.repo,run_id:Number(process.env[key])});
+              const workflow=key==='SOURCE_RUN'?'navigation-screening.yml':'master-navigation-v2.yml';
+              if(r.path!=='.github/workflows/'+workflow||r.status!=='completed'||r.conclusion!=='success')throw Error('Source run must have completed successfully');
+              runs[key]={id:r.id,head_sha:r.head_sha,path:r.path};
+            }
+            fs.writeFileSync('validated_runs.json',JSON.stringify(runs,null,2));
+      - uses: actions/download-artifact@v4
+        with:
+          name: screening-input
+          run-id: ${{ inputs.source_run }}
+          github-token: ${{ github.token }}
+          path: screening-input
+      - uses: actions/download-artifact@v4
+        with:
+          name: screening-report
+          run-id: ${{ inputs.source_run }}
+          github-token: ${{ github.token }}
+          path: ranking
+      - uses: actions/download-artifact@v4
+        with:
+          name: master-quality-report
+          run-id: ${{ inputs.baseline_run }}
+          github-token: ${{ github.token }}
+          path: baseline
+      - uses: actions/download-artifact@v4
+        with:
+          name: master-input
+          run-id: ${{ inputs.baseline_run }}
+          github-token: ${{ github.token }}
+          path: baseline-input
+      - uses: actions/download-artifact@v4
+        with:
+          name: screened-pilot-readiness
+          run-id: ${{ inputs.gate_run }}
+          github-token: ${{ github.token }}
+          path: gate
+      - uses: actions/download-artifact@v4
+        with:
+          name: master-input
+          run-id: ${{ inputs.gate_run }}
+          github-token: ${{ github.token }}
+          path: pilot-input
+      - uses: actions/download-artifact@v4
+        with:
+          name: navigation-baseline
+          run-id: ${{ inputs.gate_run }}
+          github-token: ${{ github.token }}
+          path: pilot-baseline
+      - uses: actions/download-artifact@v4
+        with:
+          name: master-quality-report
+          run-id: ${{ inputs.gate_run }}
+          github-token: ${{ github.token }}
+          path: pilot-report
+      - uses: ./.github/actions/download-screening-caches
+        with:
+          run-id: ${{ inputs.source_run }}
+          destination: screening-cache
+          token: ${{ github.token }}
+      - name: Recompute pilot gate and freeze the next unused ranked batch
+        env:
+          BASELINE_RUN: ${{ inputs.baseline_run }}
+          GATE_RUN: ${{ inputs.gate_run }}
+          BATCH_NUMBER: ${{ inputs.batch_number }}
+          COUNT: ${{ inputs.count }}
+        run: |
+          python -c "import sys; sys.path.insert(0,'src/collect'); from merge_screening_caches import shards; assert set(shards('screening-cache'))==set(range(20))"
+          python src/collect/prepare_screened_expansion.py --ranking ranking --screening screening-cache --frozen screening-input --baseline baseline --baseline-input baseline-input --gate-directory gate --pilot-input pilot-input --pilot-baseline pilot-baseline --pilot-report pilot-report --output expansion --cache-provenance screening-cache/download_provenance.json --baseline-run "$BASELINE_RUN" --gate-run "$GATE_RUN" --batch-number "$BATCH_NUMBER" --count "$COUNT"
+          cp validated_runs.json expansion/master-input/
+      - name: Publish verified handoffs and pin physical artifact identities
+        uses: actions/github-script@v7
+        with:
+          script: |
+            const fs=require('fs'),path=require('path');
+            const {DefaultArtifactClient}=require(path.join(process.env.RUNNER_TEMP,'navigation-artifact-client/node_modules/@actions/artifact'));
+            const client=new DefaultArtifactClient(),names=[];
+            function files(dir){return fs.readdirSync(dir,{withFileTypes:true}).flatMap(e=>e.isDirectory()?files(path.join(dir,e.name)):[path.resolve(dir,e.name)]);}
+            for(let n=0;n<20;n++){
+              const name='screening-handoff-'+n,root=path.resolve('expansion/handoff/'+n);
+              await client.uploadArtifact(name,files(root),root,{retentionDays:90});names.push(name);
+            }
+            const inventory=await github.paginate(github.rest.actions.listWorkflowRunArtifacts,{...context.repo,run_id:context.runId,per_page:100});
+            const artifacts=inventory.filter(a=>names.includes(a.name));
+            if(artifacts.length!==20||artifacts.some(a=>a.expired||!a.digest))throw Error('Missing immutable handoff artifacts');
+            fs.writeFileSync('expansion/master-input/handoff_artifacts.json',JSON.stringify({run_id:String(context.runId),head_sha:context.sha,artifacts},null,2));
+      - uses: actions/upload-artifact@v4
+        with:
+          name: master-input
+          path: expansion/master-input/
+          if-no-files-found: error
+          retention-days: 90
+      - uses: actions/upload-artifact@v4
+        with:
+          name: navigation-baseline
+          path: expansion/navigation-baseline/
+          if-no-files-found: error
+          retention-days: 90
+      - uses: actions/upload-artifact@v4
+        with:
+          name: verified-scale-gate
+          path: expansion/verified-scale-gate/
+          if-no-files-found: error
+          retention-days: 90

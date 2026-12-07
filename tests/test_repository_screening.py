@@ -244,6 +244,41 @@ class RepositoryScreeningTests(unittest.TestCase):
         self.assertEqual(read(repo/"screening_result.json")["accepted_unique"], 2)
         self.assertFalse((repo/"collection.json").exists())
 
+    def test_confirmed_quota_does_not_fetch_more_pages_when_other_repos_deepen(self):
+        source, baseline = self.frozen_inputs()
+        self.metadata.update(id=2, full_name="other/repo", html_url="https://github.com/other/repo")
+        self.pr["body"] = " and ".join(f"closes #{n}" for n in range(42, 52))
+        def request(url, token):
+            if url == "/repositories/2": return self.metadata
+            if "/pulls?" in url:
+                return [self.pr] + [{**self.pr, "number": n, "merged_at": None} for n in range(2, 101)]
+            return self.request(url.replace("other/repo", "owner/repo"), token)
+        output = self.root/"quota-screening"
+        first = screen(source, baseline, 1, output, stage="exact", shard_count=1, expected_count=2, request=request)
+        self.assertEqual(first["accepted_unique"], 10)
+        result = screen(source, baseline, 1, output, stage="exact", shard_count=1, expected_count=2,
+                        max_pages=20, linked_budget=200, max_requests=0,
+                        request=lambda *args: self.fail("quota cache fetched more history"))
+        self.assertEqual((result["status"], result["http_attempts"], result["accepted_unique"]), ("COMPLETE", 0, 10))
+
+    def test_screened_pilot_rejects_conflicting_snapshots_when_extending_history(self):
+        from types import SimpleNamespace
+        from master_navigation_v2 import repo_collect
+        client = self.client()
+        metadata = screen_metadata(self.candidate, client, self.excluded, set(), set())
+        linked, scope = observe_prs(metadata, client)
+        validate_prs(metadata, client, self.excluded, linked, scope)
+        path = "/repos/owner/repo/pulls?state=closed&sort=updated&direction=desc&per_page=100&page="
+        first = [self.pr]+[{**self.pr, "number": n, "merged_at": None} for n in range(2, 101)]
+        write(self.root/"pr_pages"/(key(path+"1")+".json"), first)
+        write(self.root/"pr_pages"/(key(path+"2")+".json"), [{**self.pr, "body": "Closes #999"}])
+        write(self.root/"screening_handoff.json", {"repo_id": 1})
+        args = SimpleNamespace(pr_pages=2, max_prs=200, max_issues_per_repo=10, min_stars=100, max_size_kb=150000)
+        with patch("screening_common.api", side_effect=AssertionError("frozen cache was fetched again")):
+            with self.assertRaisesRegex(ValueError, "inconsistent PR snapshots"):
+                repo_collect("owner/repo", args, self.excluded, self.root, token="test")
+        self.assertEqual(len(read(self.root/"collection_progress.json")["rows"]), 2)
+
 
 if __name__ == "__main__":
     unittest.main()

@@ -17,6 +17,7 @@ def main(argv=None):
                             ("screen", "screen_navigation_repositories"),
                             ("rank-screened", "rank_repository_candidates"),
                             ("prepare-screened", "prepare_screened_pilot"),
+                            ("prepare-screened-expansion", "prepare_screened_expansion"),
                             ("evaluate-screened", "evaluate_screened_pilot")):
         parser = sub.add_parser(command, add_help=False)
         parser.set_defaults(module=module)
