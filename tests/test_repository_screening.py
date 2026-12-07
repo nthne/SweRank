@@ -261,6 +261,24 @@ class RepositoryScreeningTests(unittest.TestCase):
                         request=lambda *args: self.fail("quota cache fetched more history"))
         self.assertEqual((result["status"], result["http_attempts"], result["accepted_unique"]), ("COMPLETE", 0, 10))
 
+    def test_screened_pilot_rejects_conflicting_snapshots_when_extending_history(self):
+        from types import SimpleNamespace
+        from master_navigation_v2 import repo_collect
+        client = self.client()
+        metadata = screen_metadata(self.candidate, client, self.excluded, set(), set())
+        linked, scope = observe_prs(metadata, client)
+        validate_prs(metadata, client, self.excluded, linked, scope)
+        path = "/repos/owner/repo/pulls?state=closed&sort=updated&direction=desc&per_page=100&page="
+        first = [self.pr]+[{**self.pr, "number": n, "merged_at": None} for n in range(2, 101)]
+        write(self.root/"pr_pages"/(key(path+"1")+".json"), first)
+        write(self.root/"pr_pages"/(key(path+"2")+".json"), [{**self.pr, "body": "Closes #999"}])
+        write(self.root/"screening_handoff.json", {"repo_id": 1})
+        args = SimpleNamespace(pr_pages=2, max_prs=200, max_issues_per_repo=10, min_stars=100, max_size_kb=150000)
+        with patch("screening_common.api", side_effect=AssertionError("frozen cache was fetched again")):
+            with self.assertRaisesRegex(ValueError, "inconsistent PR snapshots"):
+                repo_collect("owner/repo", args, self.excluded, self.root, token="test")
+        self.assertEqual(len(read(self.root/"collection_progress.json")["rows"]), 2)
+
 
 if __name__ == "__main__":
     unittest.main()

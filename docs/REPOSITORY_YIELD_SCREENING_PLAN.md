@@ -31,6 +31,8 @@ Lượt AST đầu `47776855829` đã kết thúc với đủ 20 cache checkpoin
 
 Người dùng đã yêu cầu chạy pilot 50, kiểm kết quả rồi tự chạy full expansion nếu đạt. Đường full expansion bổ sung workflow `navigation-expansion-prepare.yml`: kiểm lại PASS từ chính frozen manifest/report/ranking/reuse receipts, pin checksum và đối chiếu baseline mới nhất chứa nguyên mọi validated row trước đó. Chỉ sau đó mới freeze batch 50–100 repo chưa xử lý và chuyển cache qua cùng adapter. Mỗi batch phải giữ protocol, không overlap, pending/integrity/benchmark errors bằng 0; projection selected của pool còn lại được kiểm lại theo tiến độ thật. HOLD không mở batch tiếp. Nếu đã đủ 1.000 selected nhưng run còn pending thì hoàn tất batch đang chạy trước khi dừng; giữ cả phần vượt goal. Đây là implementation/validation cho conditional execution, không phải kết quả pilot hoặc full expansion đã chạy.
 
+Khi pilot mở rộng PR history từ cache, collector dùng cùng `observe_prs` của screening để phát hiện duplicate page drift và snapshot mâu thuẫn SHA/closing issue trước khi collect. Canonical row/audit vẫn giữ nguyên; conflict dừng để kiểm tra, không chuyển thành negative sample.
+
 ## 1. Mục tiêu và baseline
 
 | Metric | Giá trị |
