@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """Master dataset v2. Structural labels are proxies, not verified causes."""
-import argparse, ast, csv, gzip, hashlib, json, os, re, subprocess, tempfile
+import argparse, ast, csv, gzip, hashlib, json, os, re, subprocess, tempfile, time
 from collections import Counter, defaultdict, deque
 from pathlib import Path
 from datetime import datetime, timezone
@@ -111,9 +111,26 @@ def decision_rows(p,symbols,edges,ranked):
             dv=d.get(v); label=1 if dv is not None and dv==d.get(u,0)-1 else 0 if dv is None else None
             labels.append({"function":v,"label":label,"teacher_distance":dv})
         yield {"state_id":state,"instance_id":p["instance_id"],"current":u,"prefix":p["nodes"][:i+1],"candidates":features},{"state_id":state,"candidates":labels,"label_type":"static_proxy"}
-def repo_collect(repo,a,excluded,root):
-    token=os.environ["GITHUB_TOKEN"]
-    meta=api("/repos/"+repo,token)
+def validate_patch_files(files,detail):
+    """The collection and screening handoff share the same completeness checks."""
+    if len(files)!=detail.get("changed_files") or len(files)>=3000:raise ValueError("incomplete_file_list")
+    for f in files:
+        if is_source(f["filename"]):
+            old,new=diff_lines(f.get("patch",""))
+            if len(old)!=f.get("deletions") or len(new)!=f.get("additions"):raise ValueError("incomplete_patch")
+
+def repo_collect(repo,a,excluded,root,*,request=None,page_reader=None,source_reader=None,pr_records=None,metadata=None,token=None):
+    # Screening supplies frozen pages and a budgeted cache client; validation stays shared.
+    screened_client=None
+    if request is None and (root/"screening_handoff.json").exists():
+        from screening_common import ScreeningClient,RequestBudget
+        screened_client=ScreeningClient(root,RequestBudget(10000,7200,root/"pilot_api_attempts.json",cumulative=True),token=token)
+        request,page_reader,source_reader=screened_client.request,screened_client.pages,screened_client.source
+        metadata=load(root/"repository.json")
+        if str(metadata["id"])!=str(load(root/"screening_handoff.json")["repo_id"]):raise ValueError("screening handoff identity changed")
+    request=request or api;page_reader=page_reader or stream_pages;source_reader=source_reader or source_at
+    token=os.environ["GITHUB_TOKEN"] if token is None else token
+    meta=metadata if metadata is not None else request("/repos/"+repo,token)
     full=meta["full_name"].lower()
     dump(root/"repository.json",meta)
     if repo in excluded or full in excluded or (hasattr(excluded,"matches") and excluded.matches(meta["id"],repo,full)):return [],{"repo":repo,"status":"benchmark_overlap"}
@@ -132,27 +149,27 @@ def repo_collect(repo,a,excluded,root):
     def source(sha,name):
         cached=root/"source_cache"/(key(full,sha,name)+".json")
         if cached.exists():return load(cached)["text"]
-        text=source_at(full,sha,name,token);dump(cached,{"text":text});return text
-    for pr in stream_pages("/repos/"+full+"/pulls?state=closed&sort=updated&direction=desc",token,a.pr_pages,root/"pr_pages"):
+        text=source_reader(full,sha,name,token);dump(cached,{"text":text});return text
+    observed=pr_records if pr_records is not None else page_reader("/repos/"+full+"/pulls?state=closed&sort=updated&direction=desc",token,a.pr_pages,root/"pr_pages")
+    if screened_client is not None:
+        observed=sorted(observed,key=lambda p:(p.get("merged_at") or "~",p["number"]))
+        screened_client.frozen_prs={f"/repos/{full}/pulls/{p['number']}":p for p in observed if p.get("merged_at")}
+    for pr in observed:
         nums=fixing_issues(pr,full)
         if not pr.get("merged_at") or not nums or pr["number"] in done:continue
         if inspected>=a.max_prs or unique_count()>=a.max_issues_per_repo:break
         rec={"repo":full,"pr_number":pr["number"],"pr":pr,"issue_numbers":nums}
         row_start=len(rows)
         try:
-            detail=api(f"/repos/{full}/pulls/{pr['number']}",token)
-            files=list(stream_pages(f"/repos/{full}/pulls/{pr['number']}/files",token,30))
+            detail=request(f"/repos/{full}/pulls/{pr['number']}",token)
+            files=list(page_reader(f"/repos/{full}/pulls/{pr['number']}/files",token,30))
             rec["files"]=files; rec["pr_detail"]=detail
-            if len(files)!=detail.get("changed_files") or len(files)>=3000:raise ValueError("incomplete_file_list")
-            for f in files:
-                if is_source(f["filename"]):
-                    old,new=diff_lines(f.get("patch",""))
-                    if len(old)!=f.get("deletions") or len(new)!=f.get("additions"):raise ValueError("incomplete_patch")
+            validate_patch_files(files,detail)
             target,reason=single_root(files,lambda n:source(pr["base"]["sha"],n),lambda n:source(pr["head"]["sha"],n))
             if not target:raise ValueError(reason)
             for num in nums:
                 if unique_count()>=a.max_issues_per_repo:break
-                issue=api(f"/repos/{full}/issues/{num}",token)
+                issue=request(f"/repos/{full}/issues/{num}",token)
                 if issue.get("state")!="closed" or "pull_request" in issue:continue
                 query=((issue.get("title") or "")+"\n"+(issue.get("body") or "")).strip()
                 if not query:continue
@@ -502,7 +519,10 @@ def main():
                     (d/"restored.json").unlink(missing_ok=True)
                     if (d/"result.json").exists():(d/"result.json").replace(d/"invalid_result.json")
                     try:
+                        evaluation_wall,evaluation_cpu=time.monotonic(),time.process_time()
                         model=evaluate_issue(row,rd,a,model,tmp)
+                        if (rd/"screening_handoff.json").exists():
+                            dump(d/"evaluation_runtime.json",{"wall_seconds":time.monotonic()-evaluation_wall,"process_cpu_seconds":time.process_time()-evaluation_cpu})
                         result=load(d/"result.json")
                         new_issues+=1
                         track("issue_complete",new_issues_this_attempt=new_issues,case=result["case"],raw_paths=result.get("raw_paths",0))

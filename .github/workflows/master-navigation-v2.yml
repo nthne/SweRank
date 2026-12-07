@@ -55,6 +55,7 @@ jobs:
       - run: python -m unittest discover -s tests -p 'test_navigation_pipeline.py' -v
       - run: python -m unittest discover -s tests -p 'test_prepare_navigation_expansion.py' -v
       - run: python -m unittest discover -s tests -p 'test_prepare_navigation_pilot.py' -v
+      - run: python -m unittest discover -s tests -p 'test_screened_pilot.py' -v
   manifest:
     needs: tests
     runs-on: ubuntu-latest
@@ -150,6 +151,7 @@ jobs:
               assert hashlib.sha256((source/'candidates.txt').read_bytes()).hexdigest()==batch['candidate_file_sha256']
               shutil.copy2(source/'batch.json','batch.json')
               if (source/'pilot_manifest.json').exists():shutil.copy2(source/'pilot_manifest.json','pilot_manifest.json')
+              if (source/'handoff_artifacts.json').exists():shutil.copy2(source/'handoff_artifacts.json','handoff_artifacts.json')
           old=load(Path('frozen/exclusions.json')); new=load(Path('exclusions.current.json'))
           union=manifest_check(old) | manifest_check(new)
           identities={str(r['id']):r for m in (old,new) for r in m.get('repository_identities',[])}
@@ -182,6 +184,7 @@ jobs:
             input_provenance.json
             batch.json
             pilot_manifest.json
+            handoff_artifacts.json
           retention-days: 90
   crawl:
     needs: manifest
@@ -233,6 +236,31 @@ jobs:
           shard: ${{ matrix.shard }}
           destination: restore/primary
           token: ${{ github.token }}
+      - if: inputs.mode == 'expansion' && inputs.primary_run == '0'
+        name: Restore frozen screening cache for a fresh screened pilot
+        uses: actions/github-script@v7
+        env:
+          ACTIONS_READ_TOKEN: ${{ github.token }}
+        with:
+          script: |
+            const fs=require('fs'),path=require('path');
+            if(!fs.existsSync('batch.json')||!JSON.parse(fs.readFileSync('batch.json')).screening_handoff_schema)return;
+            const pin=JSON.parse(fs.readFileSync('handoff_artifacts.json')),name='screening-handoff-'+process.env.SHARD;
+            const artifact=pin.artifacts.find(a=>a.name===name);
+            if(!artifact)throw Error('Missing pinned screening handoff');
+            const {data:run}=await github.rest.actions.getWorkflowRun({...context.repo,run_id:Number(pin.run_id)});
+            if(run.path!=='.github/workflows/navigation-screening.yml'||run.status!=='completed'||run.conclusion!=='success'||run.head_sha!==pin.head_sha)throw Error('Invalid pilot preparation run');
+            const {data:live}=await github.rest.actions.getArtifact({...context.repo,artifact_id:artifact.id});
+            if(live.name!==name||live.digest!==artifact.digest||live.expired)throw Error('Pinned handoff artifact changed');
+            const {DefaultArtifactClient}=require(path.join(process.env.RUNNER_TEMP,'navigation-artifact-client/node_modules/@actions/artifact'));
+            const result=await new DefaultArtifactClient().downloadArtifact(artifact.id,{path:'screened-handoff',findBy:{token:process.env.ACTIONS_READ_TOKEN,workflowRunId:Number(pin.run_id),repositoryOwner:context.repo.owner,repositoryName:context.repo.repo}});
+            if(result.digestMismatch)throw Error('Screened handoff digest mismatch');
+      - if: inputs.mode == 'expansion' && inputs.primary_run == '0'
+        name: Validate cached raw rows before collection and evaluation
+        run: |
+          if [ -d screened-handoff ]; then
+            python src/collect/apply_screened_handoff.py --source screened-handoff --master-input . --output out
+          fi
       - id: secondary
         if: steps.primary.outputs.needs-recovery == 'true' && inputs.secondary_run != ''
         uses: ./.github/actions/restore-navigation
@@ -331,6 +359,12 @@ jobs:
           path: selected/
           if-no-files-found: warn
           retention-days: 90
+      - name: Preserve screened pilot reuse and cost evidence in the compact index
+        if: always()
+        run: |
+          if [ -f out/screening_handoff.json ]; then
+            python src/collect/evaluate_screened_pilot.py --reuse-root out --output shard-index/pilot_reuse.json
+          fi
       - uses: actions/upload-artifact@v4
         if: always()
         with:
@@ -405,6 +439,39 @@ jobs:
           EXTRA=()
           if [ "$MODE" = expansion ]; then EXTRA=(--baseline baseline); fi
           python src/collect/aggregate_navigation_indexes.py --root indexes --output reports --expected-shards 20 "${EXTRA[@]}"
+      - uses: actions/download-artifact@v4
+        with:
+          name: master-input
+          path: frozen-pilot
+      - id: screened
+        name: Identify frozen screened pilot scope
+        run: |
+          python - <<'PY'
+          import json,os
+          from pathlib import Path
+          batch=Path('frozen-pilot/batch.json')
+          if batch.exists() and json.load(batch.open()).get('screening_handoff_schema'):
+              run=json.load(open('frozen-pilot/handoff_artifacts.json'))['run_id']
+              with open(os.environ['GITHUB_OUTPUT'],'a') as f:f.write('preparation_run='+str(run)+'\n')
+          PY
+      - if: steps.screened.outputs.preparation_run != ''
+        uses: actions/download-artifact@v4
+        with:
+          name: screened-ranking
+          run-id: ${{ steps.screened.outputs.preparation_run }}
+          github-token: ${{ github.token }}
+          path: screened-ranking
+      - if: steps.screened.outputs.preparation_run != ''
+        name: Evaluate frozen pilot and publish PASS or HOLD
+        run: |
+          python src/collect/evaluate_screened_pilot.py --manifest frozen-pilot/pilot_manifest.json --baseline baseline --report reports --ranking screened-ranking --reuse indexes/*/pilot_reuse.json --output pilot-readiness
+      - if: always() && steps.screened.outputs.preparation_run != ''
+        uses: actions/upload-artifact@v4
+        with:
+          name: screened-pilot-readiness
+          path: pilot-readiness/
+          if-no-files-found: error
+          retention-days: 90
 
       - uses: actions/upload-artifact@v4
         if: always()

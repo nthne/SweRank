@@ -1,0 +1,319 @@
+# SweRank — Repository Yield Screening & Expansion Plan
+
+**Trạng thái:** Đang triển khai và kiểm chứng; xem mục 0.
+**Baseline:** 07/12/2026; main `37e676edb752a7d2b629504b93cefbb5b371ca49`.
+
+## 0. Tiến độ triển khai — 07/12/2026
+
+Đã có input/identity validation, successful-response cache theo frozen session, bounded metadata/PR screening, shared AST collector, audit recovery, beta-binomial capped yield và deterministic cost-normalized ranking. CLI `screen`, `rank-screened`, `prepare-screened`, `evaluate-screened` đã tích hợp. 138 tests local và actionlint pass; bundle thật xác nhận 1.400 IDs, 20 repo pilot cũ nằm trong latest baseline. Graph/model protocol không đổi.
+
+Workflow `navigation-screening.yml` hỗ trợ metadata/prs/rank/pilot_prepare; bootstrap trước khi workflow có trên main chỉ qua request JSON riêng trên feature branch, không chạy full crawl khi push thông thường. Vòng nhẹ dùng 20 shards, max-parallel 4, interval 4s, tối đa 100 closed PR/repo. Adapter/readiness đã có implementation và tests; handoff/pilot thật 50 repo chưa chạy. Full expansion chờ scale gate PASS.
+
+Vòng nhẹ thật: run `47682048772` giữ cache đủ 20 shards; một repo tắt pull requests trả PR endpoint 404. Sau kiểm tra metadata `has_pull_requests=false`, [scoped recovery 47775209944](https://github.com/nthne/SweRank/actions/runs/47775209944) SUCCESS: 1.400 statuses gồm 609 EXHAUSTED_ZERO, 770 INSUFFICIENT_EVIDENCE, 20 ALREADY_PROCESSED và 1 REJECTED/pull_requests_disabled. Có 689 repo có linked PR, 341 repo có ít nhất 5; tổng 5.937 linked PR quan sát trong bounded sample. Chưa AST nên confirmed raw = 0, không suy ra toàn bộ repo zero-yield từ mẫu chưa đủ.
+
+Nhóm lấy bằng chứng AST đầu tiên được freeze tại `manifests/navigation-screening-operations/ast-frontier-100.txt` và policy JSON. Score acquisition dùng `min(linked,30)/(1+sqrt(size_kb/median_pool_size_kb))`, median 12.717 KB trên 341 repo có >=5 linked PR. Không dùng navigation/target rank. Mỗi repo tối đa 30 linked PR vòng đầu, mỗi shard tối đa 200 HTTP attempts; graph và embedding chưa chạy. `source_run` chỉ có scoped cache được bổ sung bằng `cache_run` full checkpoint; đối chiếu monotonic bảo toàn accepted rows và immutable cache.
+
+[AST run 47776855829](https://github.com/nthne/SweRank/actions/runs/47776855829) đang xử lý frontier 100 repo; bốn shard đầu đã upload checkpoint khi chạm budget 200 requests, trạng thái PARTIAL được báo trung thực. Shard 0 xác nhận 7 raw ở `sktime/pytorch-forecasting` sau 30 linked PR và 2 raw ở `ggozad/oterm` trước budget. Đây là số liệu cục bộ, chưa phải kết quả toàn pool hoặc pilot. CI head `77205fc` SUCCESS với 130 tests.
+
+Adapter freeze đúng 50 repo mới đủ tier A/B/C, pin ranking/baseline/protocol và physical artifact ID/digest. Trước khi cài cache, adapter kiểm checksum, shared patch/single_root validator, source SHA, full query/closed issue, stable identity, benchmark và canonical audit. Giữ mọi accepted variant; repo 7–9 raw giữ progress và tiếp tục collection, chỉ quota 10 mới có completion theo quota (không tuyên bố hết history). Resume giữ frozen API/page/source cache, handoff provenance và bộ đếm chi phí. Tests kiểm cache reuse không phát sinh HTTP, tampered source, quota, baseline parity và HOLD/PASS.
+
+Readiness giữ đủ mẫu số 50, so sánh nguyên baseline row/result/selection, đo confirmed/incremental raw, API/cache/CPU/artifact bytes và bootstrap 5.000 lần theo repository (seed 20261207). Projection dùng conservative raw của pool còn lại và q10 selected yield theo tier; tier có dưới 10 repo pilot nhận lower bound 0, cần stratified pilot trước ngoại suy. Thiếu bằng chứng, raw <350, pending/integrity hoặc projected selected không đủ shortfall đều HOLD. Chưa có quyết định readiness từ dữ liệu pilot thật.
+
+## 1. Mục tiêu và baseline
+
+| Metric | Giá trị |
+|---|---:|
+| Evaluated raw issues | 1.640 |
+| Selected issues | 202 |
+| Informative training issues | 165 |
+| Selected paths | 350 |
+| Pending | 0 |
+| Selected yield | 12,32% |
+| Selected còn thiếu | 798 |
+| Primary / reserve candidates | 1.000 / 400 |
+| Pilot cũ | 20 repo, 12 raw, 1 selected |
+| Raw/repo pilot cũ | 0,6 |
+
+Nguồn baseline đã được kiểm tra ở lượt audit trước: [validation](https://github.com/nthne/SweRank/blob/main/manifests/navigation-operations/validation.json), [pilot](https://github.com/nthne/SweRank/blob/main/manifests/navigation-pilot-001/validation.json), [guide](https://github.com/nthne/SweRank/blob/main/docs/CRAWL_NAVIGATION_GUIDE.md). Baseline run `47664803843`, discovery `47645773005`, backlog `47635033260`.
+
+Mục tiêu: screening toàn bộ 1.400 repository, xếp hạng expected yield, pilot 50 repository đứng đầu, thu trung bình 7–10 raw issues/repo (350–500 raw issues), sau đó mở rộng theo batch đến 1.000 selected unique issues. Pilot cũ có 15/20 repo không thu được issue hợp lệ; stars và open issues không đủ để dự đoán lịch sử bug fixes.
+
+## 2. Protocol bất biến
+
+- Không LLM filtering, không BM25. Tái sử dụng `single_root`, `fixing_issues`, `is_source`, patch validation hiện có.
+- Một sample = `(repo_id, issue_number)`, canonical PR merge sớm nhất trong phạm vi đã quan sát. Không đổi sang PR muộn hơn để dễ evaluate.
+- Ground truth là single existing modified production function proxy, chưa xác minh causal ground truth.
+- SweRankEmbed-Small revision `745d2a06103a66d3cfa600aa52fc0d3523010daa`, token budget 2048, lưu full query/source gốc. Graph protocol `typed-v2-full-source-v1`, raw depth 8, max functions 15000.
+- Selection production path 1–4 hops, entry Top 10; Case 1 entry rank tốt hơn target, Case 2 target ngoài Top 10. Canonical ưu tiên entry rank, hop count, node sequence, path ID.
+- Giữ raw dataset, tất cả raw paths, non-informative selected issues. Quota 10 chỉ áp dụng collection mới, không cắt giảm hồi tố hoặc trộn checkpoint cap 100 với cap 10.
+- Benchmark exclusion theo tên, stable ID, alias; đủ sáu benchmark hiện có, union manifest lịch sử. Không khẳng định loại trừ mọi benchmark ngoài phạm vi.
+- Token chỉ dùng qua cơ chế secret hiện có, không ghi log/file/Git.
+
+## 3. Flow
+
+```mermaid
+flowchart TD
+ A[1400 frozen candidates] --> B[Identity and benchmark checks]
+ B --> C[Metadata and bounded PR screening]
+ C --> D[Exact AST validation and cache]
+ D --> E[Expected yield and uncertainty]
+ E --> F[Rank repositories]
+ F --> G[Top 50 pilot]
+ G --> H[Graph and embedding evaluation]
+ H --> I[Raw selected indexes and report]
+ I --> J{Quality and yield gate}
+ J -->|Hold| K[Refine screening or reserve]
+ K --> C
+ J -->|Pass| L[Ranked batches 50-100 repos]
+ L --> M[Aggregate with baseline]
+ M --> N{1000 selected unique issues}
+ N -->|Not yet| L
+ N -->|Reached| O[Freeze and audit dataset]
+```
+
+## 4. Code organization
+
+```text
+src/collect/
+  screen_navigation_repositories.py  # orchestrator, checkpoint
+  screen_repository_metadata.py      # identity and metadata
+  screen_repository_prs.py            # PR screening, AST validation
+  estimate_repository_yield.py       # prediction + uncertainty
+  rank_repository_candidates.py      # deterministic ranking
+  prepare_screened_pilot.py          # freeze pilot manifest
+  evaluate_screened_pilot.py         # metrics and readiness
+  crawl_navigation.py               # CLI integration
+  master_navigation_v2.py           # reuse cache and accepted rows
+  navigation_resume.py              # reuse validation and merge
+  navigation_exclusions.py          # reuse exclusions
+  publish_navigation_shard.py        # existing artifact layout
+  aggregate_navigation_indexes.py   # existing global dedup
+  select_navigation_dataset.py       # existing selection
+tests/
+  test_repository_screening.py
+  test_expected_yield.py
+  test_screened_pilot.py
+.github/workflows/navigation-screening.yml
+docs/REPOSITORY_YIELD_SCREENING_PLAN.md
+```
+
+Các tên module là đề xuất; tái sử dụng collector, không tạo implementation trùng. Checkout main, đọc guide, xác nhận schema và tạo branch `feature/navigation-yield-screening`. Không tự chạy full crawl khi push.
+
+## 5. Input và identity
+
+Đọc `manifests/navigation-expansion-001/`:
+
+- `candidate_repositories_1000.txt`, `candidate_repositories_1000_urls.txt`
+- `reserve_repositories.txt`, `candidate_metadata.json`
+- `repository_inventory.csv`, `exclusions.json`, `discovery_metadata.json`
+
+Kiểm checksum, mapping ID/name/URL, 1.400 unique IDs. Refresh benchmark identities và inventory từ baseline mới nhất. 20 repo pilot cũ thuộc pool: giữ kết quả nhưng không tính là repo mới; chỉ resume có provenance. Repo đổi tên dùng stable ID. Repo private/archived/deleted/disabled phải có rejection record.
+
+Metadata: repo_id, canonical name, URL, language, stars, size_kb, created_at, pushed_at, has_issues, closed issue count (nếu đo được), merged PR count (nếu đo được), observed linked PRs, provenance, status. Không dùng open issues thay cho closed issues. Count chưa đo được để null. GitHub search count phải lưu query, scope, timestamp, incomplete flag.
+
+## 6. Progressive screening
+
+### A. Lightweight PR screening toàn pool
+
+Lấy tối đa 100 closed PR records/repo ban đầu theo ordering hiện tại (`updated desc`), freeze pages. Giữ merged PR có closing keyword liên kết issue cùng repo. Thống kê observed/merged/linked PRs, end-of-history và budget. Không clone, graph, embedding.
+
+Phân biệt `EXHAUSTED_ZERO`, `LOW_YIELD`, `INSUFFICIENT_EVIDENCE`, `PARTIAL`, `FAILED`. Không có linked PR trong mẫu đầu không chứng minh toàn repo không có issue.
+
+### B. Exact AST validation
+
+Tối đa 30 linked merged PR/repo vòng đầu; ưu tiên repo nhiều ứng viên.
+
+1. Lấy PR detail, danh sách files đầy đủ, patch; validate completeness.
+2. Dùng production/test/documentation rules hiện có; không loại PR chỉ vì có thêm test/doc edits.
+3. Lấy source base/head SHA; chạy `single_root` xác minh mọi production edits nằm trong một existing function.
+4. Xác minh closed issue và query không rỗng; lưu full title/body, metadata.
+5. Dedup stable identity, canonical PR và audit alternatives.
+6. Dừng khi đủ 10 accepted unique issues hoặc hết bounded scope/budget.
+
+Lưu rejection reason: incomplete patch, missing source, new/deleted function, outside-function edit, multiple functions, non-closed issue, duplicate, benchmark overlap, API deferred. Transient errors không tính negative sample.
+
+### C. Mở rộng có kiểm soát
+
+Tăng budget repo tiềm năng tới giới hạn collector (200 linked PR, 20 PR pages), dừng sớm khi quota đủ. Ưu tiên repo đã xác nhận 7–9 raw. Nếu không đủ 50 repo tốt, báo thiếu và tiếp tục screening/reserve, không hạ tiêu chí ground truth.
+
+Vòng A tối đa khoảng 1.400 page requests chưa tính identity refresh. Vòng B nếu áp dụng toàn pool có thể tới 42.000 PR candidates trước detail/files/source/issue requests. Do đó dùng budget configurable, checkpoint theo batch, mở rộng có chọn lọc. Interval 4s, max-parallel 4 ban đầu; kiểm quota/secondary limits, không tăng concurrency vô điều kiện.
+
+## 7. Cache và handoff
+
+```text
+screening_cache/owner__repo/
+  repository.json
+  pr_pages/<hash>.json
+  source_cache/<hash>.json
+  pr_audit.jsonl
+  collection_progress.json
+  accepted_issues.jsonl
+  screening_result.json
+```
+
+Dùng schema row/audit/checkpoint hiện có. accepted_issues là view, không phải nguồn identity thứ hai. Atomic write, phục hồi audit cuối bị cắt. Lưu candidate digest, scope, API counters, processed PR IDs, source SHA, timestamps. Cache mutable pages theo frozen screening session, source theo immutable commit. Không cache lỗi API như success.
+
+Adapter chuyển accepted rows sang resume/backlog evaluation, giữ source cache/processed PR IDs, validate identity/benchmark/protocol. Repo partial không được tạo collection complete giả. Đọc frozen pages trước khi mở rộng scope, audit thay đổi, không trộn pages khác snapshot tùy tiện. Giữ cache repo không được chọn pilot. Chỉ tính evaluated/selected sau validation.
+
+## 8. Expected yield và uncertainty
+
+Quota Q=10. Với từng repository:
+
+- n: số linked merged PR đã kiểm tra hoàn chỉnh, không tính transient errors.
+- k: số PR tạo ít nhất một accepted unique issue.
+- a: số accepted unique raw issues đã xác nhận, cap 10.
+- M: số linked merged PR còn có thể kiểm tra trong bounded scope; nếu ước tính, lưu M_low/M_mid/M_high.
+
+Beta(1,1) smoothing: `p=(k+1)/(n+2)`. Không dùng a/n làm xác suất nếu một PR có nhiều issue. Giả định bảo thủ mỗi PR thành công tạo một unique issue mới; điều chỉnh theo novelty rate nếu trùng issue.
+
+Dự báo điểm: `expected_raw=min(10,a+M*p)` (xấp xỉ, không phải kỳ vọng chính xác của biến bị cap). Nếu exhausted: expected_raw=a. Nếu a=10: quota confirmed. Nếu M unknown hoặc n quá ít: chỉ công bố confirmed lower bound a, flag insufficient evidence.
+
+Phiên bản tốt hơn: Beta-binomial posterior predictive cho X success trong M PR còn lại, tính E[min(10,a+X)] và quantile 10%, 90%. Sensitivity theo M_low/M_mid/M_high. PR history không IID, duplicate issue ảnh hưởng yield; calibrate trên pilot.
+
+| Repo | n | k=a (ví dụ) | M | Expected raw |
+|---|---:|---:|---:|---:|
+| A | 20 | 8 | 30 | 10 |
+| B | 20 | 2 | 20 | 4,73 |
+| C | 20 | 0 | 10 | 0,45 |
+| D | 20 | 10 | 0 | 10 confirmed |
+
+Dự báo selected ban đầu: `expected_selected=expected_raw*(202/1640)`. Sau pilot cập nhật theo tier và uncertainty. Không dùng target rank/navigation outcome chưa đánh giá làm screening feature.
+
+## 9. Ranking và output
+
+| Tier | Điều kiện |
+|---|---|
+| A | 10 raw confirmed |
+| B | 7–9 raw confirmed |
+| C | a<7 nhưng conservative projection cao, evidence đủ |
+| D | Low yield có evidence |
+| Unknown | Insufficient evidence hoặc partial |
+
+Trong tier: `score=conservative_yield/(1+normalized_remaining_cost)`. Cost gồm API calls, clone size, graph/embedding cost proxy; normalize theo median/quantile pool, lưu trọng số/version. Không cộng KB với request count trực tiếp. Stable tie-break: confirmed count giảm dần, score giảm dần, repo ID tăng dần. Projection thấp hơn a là lỗi.
+
+```text
+manifests/navigation-screening-001/
+  input_provenance.json
+  screening_config.json
+  repository_metadata.csv
+  screening_results.jsonl
+  repository_ranking.csv
+  eligible_repositories.txt
+  insufficient_evidence.csv
+  rejected_repositories.csv
+  screening_summary.json
+  pilot_50.txt
+  pilot_50.json
+  checksums.json
+```
+
+Ranking fields: repo_id, repo, status, tier, observed_prs, linked_prs_checked, successful_prs, accepted_unique, M_low/M_mid/M_high, expected_raw, conservative_raw, expected_selected, estimated_cost, score, quota_reached, stop_reason, cache_path, provenance. Pilot manifest pin 50 IDs, names, input digest, ranking version, cache artifact IDs, baseline run.
+
+## 10. Pilot top 50
+
+Chọn 50 repo mới score cao nhất, kiểm identity/exclusion. Reuse screening cache, evaluate mọi canonical accepted row, tối đa 10/repo. Nếu còn quota/history, tiếp tục collection theo protocol. Không loại zero-yield repo khỏi denominator.
+
+Nếu screening đã xác nhận 10 raw, pilot chủ yếu kiểm cache handoff và evaluation, không phải validation độc lập của dự báo. Freeze predicted yield trước mở rộng history, báo confirmed và incremental yield riêng. Top 50 có selection bias; trước ngoại suy toàn pool, chạy thêm nhóm stratified (ví dụ 10 repo mỗi tier B/C/D nếu có).
+
+Giữ model, graph, selection. Publish raw, selected, compact indexes theo shard.
+
+| Metric | Ý nghĩa |
+|---|---|
+| Accepted raw/repo | Năng suất thu thập |
+| Evaluated/repo | Năng suất đánh giá |
+| Selected/repo | Đóng góp vào mục tiêu |
+| Informative/repo | Supervision |
+| Selected/raw | Selection yield |
+| Zero-yield rate | Chất lượng screening |
+| Quota attainment | Tỷ lệ đạt 10 |
+| Accepted from cache/new | Handoff efficiency |
+| API calls/accepted | API cost |
+| CPU time/evaluated | Graph/embedding cost |
+| Cache hit rate | Reuse |
+| Prediction error | Calibration |
+| Pending, integrity errors | Chất lượng |
+| Benchmark overlap, duplicates | Leakage/uniqueness |
+
+Báo per-repo metrics, rejection reasons, thời gian, artifact size, stop reason; global cases/hops, informative decision states và positive-negative pairs.
+
+## 11. Scale readiness gate
+
+| Gate | Điều kiện đề xuất |
+|---|---|
+| Scope | 50/50 repo có trạng thái rõ |
+| Raw productivity | 350–500 raw unique, mean >=7 |
+| Evaluation | pending=0, canonical rows validated |
+| Integrity | 0 lỗi, 0 benchmark overlap, 0 duplicate identities |
+| Protocol | revision/token/graph hash đúng |
+| Reuse | Không crawl lại checkpoint hợp lệ |
+| Selected productivity | Conservative projection đủ đạt goal từ pool còn lại |
+| Operational | Không mất checkpoint, đủ storage/retry budget |
+
+Raw mean >=7 nhưng selected yield thấp vẫn HOLD. Dùng selected/repo, dự báo theo tier và repo còn lại; bootstrap theo repository hoặc sensitivity thấp/trung bình/cao, không coi issue độc lập. Nếu uncertainty cao, thêm stratified pilot. Publish `scale_readiness.json` với PASS/HOLD, reasons và review decision.
+
+Baseline còn thiếu 798 selected. Ở yield 12,32% cần khoảng 6.478 evaluated raw mới.
+
+| Raw/repo | Selected yield | Repo cần thêm (ước tính) |
+|---:|---:|---:|
+| 10 | 12,32% | 648 |
+| 8 | 12,32% | 810 |
+| 7 | 12,32% | 926 |
+| 5 | 12,32% | 1.296 |
+| 7 | 8,33% | 1.369 |
+
+Sau pilot trừ selected mới khỏi shortfall. Không bảo đảm kết quả từ kỳ vọng.
+
+## 12. Full expansion
+
+Batch 50–100 repo, ưu tiên A/B; freeze manifest và ordering. Restore cache → collect quota nếu có thể → evaluate pending → validate raw → selected → compact index → aggregate baseline → check goal.
+
+20 shards, max-parallel 4 khởi đầu; điều chỉnh theo API/CPU/storage đo thực tế. Bounded chunks, upload checkpoint trước khi kết thúc. PARTIAL khác COMPLETE; lỗi thật có retry record. Không chạy trùng scope, không xóa artifact cũ.
+
+Dừng ở ranh giới batch/run khi >=1.000 validated selected unique issues; không xóa phần vượt. Nếu thiếu, dùng reserve rồi discovery mới theo exclusion/inventory. Informative count báo riêng, không đổi goal thành 1.000 informative.
+
+## 13. CLI và workflow contract
+
+Các lệnh screening sau là interface cần triển khai, chưa có trên main:
+
+```bash
+python src/collect/crawl_navigation.py screen --input manifests/navigation-expansion-001 --baseline-run 47664803843 --quota 10 --output dataset/screening-001
+python src/collect/crawl_navigation.py rank-screened --screening dataset/screening-001 --output dataset/screening-001/ranking
+python src/collect/prepare_screened_pilot.py --ranking dataset/screening-001/ranking/repository_ranking.csv --count 50 --output dataset/pilot-screened-001
+python src/collect/evaluate_screened_pilot.py --pilot dataset/pilot-screened-001 --report dataset/reports-pilot --output dataset/pilot-screened-001/scale_readiness.json
+```
+
+`navigation-screening.yml`: manual dispatch, mode metadata/prs/rank/pilot_prepare, frozen input, screening_run, max requests, shard scope, budget, resume source. CI và identity validation trước screening. Publish compact report + cache artifact, không upload secret.
+
+Adapter tạo `master-input` và `navigation-baseline` tương thích `master-navigation-v2.yml` và chuyển cache hợp lệ. Sau adapter validation, dùng workflow expansion hiện có: `mode=expansion`, `input_run=<frozen pilot/batch run>`, `primary_run=0` cho fresh, `primary_run=<latest compatible run>` cho resume. Không truyền screening artifact chưa chuyển đổi như raw checkpoint.
+
+## 14. Kiểm thử
+
+- Identity: rename alias, benchmark ID, duplicate, stale inventory, pilot cũ không tính mới.
+- Screening: pagination, end-of-history vs budget, incomplete response, 403/429/deferred, patch rejection, allowed test/doc edits, multi-issue PR, canonical PR.
+- Cache: interrupted audit, atomic writes, resume không gọi lại request hợp lệ, schema mismatch, SHA validation.
+- Yield: n=0, M unknown, k<=n, a<=10, lower bound, exhausted, duplicate-adjusted forecast, tie-break.
+- Pilot: frozen 50 IDs, cap 10, denominator không cherry-pick, baseline unchanged, cache handoff.
+- Evaluation: model/graph parity, raw 0–8, selected 1–4, canonical, teacher labels, informative count, snapshot checksum.
+- Aggregate: missing shard, partial timeout, dedup baseline, goal guard, validated selected count.
+- CI: compileall, unit/integration tests cũ và mới, actionlint, real-data smoke, resume replay, pilot 50. Không báo PASS khi chưa chạy.
+
+## 15. Merge và bàn giao
+
+1. Branch từ main; commits riêng screening/cache, estimator/ranking, pilot adapter, workflow/tests/docs.
+2. Tests và evidence; review diff không đổi retrieval/graph protocol ngoài phạm vi.
+3. Screening thật, freeze ranking, pilot 50, cập nhật readiness gate. Code có thể merge khi tests pass và ghi giới hạn; full expansion chờ scale gate PASS.
+4. PR main, review CI, merge không force-push, xác nhận HEAD và smoke parity.
+5. Commit manifests nhỏ, docs, artifact references/checksums; raw snapshots/vector DB ngoài Git.
+6. Khi đạt goal: freeze tag/dataset, repo-level train/val/test split, kiểm clone/temporal leakage và ground truth limitations.
+
+### Definition of done
+
+- [x] 1.400 candidates có screening status/provenance.
+- [ ] Ranking có confirmed count, expected yield, uncertainty, cost.
+- [ ] Cache handoff validate, bảo toàn dữ liệu.
+- [ ] Top 50 pilot freeze và chạy thật, báo cả zero-yield repo.
+- [ ] Scale gate PASS/HOLD dựa trên raw và selected productivity.
+- [ ] Tests, CI, docs, PR, main parity xác nhận.
+- [ ] Full expansion theo batch đến 1.000 selected unique issues nếu đủ điều kiện.
+
+**Giới hạn:** Các threshold, score và budget screening là quyết định thiết kế cần kiểm chứng bằng pilot. Trạng thái triển khai và bằng chứng cập nhật ở mục 0; không coi các threshold là kết quả đã kiểm chứng.

@@ -1,0 +1,12 @@
+{
+  "mode": "prs",
+  "source_run": "47775209944",
+  "cache_run": "47682048772",
+  "baseline_run": "47664803843",
+  "session": "screening-001",
+  "linked_budget": "30",
+  "pr_pages": "1",
+  "max_requests": "200",
+  "max_seconds": "4200",
+  "only_manifest": "manifests/navigation-screening-operations/ast-frontier-100.txt"
+}

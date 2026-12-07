@@ -22,6 +22,19 @@ from watch_navigation_run import progress_from_artifacts, observe
 
 
 class ResumeTests(unittest.TestCase):
+    def test_screened_resume_preserves_api_cache_and_provenance(self):
+        source = self.source("screened", [1]); rd = source/"shard/repos/x__y"
+        marker = {"schema": "screened-pilot-handoff-v1", "repo_id": "1", "input_digest": "frozen"}
+        write(rd/"screening_handoff.json", marker)
+        write(rd/"api_cache/response.json", {"data": "immutable"})
+        write(rd/"pilot_api_attempts.json", {"http_attempts_total": 12})
+        out = self.root/"out"
+        merge([source], out, self.config, self.repos, set())
+        self.assertEqual(read(out/"repos/x__y/screening_handoff.json"), marker)
+        self.assertEqual((out/"repos/x__y/api_cache/response.json").read_bytes(), (rd/"api_cache/response.json").read_bytes())
+        self.assertEqual(read(out/"screening_handoff.json")["input_digest"], "frozen")
+        self.assertEqual(read(out/"repos/x__y/pilot_api_attempts.json")["http_attempts_total"], 12)
+
     def test_heartbeat_does_not_reload_large_pr_audit_payloads(self):
         source=self.source("source",[1]);root=source/"shard"
         (root/"repos/x__y/pr_audit.jsonl").write_text("uncommitted audit payload\n")

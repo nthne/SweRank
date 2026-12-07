@@ -265,6 +265,25 @@ def merge(sources, output, expected, repos_file, excluded, repartition=False):
             for name in ("pr_pages", "source_cache", "graph_cache"):
                 if (rd / name).exists() and not (target / name).exists():
                     shutil.copytree(rd / name, target / name)
+            if (rd / "screening_handoff.json").exists():
+                # Screening caches are one frozen session; preserve every successful response.
+                marker = read(rd / "screening_handoff.json")
+                saved = target / "screening_handoff.json"
+                if saved.exists() and read(saved) != marker:
+                    raise ValueError("conflicting screened pilot handoff provenance")
+                write(saved, marker)
+                for folder in ("pr_pages", "source_cache", "api_cache"):
+                    for cached in (rd / folder).glob("*.json"):
+                        dest = target / folder / cached.name
+                        if dest.exists() and dest.read_bytes() != cached.read_bytes():
+                            raise ValueError("conflicting frozen screening cache")
+                        if not dest.exists():
+                            dest.parent.mkdir(parents=True, exist_ok=True)
+                            shutil.copy2(cached, dest)
+                counters = rd / "pilot_api_attempts.json"
+                saved_counters = target / "pilot_api_attempts.json"
+                if counters.exists() and (not saved_counters.exists() or read(counters).get("http_attempts_total", 0) >= read(saved_counters).get("http_attempts_total", 0)):
+                    shutil.copy2(counters, saved_counters)
     for target, state in checkpoints.items():
         audits = list(state["audits"].values())
         counts = Counter(r.get("reason", "").split(":")[0] for r in audits if r.get("status") == "rejected")
@@ -281,6 +300,13 @@ def merge(sources, output, expected, repos_file, excluded, repartition=False):
         (target / "pr_audit.jsonl").write_text("".join(json.dumps(r) + "\n" for r in audits), encoding="utf8")
     write(output / "resume_manifest.json", {"candidate_digest": fingerprint, "events": log,
           "missing_candidate_coverage":sorted(allowed-covered)})
+    handoffs = list(output.glob("repos/*/screening_handoff.json"))
+    if handoffs:
+        digests = {read(p)["input_digest"] for p in handoffs}
+        if len(digests) != 1:
+            raise ValueError("mixed screened pilot sessions")
+        write(output / "screening_handoff.json", {"schema": "screened-pilot-handoff-v1",
+              "repositories": len(handoffs), "input_digest": next(iter(digests)), "restored": True})
     if backlog_state is not None:
         # run_backlog checks the identity digest before reusing these cumulative counters.
         write(output / "backlog_status.json", backlog_state)

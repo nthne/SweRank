@@ -1,7 +1,7 @@
 name: Navigation pipeline CI
 on:
   push:
-    branches: [integration/navigation-final-20261205]
+    branches: [integration/navigation-final-20261205, feature/navigation-yield-screening]
   pull_request:
     branches: [main]
     paths: ['src/collect/**', 'tests/**', '.github/**']

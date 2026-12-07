@@ -1,0 +1,713 @@
+{
+  "version": "observed-linkage-cost-acquisition-v1",
+  "report_run": 47775209944,
+  "source_run": 47775209944,
+  "full_cache_run": 47682048772,
+  "pool_with_at_least_five_linked_prs": 341,
+  "size_median_kb": 12717,
+  "formula": "min(observed_linked_prs,30)/(1+sqrt(size_kb/pool_size_median))",
+  "purpose": "Acquire AST evidence; not a yield prediction or final pilot ranking.",
+  "features": "Frozen observed linkage and metadata size only; no navigation/target-rank outcome.",
+  "repositories": [
+    {
+      "repo_id": "102246567",
+      "repo": "manrajgrover/halo",
+      "observed_linked_prs": 43,
+      "size_kb": 543,
+      "acquisition_score": 24.862494702076813
+    },
+    {
+      "repo_id": "77538655",
+      "repo": "agronholm/sqlacodegen",
+      "observed_linked_prs": 32,
+      "size_kb": 704,
+      "acquisition_score": 24.28589616728725
+    },
+    {
+      "repo_id": "896146306",
+      "repo": "blazickjp/arxiv-mcp-server",
+      "observed_linked_prs": 61,
+      "size_kb": 1518,
+      "acquisition_score": 22.29660338023679
+    },
+    {
+      "repo_id": "11031844",
+      "repo": "uqfoundation/dill",
+      "observed_linked_prs": 29,
+      "size_kb": 1408,
+      "acquisition_score": 21.759633278888405
+    },
+    {
+      "repo_id": "48129918",
+      "repo": "eclipse-paho/paho.mqtt.python",
+      "observed_linked_prs": 29,
+      "size_kb": 1749,
+      "acquisition_score": 21.15470152141723
+    },
+    {
+      "repo_id": "1310572",
+      "repo": "trentm/python-markdown2",
+      "observed_linked_prs": 56,
+      "size_kb": 2575,
+      "acquisition_score": 20.68989516728311
+    },
+    {
+      "repo_id": "261373023",
+      "repo": "dlr-rm/rl-baselines3-zoo",
+      "observed_linked_prs": 67,
+      "size_kb": 4801,
+      "acquisition_score": 18.582391895756547
+    },
+    {
+      "repo_id": "5021892",
+      "repo": "hgrecco/pint",
+      "observed_linked_prs": 39,
+      "size_kb": 5412,
+      "acquisition_score": 18.155862453258084
+    },
+    {
+      "repo_id": "145103892",
+      "repo": "sovrasov/flops-counter.pytorch",
+      "observed_linked_prs": 20,
+      "size_kb": 160,
+      "acquisition_score": 17.982900185643953
+    },
+    {
+      "repo_id": "62725884",
+      "repo": "kayak/pypika",
+      "observed_linked_prs": 24,
+      "size_kb": 1567,
+      "acquisition_score": 17.764246347639904
+    },
+    {
+      "repo_id": "10176112",
+      "repo": "django-oauth/django-oauth-toolkit",
+      "observed_linked_prs": 35,
+      "size_kb": 6459,
+      "acquisition_score": 17.516478610500435
+    },
+    {
+      "repo_id": "241472873",
+      "repo": "sigma67/ytmusicapi",
+      "observed_linked_prs": 25,
+      "size_kb": 2639,
+      "acquisition_score": 17.175745654819004
+    },
+    {
+      "repo_id": "113248605",
+      "repo": "masoniteframework/masonite",
+      "observed_linked_prs": 31,
+      "size_kb": 7429,
+      "acquisition_score": 17.003758521025787
+    },
+    {
+      "repo_id": "1456590729",
+      "repo": "opensetlabs/openset-llm",
+      "observed_linked_prs": 54,
+      "size_kb": 7613,
+      "acquisition_score": 16.913575470738838
+    },
+    {
+      "repo_id": "278956794",
+      "repo": "django-commons/django-unicorn",
+      "observed_linked_prs": 32,
+      "size_kb": 8993,
+      "acquisition_score": 16.29610923449438
+    },
+    {
+      "repo_id": "6704888",
+      "repo": "django-import-export/django-import-export",
+      "observed_linked_prs": 28,
+      "size_kb": 6633,
+      "acquisition_score": 16.258192997946843
+    },
+    {
+      "repo_id": "201314421",
+      "repo": "learnables/learn2learn",
+      "observed_linked_prs": 30,
+      "size_kb": 9557,
+      "acquisition_score": 16.069429268072998
+    },
+    {
+      "repo_id": "1099382137",
+      "repo": "apache/ossie",
+      "observed_linked_prs": 27,
+      "size_kb": 6006,
+      "acquisition_score": 16.002587145936143
+    },
+    {
+      "repo_id": "257655337",
+      "repo": "trailofbits/graphtage",
+      "observed_linked_prs": 33,
+      "size_kb": 11363,
+      "acquisition_score": 15.422053137408607
+    },
+    {
+      "repo_id": "294947067",
+      "repo": "aapatre/automatic-udemy-course-enroller-get-paid-udemy-courses-for-free",
+      "observed_linked_prs": 19,
+      "size_kb": 713,
+      "acquisition_score": 15.362423317018916
+    },
+    {
+      "repo_id": "142497496",
+      "repo": "liquidctl/liquidctl",
+      "observed_linked_prs": 24,
+      "size_kb": 4254,
+      "acquisition_score": 15.20555183896717
+    },
+    {
+      "repo_id": "224748938",
+      "repo": "d0c-s4vage/lookatme",
+      "observed_linked_prs": 44,
+      "size_kb": 12717,
+      "acquisition_score": 15.0
+    },
+    {
+      "repo_id": "1461163610",
+      "repo": "microsoft/freehand",
+      "observed_linked_prs": 29,
+      "size_kb": 11085,
+      "acquisition_score": 14.997686710541476
+    },
+    {
+      "repo_id": "849218164",
+      "repo": "tailscale-dev/scaletail",
+      "observed_linked_prs": 22,
+      "size_kb": 2814,
+      "acquisition_score": 14.96188869771125
+    },
+    {
+      "repo_id": "997485797",
+      "repo": "overwirehq/claude-code-telegram",
+      "observed_linked_prs": 20,
+      "size_kb": 1547,
+      "acquisition_score": 14.828204110242137
+    },
+    {
+      "repo_id": "323721661",
+      "repo": "lightning-ai/torchmetrics",
+      "observed_linked_prs": 34,
+      "size_kb": 14161,
+      "acquisition_score": 14.596777069066333
+    },
+    {
+      "repo_id": "154956532",
+      "repo": "borgbase/vorta",
+      "observed_linked_prs": 29,
+      "size_kb": 12474,
+      "acquisition_score": 14.5699373182931
+    },
+    {
+      "repo_id": "27086567",
+      "repo": "scrapinghub/dateparser",
+      "observed_linked_prs": 25,
+      "size_kb": 6608,
+      "acquisition_score": 14.52773545775583
+    },
+    {
+      "repo_id": "147219819",
+      "repo": "hydra-ecosystem/omegaconf",
+      "observed_linked_prs": 35,
+      "size_kb": 14512,
+      "acquisition_score": 14.505043958325897
+    },
+    {
+      "repo_id": "23612831",
+      "repo": "flexxui/flexx",
+      "observed_linked_prs": 23,
+      "size_kb": 4573,
+      "acquisition_score": 14.378015813587744
+    },
+    {
+      "repo_id": "65646228",
+      "repo": "mitogen-hq/mitogen",
+      "observed_linked_prs": 30,
+      "size_kb": 15034,
+      "acquisition_score": 14.372711230693639
+    },
+    {
+      "repo_id": "908734690",
+      "repo": "sparfenyuk/mcp-proxy",
+      "observed_linked_prs": 18,
+      "size_kb": 1067,
+      "acquisition_score": 13.957157277164578
+    },
+    {
+      "repo_id": "984742",
+      "repo": "yelp/mrjob",
+      "observed_linked_prs": 67,
+      "size_kb": 16982,
+      "acquisition_score": 13.917332456960022
+    },
+    {
+      "repo_id": "12968651",
+      "repo": "pgmpy/pgmpy",
+      "observed_linked_prs": 33,
+      "size_kb": 18481,
+      "acquisition_score": 13.602303248075296
+    },
+    {
+      "repo_id": "314975143",
+      "repo": "meeb/tubesync",
+      "observed_linked_prs": 27,
+      "size_kb": 12805,
+      "acquisition_score": 13.476725892740035
+    },
+    {
+      "repo_id": "12357974",
+      "repo": "pimutils/khal",
+      "observed_linked_prs": 22,
+      "size_kb": 5162,
+      "acquisition_score": 13.438288073208453
+    },
+    {
+      "repo_id": "1144727401",
+      "repo": "cisco-ai-defense/skill-scanner",
+      "observed_linked_prs": 22,
+      "size_kb": 5717,
+      "acquisition_score": 13.169795132564063
+    },
+    {
+      "repo_id": "227227463",
+      "repo": "pyutils/line_profiler",
+      "observed_linked_prs": 19,
+      "size_kb": 2867,
+      "acquisition_score": 12.882999645457923
+    },
+    {
+      "repo_id": "2113510",
+      "repo": "crossbario/autobahn-python",
+      "observed_linked_prs": 38,
+      "size_kb": 23899,
+      "acquisition_score": 12.653561693786456
+    },
+    {
+      "repo_id": "78797564",
+      "repo": "palantir/python-language-server",
+      "observed_linked_prs": 16,
+      "size_kb": 1019,
+      "acquisition_score": 12.47008549164691
+    },
+    {
+      "repo_id": "301531901",
+      "repo": "s3rius/fastapi-template",
+      "observed_linked_prs": 18,
+      "size_kb": 2518,
+      "acquisition_score": 12.456963669500395
+    },
+    {
+      "repo_id": "133243075",
+      "repo": "dbcli/litecli",
+      "observed_linked_prs": 18,
+      "size_kb": 2665,
+      "acquisition_score": 12.347547008053295
+    },
+    {
+      "repo_id": "920305218",
+      "repo": "vllm-project/production-stack",
+      "observed_linked_prs": 24,
+      "size_kb": 11351,
+      "acquisition_score": 12.340809828280195
+    },
+    {
+      "repo_id": "307098646",
+      "repo": "nielsfaber/alarmo",
+      "observed_linked_prs": 19,
+      "size_kb": 3883,
+      "acquisition_score": 12.237732810526865
+    },
+    {
+      "repo_id": "215773948",
+      "repo": "dreamquark-ai/tabnet",
+      "observed_linked_prs": 21,
+      "size_kb": 6928,
+      "acquisition_score": 12.08220122707892
+    },
+    {
+      "repo_id": "1115482628",
+      "repo": "maxteabag/sqlit",
+      "observed_linked_prs": 43,
+      "size_kb": 28881,
+      "acquisition_score": 11.966485116571654
+    },
+    {
+      "repo_id": "1352324",
+      "repo": "matthewwithanm/django-imagekit",
+      "observed_linked_prs": 17,
+      "size_kb": 2252,
+      "acquisition_score": 11.964958503247287
+    },
+    {
+      "repo_id": "622237147",
+      "repo": "donkie/spoolman",
+      "observed_linked_prs": 22,
+      "size_kb": 9636,
+      "acquisition_score": 11.761721338941387
+    },
+    {
+      "repo_id": "735498",
+      "repo": "celery/kombu",
+      "observed_linked_prs": 22,
+      "size_kb": 10097,
+      "acquisition_score": 11.633726131244543
+    },
+    {
+      "repo_id": "27742208",
+      "repo": "jschneier/django-storages",
+      "observed_linked_prs": 16,
+      "size_kb": 1908,
+      "acquisition_score": 11.5328280734708
+    },
+    {
+      "repo_id": "8788941",
+      "repo": "django-commons/django-push-notifications",
+      "observed_linked_prs": 14,
+      "size_kb": 694,
+      "acquisition_score": 11.348825480051973
+    },
+    {
+      "repo_id": "16354416",
+      "repo": "thp/urlwatch",
+      "observed_linked_prs": 15,
+      "size_kb": 1317,
+      "acquisition_score": 11.348069278054545
+    },
+    {
+      "repo_id": "4652212",
+      "repo": "opensteno/plover",
+      "observed_linked_prs": 28,
+      "size_kb": 27426,
+      "acquisition_score": 11.342688527450179
+    },
+    {
+      "repo_id": "1153190876",
+      "repo": "zilliztech/memsearch",
+      "observed_linked_prs": 28,
+      "size_kb": 27484,
+      "acquisition_score": 11.33556170369048
+    },
+    {
+      "repo_id": "221919379",
+      "repo": "aws-powertools/powertools-lambda-python",
+      "observed_linked_prs": 59,
+      "size_kb": 35352,
+      "acquisition_score": 11.247314052777364
+    },
+    {
+      "repo_id": "588992876",
+      "repo": "griptape-ai/griptape",
+      "observed_linked_prs": 26,
+      "size_kb": 23004,
+      "acquisition_score": 11.087609529151399
+    },
+    {
+      "repo_id": "702880644",
+      "repo": "ggozad/oterm",
+      "observed_linked_prs": 31,
+      "size_kb": 37233,
+      "acquisition_score": 11.06567881156584
+    },
+    {
+      "repo_id": "90264407",
+      "repo": "tslearn-team/tslearn",
+      "observed_linked_prs": 26,
+      "size_kb": 24018,
+      "acquisition_score": 10.950675680704773
+    },
+    {
+      "repo_id": "1176469774",
+      "repo": "knowsuchagency/mcp2cli",
+      "observed_linked_prs": 29,
+      "size_kb": 35803,
+      "acquisition_score": 10.829360927239081
+    },
+    {
+      "repo_id": "10651005",
+      "repo": "cocotb/cocotb",
+      "observed_linked_prs": 22,
+      "size_kb": 13770,
+      "acquisition_score": 10.781259102231774
+    },
+    {
+      "repo_id": "276901861",
+      "repo": "sktime/pytorch-forecasting",
+      "observed_linked_prs": 36,
+      "size_kb": 40593,
+      "acquisition_score": 10.765713879572058
+    },
+    {
+      "repo_id": "24484622",
+      "repo": "qlustered/deepdiff",
+      "observed_linked_prs": 16,
+      "size_kb": 3566,
+      "acquisition_score": 10.460665022128806
+    },
+    {
+      "repo_id": "47077067",
+      "repo": "scikit-learn-contrib/category_encoders",
+      "observed_linked_prs": 33,
+      "size_kb": 46657,
+      "acquisition_score": 10.290080633157741
+    },
+    {
+      "repo_id": "34604098",
+      "repo": "cantools/cantools",
+      "observed_linked_prs": 17,
+      "size_kb": 5517,
+      "acquisition_score": 10.249257330170241
+    },
+    {
+      "repo_id": "9171234",
+      "repo": "joke2k/django-environ",
+      "observed_linked_prs": 13,
+      "size_kb": 926,
+      "acquisition_score": 10.237476027024119
+    },
+    {
+      "repo_id": "5473383",
+      "repo": "keleshev/schema",
+      "observed_linked_prs": 12,
+      "size_kb": 399,
+      "acquisition_score": 10.194279075154467
+    },
+    {
+      "repo_id": "20037651",
+      "repo": "jazzband/django-silk",
+      "observed_linked_prs": 18,
+      "size_kb": 7719,
+      "acquisition_score": 10.117526336513395
+    },
+    {
+      "repo_id": "911666237",
+      "repo": "thewh1teagle/kokoro-onnx",
+      "observed_linked_prs": 12,
+      "size_kb": 449,
+      "acquisition_score": 10.101845507288974
+    },
+    {
+      "repo_id": "163906234",
+      "repo": "sdatkinson/neural-amp-modeler",
+      "observed_linked_prs": 34,
+      "size_kb": 50961,
+      "acquisition_score": 9.993912286581335
+    },
+    {
+      "repo_id": "14794390",
+      "repo": "phillipberndt/autorandr",
+      "observed_linked_prs": 12,
+      "size_kb": 565,
+      "acquisition_score": 9.910956599731385
+    },
+    {
+      "repo_id": "564058707",
+      "repo": "timhutton/twitter-archive-parser",
+      "observed_linked_prs": 11,
+      "size_kb": 209,
+      "acquisition_score": 9.750062731382341
+    },
+    {
+      "repo_id": "149890803",
+      "repo": "saga-soft/novelwriter",
+      "observed_linked_prs": 51,
+      "size_kb": 55355,
+      "acquisition_score": 9.72023593051379
+    },
+    {
+      "repo_id": "205875548",
+      "repo": "astanin/python-tabulate",
+      "observed_linked_prs": 12,
+      "size_kb": 783,
+      "acquisition_score": 9.61434231982716
+    },
+    {
+      "repo_id": "1146989733",
+      "repo": "cocoindex-io/cocoindex-code",
+      "observed_linked_prs": 12,
+      "size_kb": 804,
+      "acquisition_score": 9.588947666550187
+    },
+    {
+      "repo_id": "731792488",
+      "repo": "skfolio/skfolio",
+      "observed_linked_prs": 21,
+      "size_kb": 18594,
+      "acquisition_score": 9.505752071615513
+    },
+    {
+      "repo_id": "16944764",
+      "repo": "lepture/mistune",
+      "observed_linked_prs": 13,
+      "size_kb": 1800,
+      "acquisition_score": 9.446152013849096
+    },
+    {
+      "repo_id": "212154430",
+      "repo": "nicoboss/nsz",
+      "observed_linked_prs": 13,
+      "size_kb": 1891,
+      "acquisition_score": 9.382118470808754
+    },
+    {
+      "repo_id": "36759907",
+      "repo": "graphistry/pygraphistry",
+      "observed_linked_prs": 36,
+      "size_kb": 61578,
+      "acquisition_score": 9.373549021205351
+    },
+    {
+      "repo_id": "14829536",
+      "repo": "pydata/numexpr",
+      "observed_linked_prs": 14,
+      "size_kb": 3113,
+      "acquisition_score": 9.36603320262262
+    },
+    {
+      "repo_id": "222118751",
+      "repo": "alexxit/sonofflan",
+      "observed_linked_prs": 15,
+      "size_kb": 4721,
+      "acquisition_score": 9.3208756454359
+    },
+    {
+      "repo_id": "1347394075",
+      "repo": "whitecircle/halo",
+      "observed_linked_prs": 55,
+      "size_kb": 66019,
+      "acquisition_score": 9.150627159922397
+    },
+    {
+      "repo_id": "2734482",
+      "repo": "cobbler/cobbler",
+      "observed_linked_prs": 64,
+      "size_kb": 68488,
+      "acquisition_score": 9.034299313600599
+    },
+    {
+      "repo_id": "199366418",
+      "repo": "prabhupant/python-ds",
+      "observed_linked_prs": 11,
+      "size_kb": 607,
+      "acquisition_score": 9.027677064128097
+    },
+    {
+      "repo_id": "1266463689",
+      "repo": "huggingface/tau",
+      "observed_linked_prs": 19,
+      "size_kb": 16478,
+      "acquisition_score": 8.88552868722424
+    },
+    {
+      "repo_id": "14116604",
+      "repo": "rasterio/rasterio",
+      "observed_linked_prs": 22,
+      "size_kb": 28019,
+      "acquisition_score": 8.855463492651912
+    },
+    {
+      "repo_id": "472623",
+      "repo": "nschloe/tikzplotlib",
+      "observed_linked_prs": 13,
+      "size_kb": 2791,
+      "acquisition_score": 8.852713799401386
+    },
+    {
+      "repo_id": "1998014",
+      "repo": "diaoul/subliminal",
+      "observed_linked_prs": 21,
+      "size_kb": 24256,
+      "acquisition_score": 8.819545881450068
+    },
+    {
+      "repo_id": "244234763",
+      "repo": "tfranzel/drf-spectacular",
+      "observed_linked_prs": 12,
+      "size_kb": 1710,
+      "acquisition_score": 8.780301807267875
+    },
+    {
+      "repo_id": "1187014628",
+      "repo": "can4hou6joeng4/boss-agent-cli",
+      "observed_linked_prs": 39,
+      "size_kb": 74308,
+      "acquisition_score": 8.778933449366033
+    },
+    {
+      "repo_id": "1153178500",
+      "repo": "jgravelle/jcodemunch-mcp",
+      "observed_linked_prs": 28,
+      "size_kb": 61402,
+      "acquisition_score": 8.757256465250459
+    },
+    {
+      "repo_id": "12085960",
+      "repo": "hynek/structlog",
+      "observed_linked_prs": 15,
+      "size_kb": 6730,
+      "acquisition_score": 8.683217900050433
+    },
+    {
+      "repo_id": "588734673",
+      "repo": "greghesp/ha-bambulab",
+      "observed_linked_prs": 26,
+      "size_kb": 50643,
+      "acquisition_score": 8.679477908984019
+    },
+    {
+      "repo_id": "649955694",
+      "repo": "amberljc/llmsys-paperlist",
+      "observed_linked_prs": 16,
+      "size_kb": 9103,
+      "acquisition_score": 8.667118469428393
+    },
+    {
+      "repo_id": "39841700",
+      "repo": "beeware/briefcase",
+      "observed_linked_prs": 18,
+      "size_kb": 15135,
+      "acquisition_score": 8.608588962517281
+    },
+    {
+      "repo_id": "4361634",
+      "repo": "sublimetext-markdown/markdownediting",
+      "observed_linked_prs": 14,
+      "size_kb": 5471,
+      "acquisition_score": 8.454590677730872
+    },
+    {
+      "repo_id": "695461",
+      "repo": "viewflow/django-fsm",
+      "observed_linked_prs": 10,
+      "size_kb": 481,
+      "acquisition_score": 8.371827316229481
+    },
+    {
+      "repo_id": "124593057",
+      "repo": "wemake-services/wemake-python-styleguide",
+      "observed_linked_prs": 17,
+      "size_kb": 13689,
+      "acquisition_score": 8.343505253109049
+    },
+    {
+      "repo_id": "56404753",
+      "repo": "jslee02/awesome-robotics-libraries",
+      "observed_linked_prs": 10,
+      "size_kb": 551,
+      "acquisition_score": 8.277094762765168
+    },
+    {
+      "repo_id": "16058979",
+      "repo": "pynamodb/pynamodb",
+      "observed_linked_prs": 12,
+      "size_kb": 2621,
+      "acquisition_score": 8.25318200472902
+    },
+    {
+      "repo_id": "15493723",
+      "repo": "kiminewt/pyshark",
+      "observed_linked_prs": 10,
+      "size_kb": 572,
+      "acquisition_score": 8.250260685394805
+    }
+  ]
+}
