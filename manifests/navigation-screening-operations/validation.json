@@ -27,7 +27,12 @@
   },
   "ast_screening": {
     "run_id": "47776855829",
-    "status": "IN_PROGRESS",
+    "status": "CHECKPOINT_PARTIAL",
+    "confirmed_raw": 178,
+    "pilot_eligible_repositories": 13,
+    "budget_partial_repositories": 18,
+    "failed_repositories": 0,
+    "resume_run_id": "47824294987",
     "initial_frontier": 100,
     "reviewed_followup_frontier": 341,
     "scope": "Bounded shared AST validation; no graph or embedding evaluation."
@@ -64,5 +69,6 @@
   "pilot_50": "NOT_RUN",
   "scale_readiness": "NOT_EVALUATED",
   "full_expansion": "NOT_STARTED",
+  "full_expansion_authorized_if_scale_pass": true,
   "input_digest": "6683b5ac8cca8ed3ea47ddd497cc0bee463d427529a6e366d16445dffe18d47c"
 }

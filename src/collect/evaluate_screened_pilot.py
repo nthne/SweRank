@@ -155,6 +155,8 @@ def evaluate(manifest_path, baseline, report, ranking, reuse, output):
               "evaluated_case_distribution": dict(Counter(r.get("result", {}).get("case") for r in new if r["valid"])),
               "global_canonical_hop_distribution": summary.get("canonical_hop_distribution"),
               "input_digest": manifest["input_digest"], "baseline_run": manifest["baseline_run"],
+              "pilot_manifest_sha256": sha(manifest_path), "pilot_report_sha256": sha(report/"unique_issues.jsonl"),
+              "pilot_inventory_sha256": sha(report/"inventory.csv"), "ranking_sha256": sha(ranking/"repository_ranking.jsonl"),
               "selection_bias": "Top 50 are selected by screening; confirmed cache yield is not independent prediction validation.",
               "review_decision": "Scale only after PASS; retain every zero-yield repository in the denominator."}
     output.mkdir(parents=True, exist_ok=True)

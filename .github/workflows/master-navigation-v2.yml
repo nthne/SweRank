@@ -56,6 +56,7 @@ jobs:
       - run: python -m unittest discover -s tests -p 'test_prepare_navigation_expansion.py' -v
       - run: python -m unittest discover -s tests -p 'test_prepare_navigation_pilot.py' -v
       - run: python -m unittest discover -s tests -p 'test_screened_pilot.py' -v
+      - run: python -m unittest discover -s tests -p 'test_screened_expansion.py' -v
   manifest:
     needs: tests
     runs-on: ubuntu-latest
@@ -107,8 +108,11 @@ jobs:
         run: |
           python - <<'PY'
           import json
+          import sys
+          sys.path.insert(0,'src/collect')
+          from prepare_screened_expansion import goal_complete
           r=json.load(open('last-global-report/summary.json'))
-          assert not r.get('goal_reached'), 'Selected goal reached; no additional crawl is needed'
+          assert not goal_complete(r), 'Validated selected goal reached with no pending work; no additional batch is needed'
           PY
       - name: Restore frozen candidate list and model revision
         uses: actions/download-artifact@v4
@@ -249,7 +253,7 @@ jobs:
             const artifact=pin.artifacts.find(a=>a.name===name);
             if(!artifact)throw Error('Missing pinned screening handoff');
             const {data:run}=await github.rest.actions.getWorkflowRun({...context.repo,run_id:Number(pin.run_id)});
-            if(run.path!=='.github/workflows/navigation-screening.yml'||run.status!=='completed'||run.conclusion!=='success'||run.head_sha!==pin.head_sha)throw Error('Invalid pilot preparation run');
+            if(!['.github/workflows/navigation-screening.yml','.github/workflows/navigation-expansion-prepare.yml'].includes(run.path)||run.status!=='completed'||run.conclusion!=='success'||run.head_sha!==pin.head_sha)throw Error('Invalid screened preparation run');
             const {data:live}=await github.rest.actions.getArtifact({...context.repo,artifact_id:artifact.id});
             if(live.name!==name||live.digest!==artifact.digest||live.expired)throw Error('Pinned handoff artifact changed');
             const {DefaultArtifactClient}=require(path.join(process.env.RUNNER_TEMP,'navigation-artifact-client/node_modules/@actions/artifact'));
@@ -450,7 +454,7 @@ jobs:
           import json,os
           from pathlib import Path
           batch=Path('frozen-pilot/batch.json')
-          if batch.exists() and json.load(batch.open()).get('screening_handoff_schema'):
+          if batch.exists() and json.load(batch.open()).get('scope')=='screened_pilot':
               run=json.load(open('frozen-pilot/handoff_artifacts.json'))['run_id']
               with open(os.environ['GITHUB_OUTPUT'],'a') as f:f.write('preparation_run='+str(run)+'\n')
           PY

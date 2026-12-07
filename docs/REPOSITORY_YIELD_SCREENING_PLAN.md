@@ -27,6 +27,10 @@ Evidence sớm từ 8 shard AST đã kết thúc: 34 repo có log kết quả, 7
 
 Evidence tổng hợp đã commit tại `manifests/navigation-screening-operations/validation.json`. Trạng thái tổng thể vẫn SCREENING_IN_PROGRESS; chưa freeze/chạy pilot 50, chưa có scale gate thực nghiệm và chưa chạy full expansion. [PR #8](https://github.com/nthne/SweRank/pull/8) đã merge frontier 341; source/workflow/tests không đổi so với CI 139 tests.
 
+Lượt AST đầu `47776855829` đã kết thúc với đủ 20 cache checkpoints: 178 raw confirmed, 13 repo eligible, 18 PARTIAL do budget và không có FAILED. [Resume 47824294987](https://github.com/nthne/SweRank/actions/runs/47824294987) đang chạy với budget 900 requests/shard. Chưa đủ 50 repo để freeze pilot; nếu frontier 100 chưa đủ thì mở rộng 341, rồi chỉ deepen có kiểm soát tới 200 linked PR / 20 pages nếu vẫn thiếu. Repo đã quota 10 tái sử dụng checkpoint, không mở thêm history.
+
+Người dùng đã yêu cầu chạy pilot 50, kiểm kết quả rồi tự chạy full expansion nếu đạt. Đường full expansion bổ sung workflow `navigation-expansion-prepare.yml`: kiểm lại PASS từ chính frozen manifest/report/ranking/reuse receipts, pin checksum và đối chiếu baseline mới nhất chứa nguyên mọi validated row trước đó. Chỉ sau đó mới freeze batch 50–100 repo chưa xử lý và chuyển cache qua cùng adapter. Mỗi batch phải giữ protocol, không overlap, pending/integrity/benchmark errors bằng 0; projection selected của pool còn lại được kiểm lại theo tiến độ thật. HOLD không mở batch tiếp. Nếu đã đủ 1.000 selected nhưng run còn pending thì hoàn tất batch đang chạy trước khi dừng; giữ cả phần vượt goal. Đây là implementation/validation cho conditional execution, không phải kết quả pilot hoặc full expansion đã chạy.
+
 ## 1. Mục tiêu và baseline
 
 | Metric | Giá trị |
@@ -281,18 +285,20 @@ Dừng ở ranh giới batch/run khi >=1.000 validated selected unique issues; k
 
 ## 13. CLI và workflow contract
 
-Các lệnh screening sau là interface cần triển khai, chưa có trên main:
+Các lệnh dùng frozen input/checkpoint; `--ranking` và `--output` ở đây là thư mục:
 
 ```bash
-python src/collect/crawl_navigation.py screen --input manifests/navigation-expansion-001 --baseline-run 47664803843 --quota 10 --output dataset/screening-001
+python src/collect/crawl_navigation.py screen --input screening-input/candidates --baseline-report screening-input/baseline --baseline-run 47664803843 --exclusions screening-input/exclusions.json --quota 10 --stage exact --linked-budget 30 --output dataset/screening-001
 python src/collect/crawl_navigation.py rank-screened --screening dataset/screening-001 --output dataset/screening-001/ranking
-python src/collect/prepare_screened_pilot.py --ranking dataset/screening-001/ranking/repository_ranking.csv --count 50 --output dataset/pilot-screened-001
-python src/collect/evaluate_screened_pilot.py --pilot dataset/pilot-screened-001 --report dataset/reports-pilot --output dataset/pilot-screened-001/scale_readiness.json
+python src/collect/prepare_screened_pilot.py --ranking dataset/screening-001/ranking --screening dataset/screening-001 --frozen screening-input --cache-provenance screening-cache/download_provenance.json --output dataset/pilot-screened-001
+python src/collect/evaluate_screened_pilot.py --manifest dataset/pilot-screened-001/master-input/pilot_manifest.json --baseline screening-input/baseline --report dataset/reports-pilot --ranking dataset/screening-001/ranking --reuse indexes/*/pilot_reuse.json --output dataset/pilot-readiness
 ```
 
 `navigation-screening.yml`: manual dispatch, mode metadata/prs/rank/pilot_prepare, frozen input, screening_run, max requests, shard scope, budget, resume source. CI và identity validation trước screening. Publish compact report + cache artifact, không upload secret.
 
 Adapter tạo `master-input` và `navigation-baseline` tương thích `master-navigation-v2.yml` và chuyển cache hợp lệ. Sau adapter validation, dùng workflow expansion hiện có: `mode=expansion`, `input_run=<frozen pilot/batch run>`, `primary_run=0` cho fresh, `primary_run=<latest compatible run>` cho resume. Không truyền screening artifact chưa chuyển đổi như raw checkpoint.
+
+`navigation-expansion-prepare.yml` nhận `source_run=<complete screening>`, `baseline_run=<latest complete evaluation>`, `gate_run=<pilot PASS>`, `batch_number`, `count=50..100`. Workflow độc lập này kiểm/recompute gate trước khi xuất handoff, không chạy model. Sau khi preparation thành công mới dispatch master với fresh `primary_run=0`; các lần resume giữ cùng input/batch và checkpoint mới nhất. Gate report gắn checksum manifest, ranking, canonical issues và inventory; không chấp nhận đổi nhãn HOLD thành PASS.
 
 ## 14. Kiểm thử
 

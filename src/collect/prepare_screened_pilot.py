@@ -89,30 +89,57 @@ def validate_repository(root, prediction, excluded):
     return rows, progress
 
 
-def prepare(ranking, screening, frozen, output, cache_provenance):
+def choose_batch(ranked, old_ids, old_names, excluded, count):
+    available = [r for r in ranked if r["pilot_eligible"] and r["tier"] in ("A", "B", "C")
+                 and r["status"] not in ("PARTIAL", "FAILED", "REJECTED", "ALREADY_PROCESSED")
+                 and str(r["repo_id"]) not in old_ids and r["repo"] not in old_names
+                 and not excluded.matches(r["repo_id"], r["repo"])]
+    if len(available) < count:
+        raise ValueError(f"HOLD: fewer than {count} eligible new repositories; continue screening")
+    return available[:count]
+
+
+def prepare(ranking, screening, frozen, output, cache_provenance, *, count=50,
+            scope="screened_pilot", baseline=None, baseline_run=None, gate=None, batch_id=None):
     ranking, screening, frozen, output = map(Path, (ranking, screening, frozen, output))
     verify_files(ranking, read(ranking/"checksums.json"))
     summary = read(ranking/"screening_summary.json")
     if summary["status"] != "COMPLETE" or summary["repositories"] != 1400 or summary["ranking_version"] != VERSION:
         raise ValueError("pilot requires complete frozen screening of 1400 repositories")
     ranked = [json.loads(s) for s in (ranking/"repository_ranking.jsonl").read_text(encoding="utf8").splitlines() if s]
-    selected = [r for r in ranked if r["pilot_eligible"]][:50]
-    if len(selected) != 50:
-        raise ValueError("HOLD: fewer than 50 eligible new repositories; continue screening")
+    if scope == "screened_pilot":
+        if count != 50 or gate is not None:
+            raise ValueError("pilot requires exactly 50 repositories")
+    elif scope == "screened_expansion":
+        if (not 50 <= count <= 100 or not gate or gate.get("decision") != "PASS"
+                or gate.get("verified") is not True or gate.get("input_digest") != summary["input_digest"]
+                or gate.get("ranking_sha256") != sha(ranking/"repository_ranking.jsonl")):
+            raise ValueError("full expansion requires a verified PASS gate and a batch of 50-100 repositories")
+    else:
+        raise ValueError("unknown screened collection scope")
     if len({str(r["repo_id"]) for r in ranked}) != 1400 or any(r["input_digest"] != summary["input_digest"] for r in ranked):
         raise ValueError("ranking identity or input digest mismatch")
-    baseline = frozen/"baseline"; report = read(baseline/"summary.json")
+    baseline = Path(baseline) if baseline is not None else frozen/"baseline"
+    report = read(baseline/"summary.json")
     protocol_check(report["retrieval_protocol"])
     if any(report[k] for k in ("missing_shards", "backlog_pending", "integrity_errors", "benchmark_overlap")):
         raise ValueError("baseline is incomplete")
+    if report["selected_unique_issues"] >= 1000:
+        raise ValueError("selected goal reached; stop expansion")
+    if scope == "screened_expansion" and (gate.get("baseline_sha256") != sha(baseline/"unique_issues.jsonl")
+            or gate.get("baseline_inventory_sha256") != sha(baseline/"inventory.csv")):
+        raise ValueError("expansion baseline changed after scale gate verification")
     excluded_manifest = read(frozen/"exclusions.json"); require_resolved(excluded_manifest)
     excluded = Exclusions([excluded_manifest])
     with (baseline/"inventory.csv").open(encoding="utf8", newline="") as stream:
         old = [r for r in csv.DictReader(stream) if r["collection_status"] != "unstarted"]
     old_ids = {r["repo_id"] for r in old}; old_names = {r["repo"].lower() for r in old}
-    if any(str(r["repo_id"]) in old_ids or r["repo"] in old_names or excluded.matches(r["repo_id"], r["repo"])
-           or r["tier"] not in ("A", "B", "C") or r["status"] in ("PARTIAL", "FAILED", "REJECTED", "ALREADY_PROCESSED") for r in selected):
-        raise ValueError("pilot contains old, excluded or unfinished repositories")
+    with (baseline/"unique_issues.jsonl").open(encoding="utf8") as stream:
+        for line in stream:
+            if line.strip():
+                previous = json.loads(line)["row"]
+                old_ids.add(str(previous["repo_id"])); old_names.add(previous["repo"].lower())
+    selected = choose_batch(ranked, old_ids, old_names, excluded, count)
     if output.exists():
         raise ValueError("frozen pilot output must not exist")
     cache_shards = shards(screening)
@@ -127,13 +154,15 @@ def prepare(ranking, screening, frozen, output, cache_provenance):
     with tempfile.TemporaryDirectory(prefix="screened-pilot-", dir=output.parent) as temporary:
         stage = Path(temporary)/"ready"; stage.mkdir()
         master = stage/"master-input"; master.mkdir()
-        manifest = {"schema": HANDOFF, "created_at": now(), "count": 50, "quota": 10,
-                    "baseline_run": read(frozen/"session.json")["baseline_run"],
+        manifest = {"schema": HANDOFF, "created_at": now(), "count": count, "quota": 10, "scope": scope,
+                    "baseline_run": str(baseline_run or read(frozen/"session.json")["baseline_run"]),
                     "input_digest": summary["input_digest"], "ranking_version": VERSION,
                     "ranking_sha256": sha(ranking/"repository_ranking.jsonl"),
                     "baseline_sha256": sha(baseline/"unique_issues.jsonl"),
                     "baseline_inventory_sha256": sha(baseline/"inventory.csv"),
                     "retrieval_protocol": report["retrieval_protocol"], "repositories": selected}
+        if gate is not None:
+            manifest["scale_gate"] = gate
         for shard in range(20):
             handoff = stage/"handoff"/str(shard); handoff.mkdir(parents=True)
             entries = []
@@ -162,8 +191,8 @@ def prepare(ranking, screening, frozen, output, cache_provenance):
         if (master/"model_revision.txt").read_text().strip() != MODEL_REVISION:
             raise ValueError("frozen pilot model revision differs")
         write(master/"pilot_manifest.json", manifest)
-        write(master/"batch.json", {"batch_id": "expansion-screened-pilot-001", "scope": "screened_pilot",
-              "screening_handoff_schema": HANDOFF, "max_issues_per_repo": 10, "candidate_count": 50,
+        write(master/"batch.json", {"batch_id": batch_id or "expansion-screened-pilot-001", "scope": scope,
+              "screening_handoff_schema": HANDOFF, "max_issues_per_repo": 10, "candidate_count": count,
               "candidate_file_sha256": sha(master/"candidates.txt"), "baseline_selected": report["selected_unique_issues"],
               "pilot_manifest_sha256": sha(master/"pilot_manifest.json")})
         shutil.copytree(baseline, stage/"navigation-baseline")
