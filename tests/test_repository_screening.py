@@ -120,6 +120,13 @@ class RepositoryScreeningTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "stable ID"):
             screen_metadata(self.candidate, ScreeningClient(self.root/"new", RequestBudget(2,30), request=self.request), self.excluded, set(), set())
 
+    def test_disabled_pull_requests_are_unavailable_not_exhausted_zero(self):
+        self.metadata["has_pull_requests"] = False
+        result = screen_metadata(self.candidate, self.client(), self.excluded, set(), set())
+        self.assertEqual((result["status"], result["stop_reason"]), ("REJECTED", "pull_requests_disabled"))
+        self.assertIsNone(result["observed_linked_prs"])
+        self.assertEqual(self.calls, ["/repositories/1"])
+
     def test_audit_recovers_truncated_tail_and_valid_unterminated_record(self):
         record = {"pr_number": 3, "status": "rejected", "reason": "function_count_2", "rows": []}
         path = self.root/"pr_audit.jsonl"

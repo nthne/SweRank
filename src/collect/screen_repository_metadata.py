@@ -25,12 +25,14 @@ def screen_metadata(candidate, client, exclusions, prior_ids, prior_names):
         raise ValueError("repository stable ID mismatch")
     name = meta["full_name"].lower()
     reason = "benchmark_overlap" if exclusions.matches(rid, name) else (
+        "pull_requests_disabled" if meta.get("has_pull_requests") is False else (
         "repository_quality_gate" if any(meta.get(k) for k in ("private", "fork", "archived", "disabled"))
         or meta.get("language") != "Python" or not meta.get("has_issues")
-        or meta.get("stargazers_count", 0) < 100 or meta.get("size", 150001) > 150000 else None)
+        or meta.get("stargazers_count", 0) < 100 or meta.get("size", 150001) > 150000 else None))
     write(client.root / "repository.json", meta)
     return {**row, "repo": name, "url": meta["html_url"], "language": meta.get("language"),
             "stars": meta.get("stargazers_count"), "size_kb": meta.get("size"),
             "created_at": meta.get("created_at"), "pushed_at": meta.get("pushed_at"),
-            "has_issues": meta.get("has_issues"), "status": "REJECTED" if reason else "METADATA_READY",
+            "has_issues": meta.get("has_issues"), "has_pull_requests": meta.get("has_pull_requests"),
+            "status": "REJECTED" if reason else "METADATA_READY",
             "stop_reason": reason, "aliases": sorted({candidate["repo"], name})}

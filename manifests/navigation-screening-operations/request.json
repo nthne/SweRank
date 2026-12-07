@@ -1,11 +1,12 @@
 {
   "mode": "prs",
-  "source_run": "0",
+  "source_run": "47682048772",
   "baseline_run": "47664803843",
   "session": "screening-001",
   "linked_budget": "0",
   "pr_pages": "1",
   "max_requests": "200",
   "max_seconds": "4200",
-  "only_manifest": ""
+  "only_manifest": "",
+  "shards": [18]
 }

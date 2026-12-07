@@ -73,7 +73,7 @@ def export(screening, output, expected_count=1400, selected_yield=202/1640):
                             for row in items)
     csv_file("repository_ranking.csv", ranked)
     csv_file("repository_metadata.csv", ranked, ["repo_id", "repo", "url", "pool", "language", "stars",
-             "size_kb", "created_at", "pushed_at", "has_issues", "closed_issue_count", "merged_pr_count",
+             "size_kb", "created_at", "pushed_at", "has_issues", "has_pull_requests", "closed_issue_count", "merged_pr_count",
              "observed_prs", "observed_merged_prs", "observed_linked_prs", "status", "provenance"])
     csv_file("insufficient_evidence.csv", [r for r in ranked if r["tier"] == "Unknown"])
     csv_file("rejected_repositories.csv", [r for r in ranked if r["tier"] == "Excluded"])
