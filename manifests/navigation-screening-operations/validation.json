@@ -9,7 +9,7 @@
     "conclusion": "success",
     "unit_tests": 139,
     "compileall": "PASS",
-    "actionlint": "PASS"
+    "actionlint_local": "PASS"
   },
   "lightweight_screening": {
     "run_id": "47775209944",
