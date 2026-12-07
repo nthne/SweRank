@@ -1,0 +1,68 @@
+{
+  "status": "SCREENING_IN_PROGRESS",
+  "evidence_date": "2026-12-07",
+  "implementation_merge": "6bf10120568f1363bf5922cde4432869d385a198",
+  "accepted_view_fix_merge": "7ad3b083ee5d248d6cf7715c0f5233530b7fffe9",
+  "wider_frontier_merge": "4bdaf2b20695e2ab14f8721207c26f2f6d2ecf0a",
+  "ci": {
+    "run_id": "47781133623",
+    "conclusion": "success",
+    "unit_tests": 139,
+    "compileall": "PASS",
+    "actionlint_local": "PASS"
+  },
+  "lightweight_screening": {
+    "run_id": "47775209944",
+    "full_cache_run": "47682048772",
+    "status": "COMPLETE",
+    "repositories": 1400,
+    "status_counts": {
+      "EXHAUSTED_ZERO": 609,
+      "INSUFFICIENT_EVIDENCE": 770,
+      "ALREADY_PROCESSED": 20,
+      "REJECTED": 1
+    },
+    "rejection_reason": "pull_requests_disabled",
+    "scope": "At most 100 closed PR headers per new repository; zero in observed scope is not a proof beyond that scope."
+  },
+  "ast_screening": {
+    "run_id": "47776855829",
+    "status": "IN_PROGRESS",
+    "initial_frontier": 100,
+    "reviewed_followup_frontier": 341,
+    "scope": "Bounded shared AST validation; no graph or embedding evaluation."
+  },
+  "real_handoff_validation": {
+    "run_id": "47776855829",
+    "artifact": "screening-cache-0",
+    "repo_id": "276901861",
+    "repo": "sktime/pytorch-forecasting",
+    "canonical_raw": 7,
+    "status": "PASS",
+    "http_requests": 0,
+    "source_cache_unchanged": true,
+    "scope": "Shared patch/AST/source/query/audit validator only; partial repositories remain ineligible for pilot handoff."
+  },
+  "frozen_main_replay": {
+    "run_id": "47781575693",
+    "conclusion": "success",
+    "jobs_passed": 4,
+    "instance_id": "e24647c8c4c4379de332436457f8cc9e9f452b3f84e116772650c6c8b0fbba5c",
+    "nodes": 39,
+    "raw_paths": 1,
+    "target_rank": 1,
+    "max_score_difference": 8.940696716308594e-08,
+    "scope": "Isolated frozen issue replay; original dataset evaluation files preserved."
+  },
+  "baseline": {
+    "run_id": "47664803843",
+    "evaluated_unique": 1640,
+    "selected_unique_issues": 202,
+    "shortfall": 798,
+    "pending": 0
+  },
+  "pilot_50": "NOT_RUN",
+  "scale_readiness": "NOT_EVALUATED",
+  "full_expansion": "NOT_STARTED",
+  "input_digest": "6683b5ac8cca8ed3ea47ddd497cc0bee463d427529a6e366d16445dffe18d47c"
+}
