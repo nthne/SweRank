@@ -1,0 +1,20 @@
+{
+  "version": "observed-linkage-cost-acquisition-v1",
+  "report_run": "47775209944",
+  "report_sha256": "bc97cc893fdd7d86205fa13a0fab0a7a15b4938f33df75077e6ed13119a1b85c",
+  "input_digest": "6683b5ac8cca8ed3ea47ddd497cc0bee463d427529a6e366d16445dffe18d47c",
+  "repository_count": 341,
+  "sha256_lf": "25dcb636472f8ed965be09277e147584550d53a49863e8c3815fe68ca0c033fa",
+  "size_median_kb": 12717,
+  "formula": "min(observed_linked_prs,30)/(1+sqrt(size_kb/pool_size_median))",
+  "features": "Frozen linkage/size metadata before AST/navigation outcomes; no target ranks.",
+  "trigger": "Only after the initial 100 have complete evidence and fewer than 50 eligible repositories.",
+  "budget": {
+    "linked_prs": 30,
+    "pr_pages": 1,
+    "http_attempts_per_shard": 900,
+    "max_parallel": 4,
+    "interval_seconds": 4
+  },
+  "purpose": "Widen evidence acquisition; not the final top-50 pilot. Stop for unexpected errors or unresolved budget checkpoints."
+}
