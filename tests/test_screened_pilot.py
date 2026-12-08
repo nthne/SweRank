@@ -187,13 +187,13 @@ class ScreenedPilotTests(unittest.TestCase):
             for issue in range(count):
                 current.append({"row": {"repo_id": rid, "repo": prediction["repo"], "issue_number": issue}, "valid": True,
                                 "selection": {"index": {"informative_states": 1}} if issue < selected_per_repo else None})
-            inventory.append({"repo_id": rid, "collection_status": "completed_scope", "pending": 0})
+            inventory.append({"repo_id": rid, "repo": prediction["repo"], "collection_status": "completed_scope", "pending": 0})
             receipts.append({"repo_id": rid, "schema": HANDOFF, "input_digest": manifest["input_digest"],
                              "cached_rows_retained": True, "confirmed_from_cache": count,
                              "canonical_from_cache": count, "incremental_raw": 0, "timed_evaluations": count})
         jsonl(report/"unique_issues.jsonl", current)
         with (report/"inventory.csv").open("w", encoding="utf8", newline="") as stream:
-            writer = csv.DictWriter(stream, fieldnames=["repo_id", "collection_status", "pending"])
+            writer = csv.DictWriter(stream, fieldnames=["repo_id", "repo", "collection_status", "pending"])
             writer.writeheader(); writer.writerows(inventory)
         summary = read(baseline/"summary.json")
         summary.update(raw_unique=len(current), evaluated_unique=len(current), selected_unique_issues=1+50*selected_per_repo)
