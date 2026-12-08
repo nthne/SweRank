@@ -18,4 +18,5 @@ jobs:
           python-version: '3.11'
       - run: pip install numpy
       - run: python -m compileall -q src/collect
+      - run: node --test tests/test_navigation_artifact_inventory.cjs
       - run: python -m unittest discover -s tests -v
