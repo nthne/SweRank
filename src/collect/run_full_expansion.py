@@ -1,5 +1,6 @@
 """Durable remote expansion controller: finish batches, then discover until 1000 selected."""
 import argparse
+import csv
 import hashlib
 import io
 import json
@@ -57,10 +58,18 @@ class GitHub:
                 time.sleep(10)
 
     def artifacts(self, run):
-        result = self.api(f"actions/runs/{run}/artifacts?per_page=100")
-        if result["total_count"] > 100:
-            raise ValueError("artifact pagination requires inspection")
-        return result["artifacts"]
+        artifacts, page = [], 1
+        while True:
+            result = self.api(f"actions/runs/{run}/artifacts?per_page=100&page={page}")
+            artifacts.extend(result["artifacts"])
+            if len(artifacts) >= result["total_count"]:
+                break
+            if not result["artifacts"]:
+                raise ValueError("incomplete artifact pagination")
+            page += 1
+        if len({a["id"] for a in artifacts}) != len(artifacts) or len(artifacts) != result["total_count"]:
+            raise ValueError("artifact inventory changed during pagination")
+        return artifacts
 
     def download(self, run, name, root):
         directory = Path(root)/f"{run}-{name}"
@@ -109,6 +118,8 @@ def advance(state, github, root):
         validate_screening_checkpoint(read(ranking/"screening_summary.json"), ranked)
         frozen = github.download(state["baseline_run"], "master-input", root)
         old_names = {r["row"]["repo"].lower() for r in rows.values()}
+        with (baseline/"inventory.csv").open(encoding="utf8", newline="") as stream:
+            old_names.update(r["repo"].lower() for r in csv.DictReader(stream) if r["collection_status"] != "unstarted")
         available = available_repositories(ranked, processed_ids(baseline, rows.values()), old_names,
                                            Exclusions([read(frozen/"exclusions.json")]), EXHAUST)
         state.update(selected=summary["selected_unique_issues"], remaining_repositories=len(available))
