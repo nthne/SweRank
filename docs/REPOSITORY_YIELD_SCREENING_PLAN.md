@@ -1,9 +1,31 @@
 # SweRank — Repository Yield Screening & Expansion Plan
 
-**Trạng thái:** Đang triển khai và kiểm chứng; xem mục 0.
+**Trạng thái:** Pilot 50 hoàn tất; scale gate HOLD, chưa chạy full expansion. Xem kết quả mới nhất dưới đây.
 **Baseline:** 07/12/2026; main `37e676edb752a7d2b629504b93cefbb5b371ca49`.
 
 ## 0. Tiến độ triển khai — 07/12/2026
+
+### Kết quả nghiệm thu mới nhất — 08/12/2026
+
+[Pilot cuối 48018547869](https://github.com/nthne/SweRank/actions/runs/48018547869) SUCCESS 23/23 jobs, report COMPLETE sau khi resume run đầu `47954373208`. Frozen input từ [preparation 47953432212](https://github.com/nthne/SweRank/actions/runs/47953432212): đúng 50 stable IDs mới, toàn bộ tier A, quota 10; 500 raw đã confirmed trong screening, không phải dự báo được kiểm độc lập.
+
+| Metric | Pilot mới | Tổng với baseline |
+|---|---:|---:|
+| Repositories trong pilot | 50/50 | — |
+| Raw / evaluated unique | 500 / 500 | 2.140 / 2.140 |
+| Raw/repo | 10 | — |
+| Selected unique issues | 52 (10,4% raw) | 254 |
+| Informative training issues | 41 | 206 |
+| Selected paths | 93 | 443 |
+| Pending / integrity errors / benchmark overlap / duplicate identities | 0 / 0 / 0 / 0 | 0 / 0 / 0 / 0 |
+
+Giữ đủ mẫu số 50: không repo zero-raw, có 20 repo zero-selected. Tái sử dụng đủ 500 accepted rows từ screening cache; pilot không gọi lại API collection. Đối chiếu lại toàn bộ baseline row/result/selection: không thay đổi. Model revision, token budget, graph hash/depth và selection protocol giữ nguyên. Gate được tái lập offline; chênh float của projection là `1,78e-15` trong tolerance `1e-12`, không đổi quyết định.
+
+**Scale gate HOLD**, chỉ còn lý do `conservative_selected_projection_insufficient; stratified_pilot_or_more_evidence_required`. Raw productivity và integrity đạt; conservative selected yield q10 của tier A là 8,4% (median 10,4%, q90 12,2%; bootstrap 5.000 lần theo 50 repositories). Pool còn lại có 823 raw lower bound nhưng chỉ tier A đã được calibrate; conservative selected projection = 14,28, trong khi còn thiếu 746 selected để đạt goal. B/C/D/Unknown chưa có pilot calibration, lower bound selected yield bằng 0. Full expansion chưa được dispatch.
+
+Evidence: `manifests/navigation-pilot-screened-001/validation.json` và `pilot_50.json`; raw/snapshots/vector cache giữ trong các artifact, không đưa vào Git. Bước tiếp theo cần thêm evidence theo tier và/hoặc mở rộng nguồn repositories trước khi xét lại gate; giữ các threshold và ground truth hiện tại.
+
+### Lịch sử triển khai và kiểm chứng
 
 Đã có input/identity validation, successful-response cache theo frozen session, bounded metadata/PR screening, shared AST collector, audit recovery, beta-binomial capped yield và deterministic cost-normalized ranking. CLI `screen`, `rank-screened`, `prepare-screened`, `evaluate-screened` đã tích hợp. 138 tests local và actionlint pass; bundle thật xác nhận 1.400 IDs, 20 repo pilot cũ nằm trong latest baseline. Graph/model protocol không đổi.
 
@@ -333,11 +355,11 @@ Adapter tạo `master-input` và `navigation-baseline` tương thích `master-na
 ### Definition of done
 
 - [x] 1.400 candidates có screening status/provenance.
-- [ ] Ranking có confirmed count, expected yield, uncertainty, cost.
-- [ ] Cache handoff validate, bảo toàn dữ liệu.
-- [ ] Top 50 pilot freeze và chạy thật, báo cả zero-yield repo.
-- [ ] Scale gate PASS/HOLD dựa trên raw và selected productivity.
-- [ ] Tests, CI, docs, PR, main parity xác nhận.
+- [x] Ranking có confirmed count, expected yield, uncertainty, cost.
+- [x] Cache handoff validate, bảo toàn dữ liệu.
+- [x] Top 50 pilot freeze và chạy thật, báo cả zero-raw và zero-selected repo.
+- [x] Scale gate HOLD dựa trên raw và selected productivity; không mở full.
+- [x] Tests, CI, docs, PR, main parity xác nhận (154 tests; pilot baseline parity).
 - [ ] Full expansion theo batch đến 1.000 selected unique issues nếu đủ điều kiện.
 
 **Giới hạn:** Các threshold, score và budget screening là quyết định thiết kế cần kiểm chứng bằng pilot. Trạng thái triển khai và bằng chứng cập nhật ở mục 0; không coi các threshold là kết quả đã kiểm chứng.

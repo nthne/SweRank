@@ -1,0 +1,402 @@
+[
+  {
+    "repo_id": "77538655",
+    "repo": "agronholm/sqlacodegen",
+    "tier": "A",
+    "accepted_unique": 10,
+    "expected_raw": 10,
+    "conservative_raw": 10
+  },
+  {
+    "repo_id": "11031844",
+    "repo": "uqfoundation/dill",
+    "tier": "A",
+    "accepted_unique": 10,
+    "expected_raw": 10,
+    "conservative_raw": 10
+  },
+  {
+    "repo_id": "341006790",
+    "repo": "python-lsp/python-lsp-server",
+    "tier": "A",
+    "accepted_unique": 10,
+    "expected_raw": 10,
+    "conservative_raw": 10
+  },
+  {
+    "repo_id": "62725884",
+    "repo": "kayak/pypika",
+    "tier": "A",
+    "accepted_unique": 10,
+    "expected_raw": 10,
+    "conservative_raw": 10
+  },
+  {
+    "repo_id": "27742208",
+    "repo": "jschneier/django-storages",
+    "tier": "A",
+    "accepted_unique": 10,
+    "expected_raw": 10,
+    "conservative_raw": 10
+  },
+  {
+    "repo_id": "1310572",
+    "repo": "trentm/python-markdown2",
+    "tier": "A",
+    "accepted_unique": 10,
+    "expected_raw": 10,
+    "conservative_raw": 10
+  },
+  {
+    "repo_id": "241472873",
+    "repo": "sigma67/ytmusicapi",
+    "tier": "A",
+    "accepted_unique": 10,
+    "expected_raw": 10,
+    "conservative_raw": 10
+  },
+  {
+    "repo_id": "472623",
+    "repo": "nschloe/tikzplotlib",
+    "tier": "A",
+    "accepted_unique": 10,
+    "expected_raw": 10,
+    "conservative_raw": 10
+  },
+  {
+    "repo_id": "2811323",
+    "repo": "oauthlib/oauthlib",
+    "tier": "A",
+    "accepted_unique": 10,
+    "expected_raw": 10,
+    "conservative_raw": 10
+  },
+  {
+    "repo_id": "666260877",
+    "repo": "qdrant/fastembed",
+    "tier": "A",
+    "accepted_unique": 10,
+    "expected_raw": 10,
+    "conservative_raw": 10
+  },
+  {
+    "repo_id": "12357974",
+    "repo": "pimutils/khal",
+    "tier": "A",
+    "accepted_unique": 10,
+    "expected_raw": 10,
+    "conservative_raw": 10
+  },
+  {
+    "repo_id": "27086567",
+    "repo": "scrapinghub/dateparser",
+    "tier": "A",
+    "accepted_unique": 10,
+    "expected_raw": 10,
+    "conservative_raw": 10
+  },
+  {
+    "repo_id": "6704888",
+    "repo": "django-import-export/django-import-export",
+    "tier": "A",
+    "accepted_unique": 10,
+    "expected_raw": 10,
+    "conservative_raw": 10
+  },
+  {
+    "repo_id": "8077625",
+    "repo": "python-gitlab/python-gitlab",
+    "tier": "A",
+    "accepted_unique": 10,
+    "expected_raw": 10,
+    "conservative_raw": 10
+  },
+  {
+    "repo_id": "12085960",
+    "repo": "hynek/structlog",
+    "tier": "A",
+    "accepted_unique": 10,
+    "expected_raw": 10,
+    "conservative_raw": 10
+  },
+  {
+    "repo_id": "113248605",
+    "repo": "masoniteframework/masonite",
+    "tier": "A",
+    "accepted_unique": 10,
+    "expected_raw": 10,
+    "conservative_raw": 10
+  },
+  {
+    "repo_id": "1456590729",
+    "repo": "opensetlabs/openset-llm",
+    "tier": "A",
+    "accepted_unique": 10,
+    "expected_raw": 10,
+    "conservative_raw": 10
+  },
+  {
+    "repo_id": "20037651",
+    "repo": "jazzband/django-silk",
+    "tier": "A",
+    "accepted_unique": 10,
+    "expected_raw": 10,
+    "conservative_raw": 10
+  },
+  {
+    "repo_id": "833306239",
+    "repo": "containers/ramalama",
+    "tier": "A",
+    "accepted_unique": 10,
+    "expected_raw": 10,
+    "conservative_raw": 10
+  },
+  {
+    "repo_id": "735498",
+    "repo": "celery/kombu",
+    "tier": "A",
+    "accepted_unique": 10,
+    "expected_raw": 10,
+    "conservative_raw": 10
+  },
+  {
+    "repo_id": "271834742",
+    "repo": "google-deepmind/optax",
+    "tier": "A",
+    "accepted_unique": 10,
+    "expected_raw": 10,
+    "conservative_raw": 10
+  },
+  {
+    "repo_id": "154956532",
+    "repo": "borgbase/vorta",
+    "tier": "A",
+    "accepted_unique": 10,
+    "expected_raw": 10,
+    "conservative_raw": 10
+  },
+  {
+    "repo_id": "314975143",
+    "repo": "meeb/tubesync",
+    "tier": "A",
+    "accepted_unique": 10,
+    "expected_raw": 10,
+    "conservative_raw": 10
+  },
+  {
+    "repo_id": "10651005",
+    "repo": "cocotb/cocotb",
+    "tier": "A",
+    "accepted_unique": 10,
+    "expected_raw": 10,
+    "conservative_raw": 10
+  },
+  {
+    "repo_id": "323721661",
+    "repo": "lightning-ai/torchmetrics",
+    "tier": "A",
+    "accepted_unique": 10,
+    "expected_raw": 10,
+    "conservative_raw": 10
+  },
+  {
+    "repo_id": "29273084",
+    "repo": "pydata/pandas-datareader",
+    "tier": "A",
+    "accepted_unique": 10,
+    "expected_raw": 10,
+    "conservative_raw": 10
+  },
+  {
+    "repo_id": "65646228",
+    "repo": "mitogen-hq/mitogen",
+    "tier": "A",
+    "accepted_unique": 10,
+    "expected_raw": 10,
+    "conservative_raw": 10
+  },
+  {
+    "repo_id": "39841700",
+    "repo": "beeware/briefcase",
+    "tier": "A",
+    "accepted_unique": 10,
+    "expected_raw": 10,
+    "conservative_raw": 10
+  },
+  {
+    "repo_id": "984742",
+    "repo": "yelp/mrjob",
+    "tier": "A",
+    "accepted_unique": 10,
+    "expected_raw": 10,
+    "conservative_raw": 10
+  },
+  {
+    "repo_id": "4025121",
+    "repo": "getnikola/nikola",
+    "tier": "A",
+    "accepted_unique": 10,
+    "expected_raw": 10,
+    "conservative_raw": 10
+  },
+  {
+    "repo_id": "12968651",
+    "repo": "pgmpy/pgmpy",
+    "tier": "A",
+    "accepted_unique": 10,
+    "expected_raw": 10,
+    "conservative_raw": 10
+  },
+  {
+    "repo_id": "731792488",
+    "repo": "skfolio/skfolio",
+    "tier": "A",
+    "accepted_unique": 10,
+    "expected_raw": 10,
+    "conservative_raw": 10
+  },
+  {
+    "repo_id": "8941695",
+    "repo": "quantecon/quantecon.py",
+    "tier": "A",
+    "accepted_unique": 10,
+    "expected_raw": 10,
+    "conservative_raw": 10
+  },
+  {
+    "repo_id": "588992876",
+    "repo": "griptape-ai/griptape",
+    "tier": "A",
+    "accepted_unique": 10,
+    "expected_raw": 10,
+    "conservative_raw": 10
+  },
+  {
+    "repo_id": "820144741",
+    "repo": "datachain-ai/datachain",
+    "tier": "A",
+    "accepted_unique": 10,
+    "expected_raw": 10,
+    "conservative_raw": 10
+  },
+  {
+    "repo_id": "4652212",
+    "repo": "opensteno/plover",
+    "tier": "A",
+    "accepted_unique": 10,
+    "expected_raw": 10,
+    "conservative_raw": 10
+  },
+  {
+    "repo_id": "14116604",
+    "repo": "rasterio/rasterio",
+    "tier": "A",
+    "accepted_unique": 10,
+    "expected_raw": 10,
+    "conservative_raw": 10
+  },
+  {
+    "repo_id": "1303538",
+    "repo": "codespell-project/codespell",
+    "tier": "A",
+    "accepted_unique": 10,
+    "expected_raw": 10,
+    "conservative_raw": 10
+  },
+  {
+    "repo_id": "1115482628",
+    "repo": "maxteabag/sqlit",
+    "tier": "A",
+    "accepted_unique": 10,
+    "expected_raw": 10,
+    "conservative_raw": 10
+  },
+  {
+    "repo_id": "104670160",
+    "repo": "scons/scons",
+    "tier": "A",
+    "accepted_unique": 10,
+    "expected_raw": 10,
+    "conservative_raw": 10
+  },
+  {
+    "repo_id": "739143646",
+    "repo": "jayofelony/pwnagotchi",
+    "tier": "A",
+    "accepted_unique": 10,
+    "expected_raw": 10,
+    "conservative_raw": 10
+  },
+  {
+    "repo_id": "221919379",
+    "repo": "aws-powertools/powertools-lambda-python",
+    "tier": "A",
+    "accepted_unique": 10,
+    "expected_raw": 10,
+    "conservative_raw": 10
+  },
+  {
+    "repo_id": "252228727",
+    "repo": "gnome-terminator/terminator",
+    "tier": "A",
+    "accepted_unique": 10,
+    "expected_raw": 10,
+    "conservative_raw": 10
+  },
+  {
+    "repo_id": "1038686658",
+    "repo": "memmachine/memmachine",
+    "tier": "A",
+    "accepted_unique": 10,
+    "expected_raw": 10,
+    "conservative_raw": 10
+  },
+  {
+    "repo_id": "19542768",
+    "repo": "holoviz/holoviews",
+    "tier": "A",
+    "accepted_unique": 10,
+    "expected_raw": 10,
+    "conservative_raw": 10
+  },
+  {
+    "repo_id": "2913579",
+    "repo": "pymodbus-dev/pymodbus",
+    "tier": "A",
+    "accepted_unique": 10,
+    "expected_raw": 10,
+    "conservative_raw": 10
+  },
+  {
+    "repo_id": "276901861",
+    "repo": "sktime/pytorch-forecasting",
+    "tier": "A",
+    "accepted_unique": 10,
+    "expected_raw": 10,
+    "conservative_raw": 10
+  },
+  {
+    "repo_id": "71472695",
+    "repo": "pythonot/pot",
+    "tier": "A",
+    "accepted_unique": 10,
+    "expected_raw": 10,
+    "conservative_raw": 10
+  },
+  {
+    "repo_id": "47077067",
+    "repo": "scikit-learn-contrib/category_encoders",
+    "tier": "A",
+    "accepted_unique": 10,
+    "expected_raw": 10,
+    "conservative_raw": 10
+  },
+  {
+    "repo_id": "1755413",
+    "repo": "xhtml2pdf/xhtml2pdf",
+    "tier": "A",
+    "accepted_unique": 10,
+    "expected_raw": 10,
+    "conservative_raw": 10
+  }
+]
