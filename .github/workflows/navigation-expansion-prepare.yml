@@ -47,7 +47,8 @@ jobs:
               if(!/^[1-9]\d*$/.test(process.env[key]))throw Error('Invalid source run');
               const {data:r}=await github.rest.actions.getWorkflowRun({...context.repo,run_id:Number(process.env[key])});
               const workflow=key==='SOURCE_RUN'?'navigation-screening.yml':'master-navigation-v2.yml';
-              if(r.path!=='.github/workflows/'+workflow||r.status!=='completed'||r.conclusion!=='success')throw Error('Source run must have completed successfully');
+              const allowed=key==='SOURCE_RUN'?['success','failure']:['success'];
+              if(r.path!=='.github/workflows/'+workflow||r.status!=='completed'||!allowed.includes(r.conclusion))throw Error('Invalid or incomplete source run');
               runs[key]={id:r.id,head_sha:r.head_sha,path:r.path};
             }
             fs.writeFileSync('validated_runs.json',JSON.stringify(runs,null,2));

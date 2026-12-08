@@ -33,6 +33,14 @@ Người dùng đã yêu cầu chạy pilot 50, kiểm kết quả rồi tự ch
 
 Khi pilot mở rộng PR history từ cache, collector dùng cùng `observe_prs` của screening để phát hiện duplicate page drift và snapshot mâu thuẫn SHA/closing issue trước khi collect. Canonical row/audit vẫn giữ nguyên; conflict dừng để kiểm tra, không chuyển thành negative sample.
 
+## 0.1. Sửa run budget checkpoint — 08/12/2026
+
+Frontier 100 `47824294987` SUCCESS 23/23 jobs: 358 raw, 21 eligible. Frontier 341 `47840460296` SUCCESS 23/23 jobs: 732 raw, 27 eligible. Deepen run `47875997550` đã lưu đủ 20 shard caches và report: 1.323 raw, 93 eligible (67 A, 26 B), không có FAILED repo; 19 repo budget-PARTIAL làm các guard job và guard tổng hợp báo failure. Top 50 đều tier A, quota 10 confirmed: 500 raw. Kiểm offline checkpoint shard 0 xác nhận đủ 76 canonical raw / 18 repo và cache source/API/page giữ nguyên sau khi chạm 900/900 requests.
+
+Sửa điều kiện mở pilot: ranking vẫn ghi PARTIAL cho toàn pool, giữ nguyên 19 checkpoint chưa xong; có thể freeze đúng 50 repo eligible đã hoàn tất screening, đồng nhất input/identity/benchmark và vượt shared cache/AST/audit validator. Repo PARTIAL không được đưa vào pilot. FAILED hoặc PARTIAL vì nguyên nhân ngoài budget vẫn chặn preparation. Manifest pilot ghi rõ source status và số repo deferred, không tuyên bố toàn pool COMPLETE. Full expansion vẫn phải tái lập gate PASS từ pilot thật.
+
+Preparation dùng một bản cache khi source đã là frozen checkpoint, tránh tải/nhân bản lại cùng source nhiều lần. Các batch screened 50–100 repo cho phép mỗi chunk evaluate đủ quota của số repo được gán vào shard (30 issues cho pilot 50), vẫn cap 10/repo và giữ time limit 4.500 giây/chunk. Graph/model/selection protocol không đổi. Kết quả pilot thật và scale gate sẽ ghi sau khi chạy.
+
 ## 1. Mục tiêu và baseline
 
 | Metric | Giá trị |
