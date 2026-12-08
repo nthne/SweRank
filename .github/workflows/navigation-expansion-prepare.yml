@@ -9,8 +9,12 @@ on:
         description: Latest complete global evaluation report
         required: true
       gate_run:
-        description: Successful 50-repository pilot with scale-readiness PASS
+        description: Successful 50-repository pilot with reproducible readiness evidence
         required: true
+      execution_policy:
+        type: choice
+        options: [pilot_pass, exhaust_pool_until_goal]
+        default: pilot_pass
       batch_number:
         default: '1'
       count:
@@ -39,10 +43,12 @@ jobs:
           GATE_RUN: ${{ inputs.gate_run }}
           BATCH_NUMBER: ${{ inputs.batch_number }}
           COUNT: ${{ inputs.count }}
+          POLICY: ${{ inputs.execution_policy }}
         with:
           script: |
             const fs=require('fs'),runs={};
-            if(!/^[1-9]\d*$/.test(process.env.BATCH_NUMBER)||!/^\d+$/.test(process.env.COUNT)||Number(process.env.COUNT)<50||Number(process.env.COUNT)>100)throw Error('Invalid bounded batch');
+            if(!['pilot_pass','exhaust_pool_until_goal'].includes(process.env.POLICY))throw Error('Invalid execution policy');
+            if(!/^[1-9]\d*$/.test(process.env.BATCH_NUMBER)||!/^\d+$/.test(process.env.COUNT)||Number(process.env.COUNT)<(process.env.POLICY==='exhaust_pool_until_goal'?1:50)||Number(process.env.COUNT)>100)throw Error('Invalid bounded batch');
             for(const key of ['SOURCE_RUN','BASELINE_RUN','GATE_RUN']){
               if(!/^[1-9]\d*$/.test(process.env[key]))throw Error('Invalid source run');
               const {data:r}=await github.rest.actions.getWorkflowRun({...context.repo,run_id:Number(process.env[key])});
@@ -100,6 +106,21 @@ jobs:
           run-id: ${{ inputs.gate_run }}
           github-token: ${{ github.token }}
           path: pilot-report
+      - name: Resolve original pilot calibration ranking
+        id: calibration
+        run: |
+          python - <<'PY'
+          import json,os
+          run=json.load(open('pilot-input/handoff_artifacts.json'))['run_id']
+          assert str(run).isdigit()
+          with open(os.environ['GITHUB_OUTPUT'],'a') as f:f.write('run='+str(run)+'\n')
+          PY
+      - uses: actions/download-artifact@v4
+        with:
+          name: screened-ranking
+          run-id: ${{ steps.calibration.outputs.run }}
+          github-token: ${{ github.token }}
+          path: pilot-ranking
       - uses: ./.github/actions/download-screening-caches
         with:
           run-id: ${{ inputs.source_run }}
@@ -111,9 +132,10 @@ jobs:
           GATE_RUN: ${{ inputs.gate_run }}
           BATCH_NUMBER: ${{ inputs.batch_number }}
           COUNT: ${{ inputs.count }}
+          POLICY: ${{ inputs.execution_policy }}
         run: |
           python -c "import sys; sys.path.insert(0,'src/collect'); from merge_screening_caches import shards; assert set(shards('screening-cache'))==set(range(20))"
-          python src/collect/prepare_screened_expansion.py --ranking ranking --screening screening-cache --frozen screening-input --baseline baseline --baseline-input baseline-input --gate-directory gate --pilot-input pilot-input --pilot-baseline pilot-baseline --pilot-report pilot-report --output expansion --cache-provenance screening-cache/download_provenance.json --baseline-run "$BASELINE_RUN" --gate-run "$GATE_RUN" --batch-number "$BATCH_NUMBER" --count "$COUNT"
+          python src/collect/prepare_screened_expansion.py --ranking ranking --screening screening-cache --frozen screening-input --baseline baseline --baseline-input baseline-input --gate-directory gate --pilot-input pilot-input --pilot-baseline pilot-baseline --pilot-report pilot-report --gate-ranking pilot-ranking --output expansion --cache-provenance screening-cache/download_provenance.json --baseline-run "$BASELINE_RUN" --gate-run "$GATE_RUN" --batch-number "$BATCH_NUMBER" --count "$COUNT" --execution-policy "$POLICY"
           cp validated_runs.json expansion/master-input/
       - name: Publish verified handoffs and pin physical artifact identities
         uses: actions/github-script@v7

@@ -1,0 +1,50 @@
+name: Continue expansion until 1000 selected
+on:
+  workflow_dispatch:
+    inputs:
+      state:
+        default: ''
+        description: Controller checkpoint JSON; empty starts from validated Pilot 50
+permissions:
+  contents: read
+  actions: write
+concurrency:
+  group: navigation-full-expansion-controller
+  cancel-in-progress: false
+jobs:
+  continue:
+    runs-on: ubuntu-latest
+    timeout-minutes: 310
+    env:
+      GH_TOKEN: ${{ github.token }}
+      CONTROLLER_STATE: ${{ inputs.state }}
+      PYTHONUNBUFFERED: '1'
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - run: pip install numpy
+      - name: Install pinned official GitHub CLI with dispatch run receipts
+        run: |
+          cd "$RUNNER_TEMP"
+          curl --fail --location --silent --show-error --output gh.tar.gz https://github.com/cli/cli/releases/download/v2.106.1/gh_2.106.1_linux_amd64.tar.gz
+          curl --fail --location --silent --show-error --output checksums.txt https://github.com/cli/cli/releases/download/v2.106.1/gh_2.106.1_checksums.txt
+          mv gh.tar.gz gh_2.106.1_linux_amd64.tar.gz
+          sha256sum --check --ignore-missing checksums.txt
+          tar -xzf gh_2.106.1_linux_amd64.tar.gz
+          echo "$RUNNER_TEMP/gh_2.106.1_linux_amd64/bin" >> "$GITHUB_PATH"
+      - run: python -m unittest discover -s tests -v
+      - name: Complete current batches and discover additional disjoint pools
+        run: python src/collect/run_full_expansion.py --state "$CONTROLLER_STATE"
+      - if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: full-expansion-controller
+          path: |
+            controller/state.json
+            controller/attention.json
+            controller/successor.json
+            controller/batch-*-validation.json
+          if-no-files-found: warn
+          retention-days: 90

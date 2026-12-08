@@ -15,6 +15,9 @@ on:
       count:
         default: '1000'
         description: Number of verified primary candidates
+      screening_session:
+        default: ''
+        description: Optional screening-auto-N session for a fresh 1400-repository pool
 permissions:
   contents: read
   actions: read
@@ -36,6 +39,7 @@ jobs:
           REQUESTED_RUN: ${{ inputs.backlog_run }}
           REQUESTED_BATCH: ${{ inputs.batch_id }}
           REQUESTED_COUNT: ${{ inputs.count }}
+          SCREENING_SESSION: ${{ inputs.screening_session }}
         with:
           script: |
             const fs = require('fs');
@@ -48,6 +52,8 @@ jobs:
             core.setOutput('backlog-run',String(request.backlog_run));
             core.setOutput('batch-id',request.batch_id);
             core.setOutput('count',String(request.count));
+            if(process.env.SCREENING_SESSION&&!/^screening-auto-\d+$/.test(process.env.SCREENING_SESSION))throw Error('Invalid screening session');
+            if(process.env.SCREENING_SESSION&&Number(request.count)!==1000)throw Error('Screening pool requires 1000 primary candidates');
       - uses: actions/download-artifact@v4
         with:
           name: master-quality-report
@@ -85,7 +91,25 @@ jobs:
           SWERANK_API_INTERVAL: '4'
           SWERANK_API_MAX_WAIT: '90'
           COUNT: ${{ steps.request.outputs.count }}
-        run: python src/collect/crawl_navigation.py discover --exclusions exclusions.json --inventory baseline/inventory.csv --frozen-candidates previous-input/candidates.txt --count "$COUNT" --reserve 400 --output discovery
+        run: |
+          EXTRA=()
+          if [ -f previous-input/assigned_repositories.json ]; then EXTRA=(--assigned-repositories previous-input/assigned_repositories.json); fi
+          python src/collect/crawl_navigation.py discover --exclusions exclusions.json --inventory baseline/inventory.csv --frozen-candidates previous-input/candidates.txt --count "$COUNT" --reserve 400 --output discovery "${EXTRA[@]}"
+      - if: inputs.screening_session != ''
+        name: Freeze complete discovery pool for screening
+        env:
+          BASELINE_RUN: ${{ steps.request.outputs.backlog-run }}
+          SESSION: ${{ inputs.screening_session }}
+        run: |
+          python src/collect/prepare_screening_input.py --input discovery --baseline baseline --revision previous-input/model_revision.txt --exclusions exclusions.json --output screening-input --baseline-run "$BASELINE_RUN" --session "$SESSION"
+          if [ -f previous-input/assigned_repositories.json ]; then cp previous-input/assigned_repositories.json screening-input/; fi
+      - if: inputs.screening_session != ''
+        uses: actions/upload-artifact@v4
+        with:
+          name: screening-input
+          path: screening-input/
+          if-no-files-found: error
+          retention-days: 90
       - name: Freeze expansion input
         env:
           BATCH_ID: ${{ steps.request.outputs.batch-id }}

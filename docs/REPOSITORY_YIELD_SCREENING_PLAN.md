@@ -1,9 +1,21 @@
 # SweRank — Repository Yield Screening & Expansion Plan
 
-**Trạng thái:** Pilot 50 hoàn tất; scale gate HOLD, chưa chạy full expansion. Xem kết quả mới nhất dưới đây.
+**Trạng thái:** Pilot 50 hoàn tất, 254 selected. Ngày 08/12/2026 người dùng yêu cầu chạy full expansion dù projection HOLD, hết pool thì discovery thêm để đạt 1.000 selected. Chính sách vận hành mới bên dưới thay thế điều kiện dừng theo yield trong lịch sử kế hoạch.
 **Baseline:** 07/12/2026; main `37e676edb752a7d2b629504b93cefbb5b371ca49`.
 
 ## 0. Tiến độ triển khai — 07/12/2026
+
+### Chỉ đạo full expansion — 08/12/2026
+
+Policy `exhaust_pool_until_goal` được ghi tại `manifests/navigation-full-expansion/policy.json`. Giữ nguyên kết quả pilot HOLD; chỉ bỏ điều kiện dừng vì conservative projection/minimum raw yield. AST, full query/source, model/graph revision, benchmark exclusions, stable issue identity, bảo toàn baseline và pending/integrity/overlap bằng 0 vẫn bắt buộc. Chế độ mặc định `pilot_pass` vẫn đòi PASS.
+
+Controller remote `navigation-full-expansion.yml` bắt đầu từ report `48018547869` (2.140 evaluated, 254 selected) và screening checkpoint `47875997550`. Xử lý pool còn lại theo ranking, gồm A/B/C/D/Unknown và budget-PARTIAL có cache hợp lệ; quota 10/repo, batch tối đa 100, batch cuối có thể 1–99 repo. PARTIAL phải collect tiếp bằng cùng validator; không gắn completion giả. Repo zero-yield vẫn được ghi inventory và không chạy lại.
+
+Mỗi batch freeze baseline/report/ranking/handoff checksums; gate được tái lập từ ranking pilot gốc, không lấy ranking của pool mới để diễn giải lại pilot. Báo cáo batch phải COMPLETE, giữ nguyên mọi baseline row/result/selection, không phát sinh identity ngoài batch. Low-yield vẫn được ghi HOLD trong metrics nhưng controller tiếp tục sau khi hard checks đạt. Đủ 1.000 selected thì hoàn tất batch hiện tại và giữ cả phần vượt goal.
+
+Khi hết pool mà selected còn thiếu: discovery mới 1.000 primary + 400 reserve, loại stable IDs/tên/aliases của mọi assignment trước đó (kể cả repo zero-yield hoặc bị reject), refresh benchmark union, freeze session mới rồi chạy screening nhẹ và full expansion. `assigned_repositories.json` đi theo mọi master-input, không chỉ các repo có raw issues. Controller chạy trong Actions, lưu checkpoint/evidence và tự chuyển sang run kế tiếp trước giới hạn job; không phụ thuộc tiến trình cục bộ. Lỗi chất lượng hoặc workflow failure giữ checkpoint để kiểm tra trước khi resume.
+
+Kiểm chứng implementation: 16 tests expansion (gồm override, hard-gate rejection, tail batch, không dispatch trùng khi chờ và discovery khi hết pool), 4 tests discovery, compileall và actionlint pass. Run thực tế được đối chiếu sau dispatch; phần dưới ghi kết quả pilot và lịch sử trước chỉ đạo mới.
 
 ### Kết quả nghiệm thu mới nhất — 08/12/2026
 

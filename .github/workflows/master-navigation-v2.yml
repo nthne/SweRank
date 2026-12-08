@@ -319,7 +319,7 @@ jobs:
             if (process.env.MODE === 'backlog') common.push('--backlog-only');
             if (process.env.MODE === 'expansion') {
               const batch=JSON.parse(fs.readFileSync('batch.json','utf8')),n=Number(batch.candidate_count);
-              const screened=batch.screening_handoff_schema&&['screened_pilot','screened_expansion'].includes(batch.scope)&&Number.isInteger(n)&&n>=50&&n<=100;
+              const screened=batch.screening_handoff_schema&&['screened_pilot','screened_expansion'].includes(batch.scope)&&Number.isInteger(n)&&n>=1&&n<=100;
               common.push('--max-new-issues',String(screened?Math.ceil(n/20)*10:10));
             }
             const args = process.env.MODE === 'smoke'
@@ -348,7 +348,7 @@ jobs:
               if (process.env.MODE === 'backlog') args.push('--backlog-only');
               if (process.env.MODE === 'expansion') {
                 const batch=JSON.parse(fs.readFileSync('batch.json','utf8')),n=Number(batch.candidate_count);
-                const screened=batch.screening_handoff_schema&&['screened_pilot','screened_expansion'].includes(batch.scope)&&Number.isInteger(n)&&n>=50&&n<=100;
+                const screened=batch.screening_handoff_schema&&['screened_pilot','screened_expansion'].includes(batch.scope)&&Number.isInteger(n)&&n>=1&&n<=100;
                 args.push('--max-new-issues',String(screened?Math.ceil(n/20)*10:10));
               }
               const child=spawn('python',args,{stdio:'inherit'});

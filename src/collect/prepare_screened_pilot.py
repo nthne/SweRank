@@ -12,6 +12,7 @@ from master_navigation_v2 import key, single_root, validate_patch_files
 from screening_common import MODEL_REVISION, now, sha, recover_audit, jsonl
 from rank_repository_candidates import VERSION
 from merge_screening_caches import shards
+from expansion_policy import STRICT, EXHAUST, gate_allowed, batch_size_allowed, available_repositories
 
 HANDOFF = "screened-pilot-handoff-v1"
 BUDGET_PARTIAL_REASONS = {"screening_request_or_time_budget", "screening_time_budget"}
@@ -44,6 +45,11 @@ def validate_repository(root, prediction, excluded):
     repo, identity = prediction["repo"], str(prediction["repo_id"])
     if str(meta["id"]) != identity or meta["full_name"].lower() != repo or excluded.matches(identity, repo):
         raise ValueError("handoff repository identity or benchmark overlap")
+    if (any(meta.get(k) for k in ("private", "fork", "archived", "disabled"))
+            or meta.get("language") != "Python" or not meta.get("has_issues")
+            or meta.get("has_pull_requests") is False or meta.get("stargazers_count", 0) < 100
+            or meta.get("size", 150001) > 150000):
+        raise ValueError("handoff repository quality gate")
     progress, audits = recover_audit(root)
     if (root/"screening_result.json").exists():
         screened = read(root/"screening_result.json")
@@ -90,11 +96,8 @@ def validate_repository(root, prediction, excluded):
     return rows, progress
 
 
-def choose_batch(ranked, old_ids, old_names, excluded, count):
-    available = [r for r in ranked if r["pilot_eligible"] and r["tier"] in ("A", "B", "C")
-                 and r["status"] not in ("PARTIAL", "FAILED", "REJECTED", "ALREADY_PROCESSED")
-                 and str(r["repo_id"]) not in old_ids and r["repo"] not in old_names
-                 and not excluded.matches(r["repo_id"], r["repo"])]
+def choose_batch(ranked, old_ids, old_names, excluded, count, policy=STRICT):
+    available = available_repositories(ranked, old_ids, old_names, excluded, policy)
     if len(available) < count:
         raise ValueError(f"HOLD: fewer than {count} eligible new repositories; continue screening")
     return available[:count]
@@ -122,11 +125,12 @@ def prepare(ranking, screening, frozen, output, cache_provenance, *, count=50,
     summary = read(ranking/"screening_summary.json")
     ranked = [json.loads(s) for s in (ranking/"repository_ranking.jsonl").read_text(encoding="utf8").splitlines() if s]
     partial = validate_screening_checkpoint(summary, ranked)
+    policy = gate.get("execution_policy", STRICT) if gate else STRICT
     if scope == "screened_pilot":
         if count != 50 or gate is not None:
             raise ValueError("pilot requires exactly 50 repositories")
     elif scope == "screened_expansion":
-        if (not 50 <= count <= 100 or not gate or gate.get("decision") != "PASS"
+        if (not batch_size_allowed(count, policy) or not gate or not gate_allowed(gate, policy)
                 or gate.get("verified") is not True or gate.get("input_digest") != summary["input_digest"]
                 or gate.get("ranking_sha256") != sha(ranking/"repository_ranking.jsonl")):
             raise ValueError("full expansion requires a verified PASS gate and a batch of 50-100 repositories")
@@ -152,7 +156,7 @@ def prepare(ranking, screening, frozen, output, cache_provenance, *, count=50,
             if line.strip():
                 previous = json.loads(line)["row"]
                 old_ids.add(str(previous["repo_id"])); old_names.add(previous["repo"].lower())
-    selected = choose_batch(ranked, old_ids, old_names, excluded, count)
+    selected = choose_batch(ranked, old_ids, old_names, excluded, count, policy)
     if output.exists():
         raise ValueError("frozen pilot output must not exist")
     cache_shards = shards(screening)
@@ -178,6 +182,15 @@ def prepare(ranking, screening, frozen, output, cache_provenance, *, count=50,
                     "retrieval_protocol": report["retrieval_protocol"], "repositories": selected}
         if gate is not None:
             manifest["scale_gate"] = gate
+            manifest["execution_policy"] = policy
+            if policy == EXHAUST:
+                manifest["source_completion_policy"] = "Resume budget-partial and low-yield caches; complete every selected repository within the frozen collection scope."
+        assigned = {}
+        if (frozen/"assigned_repositories.json").exists():
+            assigned.update({str(r["repo_id"]): r for r in read(frozen/"assigned_repositories.json")})
+        for r in ranked:
+            assigned[str(r["repo_id"])] = {"repo_id": str(r["repo_id"]), "repo": r["repo"], "aliases": r.get("aliases", [])}
+        write(master/"assigned_repositories.json", list(assigned.values()))
         for shard in range(20):
             handoff = stage/"handoff"/str(shard); handoff.mkdir(parents=True)
             entries = []
