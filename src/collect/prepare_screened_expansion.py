@@ -11,6 +11,7 @@ from navigation_exclusions import Exclusions, require_resolved
 from navigation_resume import read, write
 from prepare_screened_pilot import prepare, protocol_check
 from screening_common import sha
+from expansion_policy import STRICT, POLICIES, gate_allowed, batch_size_allowed
 
 FROZEN_FIELDS = ("row", "row_sha256", "valid", "result", "selection")
 
@@ -35,11 +36,12 @@ def validate_report(directory):
     return summary, unique
 
 
-def verify_gate(gate_directory, pilot_input, pilot_baseline, pilot_report, ranking, latest, gate_run, output):
+def verify_gate(gate_directory, pilot_input, pilot_baseline, pilot_report, ranking, latest, gate_run, output,
+                policy=STRICT):
     gate_directory, pilot_input, pilot_report, latest, output = map(Path,
         (gate_directory, pilot_input, pilot_report, latest, output))
     original = read(gate_directory/"scale_readiness.json")
-    if original.get("decision") != "PASS" or original.get("reasons"):
+    if not gate_allowed(original, policy):
         raise ValueError("HOLD: the real 50-repository pilot has not passed every scale gate")
     manifest = pilot_input/"pilot_manifest.json"
     expected = {"pilot_manifest_sha256": sha(manifest),
@@ -54,7 +56,7 @@ def verify_gate(gate_directory, pilot_input, pilot_baseline, pilot_report, ranki
     recomputed = evaluate(manifest, pilot_baseline, pilot_report, ranking, [reuse], output/"gate-recomputed")
     # Compare the JSON representation stored in artifacts (including JSON object-key coercion).
     comparable = lambda value: json.loads(json.dumps({k: v for k, v in value.items() if k != "created_at"}))
-    if recomputed["decision"] != "PASS" or comparable(recomputed) != comparable(original):
+    if not gate_allowed(recomputed, policy) or comparable(recomputed) != comparable(original):
         raise ValueError("scale gate does not reproduce from frozen pilot evidence")
     gate_summary, gate_rows = validate_report(pilot_report)
     latest_summary, latest_rows = validate_report(latest)
@@ -64,7 +66,8 @@ def verify_gate(gate_directory, pilot_input, pilot_baseline, pilot_report, ranki
         raise ValueError("latest baseline lost or changed validated pilot/baseline rows")
     if latest_summary["selected_unique_issues"] >= 1000:
         raise ValueError("selected goal reached; stop expansion")
-    return {"verified": True, "decision": "PASS", "gate_run": str(gate_run),
+    return {"verified": True, "decision": original["decision"], "reasons": original["reasons"],
+            "execution_policy": policy, "gate_run": str(gate_run),
             "input_digest": original["input_digest"], "scale_readiness_sha256": sha(gate_directory/"scale_readiness.json"),
             "baseline_sha256": sha(latest/"unique_issues.jsonl"),
             "baseline_inventory_sha256": sha(latest/"inventory.csv"),
@@ -97,7 +100,7 @@ def check_batch(before, after, manifest):
     previous_summary, previous = validate_report(before)
     summary, current = validate_report(after)
     count = manifest["count"]; wanted = {str(r["repo_id"]) for r in manifest["repositories"]}
-    if (len(wanted) != count or not 50 <= count <= 100 or manifest["quota"] != 10
+    if (len(wanted) != count or not batch_size_allowed(count, manifest.get("execution_policy", STRICT)) or manifest["quota"] != 10
             or manifest["baseline_sha256"] != sha(before/"unique_issues.jsonl")
             or manifest["baseline_inventory_sha256"] != sha(before/"inventory.csv")
             or previous_summary["retrieval_protocol"] != summary["retrieval_protocol"]
@@ -137,15 +140,22 @@ def check_remaining(ranking, readiness, report):
 
 def prepare_expansion(ranking, screening, frozen, baseline, baseline_input, gate_directory,
                       pilot_input, pilot_baseline, pilot_report, output, cache_provenance,
-                      baseline_run, gate_run, batch_number=1, count=50):
+                      baseline_run, gate_run, batch_number=1, count=50, policy=STRICT, gate_ranking=None):
     output = Path(output)
-    if output.exists() or not 50 <= count <= 100 or batch_number < 1:
+    if output.exists() or not batch_size_allowed(count, policy) or batch_number < 1:
         raise ValueError("invalid expansion output or batch size/number")
     with tempfile.TemporaryDirectory(prefix="screened-expansion-", dir=output.parent) as temporary:
         working = Path(temporary)
-        proof = verify_gate(gate_directory, pilot_input, pilot_baseline, pilot_report, ranking,
-                            baseline, gate_run, working)
+        proof = verify_gate(gate_directory, pilot_input, pilot_baseline, pilot_report, gate_ranking or ranking,
+                            baseline, gate_run, working, policy)
+        proof["pilot_ranking_sha256"] = proof["ranking_sha256"]
+        proof["pilot_input_digest"] = proof["input_digest"]
+        proof["ranking_sha256"] = sha(Path(ranking)/"repository_ranking.jsonl")
+        proof["input_digest"] = read(Path(ranking)/"screening_summary.json")["input_digest"]
         staged = working/"frozen"; shutil.copytree(frozen, staged)
+        assigned = Path(baseline_input)/"assigned_repositories.json"
+        if assigned.exists():
+            shutil.copy2(assigned, staged/assigned.name)
         combined = exclusion_union(read(staged/"exclusions.json"), read(Path(baseline_input)/"exclusions.json"))
         write(staged/"exclusions.json", combined)
         result = prepare(ranking, screening, staged, output, cache_provenance, count=count,
@@ -162,8 +172,10 @@ if __name__ == "__main__":
         p.add_argument("--"+name, required=True)
     p.add_argument("--cache-provenance", nargs="+", required=True)
     p.add_argument("--batch-number", type=int, default=1); p.add_argument("--count", type=int, default=50)
+    p.add_argument("--execution-policy", choices=POLICIES, default=STRICT)
+    p.add_argument("--gate-ranking")
     a = p.parse_args()
     result = prepare_expansion(a.ranking, a.screening, a.frozen, a.baseline, a.baseline_input,
         a.gate_directory, a.pilot_input, a.pilot_baseline, a.pilot_report, a.output, a.cache_provenance,
-        a.baseline_run, a.gate_run, a.batch_number, a.count)
+        a.baseline_run, a.gate_run, a.batch_number, a.count, a.execution_policy, a.gate_ranking)
     print(json.dumps({"status": "FROZEN", "scope": result["scope"], "count": result["count"]}))

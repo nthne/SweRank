@@ -8,7 +8,7 @@ on:
         default: prs
       source_run:
         default: '0'
-        description: Completed screening checkpoint; 0 creates a frozen session
+        description: Completed screening checkpoint or discovery screening-input; 0 creates a frozen session
       baseline_run:
         default: '47664803843'
       session:
@@ -55,6 +55,7 @@ jobs:
     outputs:
       mode: ${{ steps.request.outputs.mode }}
       source_run: ${{ steps.request.outputs.source_run }}
+      discovery_run: ${{ steps.request.outputs.discovery_run }}
       cache_run: ${{ steps.request.outputs.cache_run }}
       source_shards: ${{ steps.request.outputs.source_shards }}
       baseline_run: ${{ steps.request.outputs.baseline_run }}
@@ -80,7 +81,7 @@ jobs:
             const r=context.eventName==='push'
               ? JSON.parse(fs.readFileSync('manifests/navigation-screening-operations/request.json','utf8'))
               : JSON.parse(process.env.REQUEST_INPUTS);
-            const defaults={mode:'prs',source_run:'0',cache_run:'',baseline_run:'47664803843',session:'screening-001',
+            const defaults={mode:'prs',source_run:'0',discovery_run:'0',cache_run:'',baseline_run:'47664803843',session:'screening-001',
               linked_budget:'0',pr_pages:'1',max_requests:'900',max_seconds:'4200',only_manifest:''};
             const p={...defaults,...r};
             if(!['metadata','prs','rank','pilot_prepare'].includes(p.mode))throw Error('Invalid screening mode');
@@ -97,6 +98,10 @@ jobs:
             let sourceShards=[];
             if(String(p.source_run)!=='0'){
               const {data:source}=await github.rest.actions.getWorkflowRun({...context.repo,run_id:Number(p.source_run)});
+              if(source.path==='.github/workflows/navigation-discover.yml'){
+                if(source.status!=='completed'||source.conclusion!=='success'||p.cache_run||['rank','pilot_prepare'].includes(p.mode))throw Error('Invalid discovery source');
+                p.discovery_run=String(p.source_run);p.source_run='0';
+              }else{
               if(source.path!=='.github/workflows/navigation-screening.yml'||source.status!=='completed')throw Error('Source screening run must be completed');
               const artifacts=await github.paginate(github.rest.actions.listWorkflowRunArtifacts,{...context.repo,run_id:Number(p.source_run),per_page:100});
               sourceShards=artifacts.filter(a=>!a.expired&&/^screening-cache-\d+$/.test(a.name)).map(a=>Number(a.name.match(/\d+$/)[0]));
@@ -108,6 +113,7 @@ jobs:
                 fallbackShards=previous.filter(a=>!a.expired&&/^screening-cache-\d+$/.test(a.name)).map(a=>Number(a.name.match(/\d+$/)[0]));
               }
               if(shards.some(n=>!sourceShards.includes(n)&&!fallbackShards.includes(n)))throw Error('Source lacks requested shards; provide a compatible full cache_run');
+              }
             }
             for(const [key,value] of Object.entries(p))if(key!=='shards')core.setOutput(key,String(value));
             core.setOutput('shards',JSON.stringify(shards));
@@ -135,6 +141,13 @@ jobs:
         with:
           name: screening-input
           run-id: ${{ steps.request.outputs.source_run }}
+          github-token: ${{ github.token }}
+          path: screening-input
+      - if: steps.request.outputs.discovery_run != '0'
+        uses: actions/download-artifact@v4
+        with:
+          name: screening-input
+          run-id: ${{ steps.request.outputs.discovery_run }}
           github-token: ${{ github.token }}
           path: screening-input
       - run: pip install 'datasets>=3,<5' 'huggingface_hub>=0.25,<2'

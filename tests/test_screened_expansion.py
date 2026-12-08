@@ -4,6 +4,8 @@ from pathlib import Path
 import shutil
 import sys
 import unittest
+from types import SimpleNamespace
+from unittest.mock import Mock
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]/"src/collect"))
 import test_screened_pilot as pilot_fixtures
@@ -13,6 +15,8 @@ from navigation_resume import read, write
 from prepare_screened_expansion import verify_gate, validate_report, exclusion_union, check_batch, check_remaining, goal_complete
 from prepare_screened_pilot import choose_batch, prepare
 from screening_common import jsonl, sha
+from expansion_policy import EXHAUST, gate_allowed
+from run_full_expansion import advance, initial_state
 
 
 class ScreenedExpansionTests(unittest.TestCase):
@@ -48,10 +52,77 @@ class ScreenedExpansionTests(unittest.TestCase):
         shutil.copytree(self.root/"report", self.root/"latest")
         return result
 
-    def verify(self):
+    def verify(self, policy="pilot_pass"):
         return verify_gate(self.root/"readiness", self.pilot_input, self.baseline,
                            self.root/"report", self.ranking, self.root/"latest", 123,
-                           self.root/"verification")
+                           self.root/"verification", policy)
+
+    def test_explicit_override_reproduces_hold_without_changing_pilot_decision(self):
+        self.fixture.readiness()
+        shutil.copytree(self.root/"report", self.root/"latest")
+        proof = self.verify(EXHAUST)
+        self.assertTrue(proof["verified"])
+        self.assertEqual((proof["decision"], proof["execution_policy"]), ("HOLD", EXHAUST))
+        self.assertEqual(proof["reasons"], read(self.root/"readiness/scale_readiness.json")["reasons"])
+        for reason in ("pilot_incomplete_or_integrity_error", "benchmark_overlap", "baseline_changed", "missing_or_unexpected_cache_reuse_receipts"):
+            self.assertFalse(gate_allowed({"decision": "HOLD", "reasons": [reason]}, EXHAUST))
+
+    def test_override_selects_low_yield_and_budget_partial_but_excludes_failed_and_old_ids(self):
+        rows = [{"repo_id": n, "repo": f"new/repo-{n}", "pilot_eligible": False,
+                 "tier": "Unknown", "status": status} for n, status in enumerate(
+                     ["LOW_YIELD", "PARTIAL", "FAILED", "REJECTED", "ALREADY_PROCESSED"], 1)]
+        excluded = Exclusions([read(self.pilot_input/"exclusions.json")])
+        self.assertEqual([r["repo_id"] for r in choose_batch(rows, set(), set(), excluded, 2, EXHAUST)], [1, 2])
+        with self.assertRaisesRegex(ValueError, "fewer than"):
+            choose_batch(rows, {"1"}, set(), excluded, 2, EXHAUST)
+
+    def test_override_freezes_short_tail_and_retains_all_assigned_ids(self):
+        self.pass_gate(); proof = self.verify()
+        template = self.fixture.template
+        proof = {**proof, "execution_policy": EXHAUST,
+                 "baseline_sha256": sha(template/"frozen/baseline/unique_issues.jsonl"),
+                 "baseline_inventory_sha256": sha(template/"frozen/baseline/inventory.csv")}
+        frozen = prepare(self.ranking, template/"screening", template/"frozen", self.root/"tail",
+                         [template/"provenance.json"], scope="screened_expansion", gate=proof, count=1)
+        self.assertEqual((frozen["count"], frozen["execution_policy"]), (1, EXHAUST))
+        self.assertEqual(len(read(self.root/"tail/master-input/assigned_repositories.json")), 1400)
+
+    def test_remote_controller_starts_full_batch_despite_projection_hold(self):
+        self.fixture.readiness()
+        github = SimpleNamespace(head="head", dispatch=Mock(return_value=22),
+            download=Mock(side_effect=lambda run, name, root: {
+                "master-quality-report": self.root/"report", "screening-report": self.ranking,
+                "master-input": self.pilot_input}[name]))
+        result = advance(initial_state(), github, self.root/"controller")
+        self.assertEqual((result["phase"], result["active_run"]), ("PREPARATION", 22))
+        self.assertEqual(github.dispatch.call_args.kwargs["execution_policy"], EXHAUST)
+        self.assertEqual(github.dispatch.call_args.kwargs["count"], 100)
+        # Waiting never dispatches a duplicate, and a failed worker never advances the baseline.
+        github.run = Mock(return_value={"path": ".github/workflows/navigation-expansion-prepare.yml",
+                                       "head_sha": "head", "status": "in_progress"})
+        self.assertEqual(advance(result, github, self.root/"controller"), result)
+        self.assertEqual(github.dispatch.call_count, 1)
+        github.run.return_value.update(status="completed", conclusion="failure")
+        with self.assertRaisesRegex(ValueError, "failed"):
+            advance(result, github, self.root/"controller")
+        self.assertEqual(github.dispatch.call_count, 1)
+
+    def test_remote_controller_discovers_after_exhausting_pool_with_shortfall(self):
+        self.fixture.readiness()
+        values = records(self.ranking/"repository_ranking.jsonl")
+        for row in values:
+            if int(row["repo_id"]) > 50:
+                row.update(status="REJECTED", tier="Excluded")
+        jsonl(self.ranking/"repository_ranking.jsonl", values)
+        write(self.ranking/"checksums.json", {p.name: sha(p) for p in self.ranking.iterdir() if p.name != "checksums.json"})
+        github = SimpleNamespace(head="head", dispatch=Mock(return_value=33),
+            download=Mock(side_effect=lambda run, name, root: {
+                "master-quality-report": self.root/"report", "screening-report": self.ranking,
+                "master-input": self.pilot_input}[name]))
+        result = advance(initial_state(), github, self.root/"controller")
+        self.assertEqual((result["phase"], result["active_run"], result["wave"]), ("DISCOVERY", 33, 2))
+        self.assertEqual(github.dispatch.call_args.args, ("navigation-discover.yml",))
+        self.assertEqual(github.dispatch.call_args.kwargs["count"], 1000)
 
     def test_hold_cannot_be_changed_to_pass_without_reproducing_evidence(self):
         self.fixture.readiness()

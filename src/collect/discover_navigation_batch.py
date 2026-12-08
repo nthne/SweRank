@@ -4,6 +4,7 @@ import csv
 import hashlib
 import json
 import os
+import shutil
 import time
 from datetime import date, timedelta, datetime, timezone
 from pathlib import Path
@@ -28,7 +29,8 @@ def partitions(part):
     raise ValueError("search partition still exceeds 1000; cannot safely enumerate")
 
 
-def discover(exclusions, inventory, output, count=1000, reserve=400, frozen=None, request=api, pace=2.2):
+def discover(exclusions, inventory, output, count=1000, reserve=400, frozen=None, request=api, pace=2.2,
+             assigned=None):
     output = Path(output)
     if output.exists() and any(output.iterdir()):
         raise ValueError("discovery output must be empty; never overwrite a frozen batch")
@@ -39,6 +41,10 @@ def discover(exclusions, inventory, output, count=1000, reserve=400, frozen=None
     # Expansion must resolve benchmark rename aliases to IDs before admitting new repos.
     require_resolved(manifest)
     prior_ids, prior_names, resume = set(), set(candidates(frozen) if frozen else []), []
+    if assigned:
+        for row in read(assigned):
+            prior_ids.add(str(row["repo_id"]))
+            prior_names.update(n.lower() for n in [row["repo"], *row.get("aliases", [])])
     with Path(inventory).open(encoding="utf8", newline="") as stream:
         for row in csv.DictReader(stream):
             if int(row.get("pending") or 0):
@@ -93,6 +99,8 @@ def discover(exclusions, inventory, output, count=1000, reserve=400, frozen=None
     except Exception as exc:
         status, failure = "PARTIAL", str(exc)
     rows = list(accepted.values())
+    write(output / "candidate_metadata.json", rows)
+    shutil.copy2(exclusions, output / "exclusions.json")
     primary, spare = rows[:count], rows[count:count + reserve]
     stem = f"candidate_repositories_{count}"
     files = {stem + ".txt": [r["repo"] for r in primary], stem + "_urls.txt": [r["url"] for r in primary],
@@ -112,6 +120,8 @@ def discover(exclusions, inventory, output, count=1000, reserve=400, frozen=None
                 "inventory_sha256": hashlib.sha256(Path(inventory).read_bytes()).hexdigest(),
                 "unstarted_policy": "exclude_all_frozen_assignments_when_frozen_list_supplied; otherwise_allow_unstarted",
                 "sampling": "descending_star_partitions; training_sampling_not_unbiased_benchmark"}
+    if assigned:
+        metadata["assigned_repositories_sha256"] = hashlib.sha256(Path(assigned).read_bytes()).hexdigest()
     write(output / "discovery_metadata.json", metadata)
     return metadata
 
@@ -121,8 +131,10 @@ def main():
     for name in ("exclusions", "inventory", "output"):p.add_argument("--" + name, required=True)
     p.add_argument("--count", type=int, default=1000); p.add_argument("--reserve", type=int, default=400)
     p.add_argument("--frozen-candidates")
+    p.add_argument("--assigned-repositories")
     a = p.parse_args()
-    result = discover(a.exclusions, a.inventory, a.output, a.count, a.reserve, a.frozen_candidates)
+    result = discover(a.exclusions, a.inventory, a.output, a.count, a.reserve, a.frozen_candidates,
+                      assigned=a.assigned_repositories)
     print(json.dumps({k:v for k,v in result.items() if k not in ("queries", "rejected")}, indent=2))
     return 0 if result["status"] == "COMPLETE" else 1
 

@@ -1,0 +1,16 @@
+{
+  "execution_policy": "exhaust_pool_until_goal",
+  "authorized_on": "2026-12-08",
+  "authorization": "cứ chạy full expansion, nếu chạy hết mà số issue lấy được chưa đủ 1k thì lấy tiếp thêm repo để chạy",
+  "goal": {"selected_unique_issues": 1000, "require_complete_current_batch": true},
+  "starting_baseline_run": "48018547869",
+  "screening_run": "47875997550",
+  "pilot_gate_decision": "HOLD",
+  "waived_stopping_rules": ["conservative_selected_projection", "minimum_raw_yield"],
+  "unchanged": ["AST", "query_and_source", "model_and_graph_protocol", "benchmark_exclusions", "unique_stable_identity", "baseline_preservation", "zero_pending_and_integrity_errors"],
+  "batch_size": 100,
+  "tail_batch_minimum": 1,
+  "discovery_primary": 1000,
+  "discovery_reserve": 400,
+  "discovery_excludes_all_previous_assignments": true
+}

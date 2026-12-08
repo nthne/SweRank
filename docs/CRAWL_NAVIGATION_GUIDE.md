@@ -131,7 +131,7 @@ python src/collect/crawl_navigation.py crawl --candidates work/expansion/candida
   --shard-index 0 --shard-count 20 --max-new-issues 10 --baseline-report dataset/reports-latest
 ```
 
-`--baseline-report` kiểm goal trước attempt; người vận hành cập nhật report giữa các attempts. Không có dịch vụ coordinator tự khởi chạy vô hạn các batch. Chia train/validation/test theo repo ID và kiểm clone/temporal leakage trước khi dùng cho training/evaluation.
+`--baseline-report` kiểm goal trước attempt; người vận hành cập nhật report giữa các attempts. Với chỉ đạo ngày 08/12/2026, workflow `navigation-full-expansion.yml` điều phối các batch đã kiểm chứng đến 1.000 selected, nối checkpoint và discovery thêm khi hết pool. Xem policy và cách resume bên dưới. Chia train/validation/test theo repo ID và kiểm clone/temporal leakage trước khi dùng cho training/evaluation.
 
 ## Kiểm chứng ngày 06/12/2026 (Asia/Bangkok)
 
@@ -146,6 +146,10 @@ python src/collect/crawl_navigation.py crawl --candidates work/expansion/candida
 PR [#4](https://github.com/nthne/SweRank/pull/4) đã merge tại `da72ffb97ecb760935527ad2c947c182c0b4ad8e`; final integration/PR CI [47664607849](https://github.com/nthne/SweRank/actions/runs/47664607849) / [47664614259](https://github.com/nthne/SweRank/actions/runs/47664614259) pass. Protocol tag `navigation-selected-v1.0.0` trỏ commit này. Post-merge pilot [47664803843](https://github.com/nthne/SweRank/actions/runs/47664803843) chạy từ main và giữ nguyên cả 1.640 rows/results/selection records, thêm 0 identities. Proof: `manifests/navigation-pilot-001/main-parity.json`. Mục tiêu 1.000 selected còn thiếu 798; full expansion chưa chạy.
 
 ## Re-run, batch tiếp theo và rollback
+
+Chỉ đạo mới ngày 08/12/2026: chạy `navigation-full-expansion.yml` với `state` trống để bắt đầu từ Pilot 50 hoàn tất `48018547869`, baseline 254 selected. Policy `exhaust_pool_until_goal` tiếp tục khi yield/projection thấp, không sửa kết quả pilot HOLD và không bỏ hard quality gates. Controller xử lý tối đa 100 repo/batch, gồm cache budget-PARTIAL cần collect tiếp, rồi discovery 1.000+400 repo mới khi pool cạn và chưa đủ goal. Mọi assignment được lưu theo stable ID/alias để tránh thu lại repo zero-yield/rejected.
+
+Artifact `full-expansion-controller` chứa `state.json`, metrics batch, successor run hoặc `attention.json`. Nếu controller báo lỗi, kiểm tra child run và checkpoint trước khi dispatch lại với JSON state; không khởi động state trống lần nữa khi đã có batch đang chạy. Controller pin reviewed main SHA; thay đổi main cần kiểm tra và resume chủ động. Giữ nguyên các checks AST/protocol/benchmark/identity/baseline/pending/integrity. Các lệnh và số liệu dưới đây là lịch sử trước Pilot 50, không dùng làm baseline mới.
 
 Resume đúng pilot đã freeze và kiểm parity, không collect lại các PR đã hoàn tất:
 

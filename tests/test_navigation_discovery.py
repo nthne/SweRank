@@ -46,3 +46,13 @@ class DiscoveryTests(unittest.TestCase):
         m = manifest(); m.pop("identities_resolved"); write(self.base / "exclusions.json", m)
         with self.assertRaisesRegex(ValueError, "resolve"):
             discover(self.base / "exclusions.json", self.base / "inventory.csv", self.base / "batch")
+
+    def test_new_pool_excludes_renamed_assigned_ids_and_aliases_without_raw_rows(self):
+        write(self.base/"assigned.json", [{"repo_id": "3", "repo": "old/name", "aliases": ["owner/repo4"]}])
+        result = discover(self.base/"exclusions.json", self.base/"inventory.csv", self.base/"batch", 1, 1,
+                          request=lambda *args: {"total_count": 5, "items": [self.repo(n) for n in range(2, 7)]},
+                          pace=0, assigned=self.base/"assigned.json")
+        self.assertEqual(result["status"], "COMPLETE")
+        self.assertEqual([r["repo_id"] for r in read(self.base/"batch/candidate_metadata.json")], [5, 6])
+        self.assertEqual((self.base/"batch/exclusions.json").read_bytes(), (self.base/"exclusions.json").read_bytes())
+        self.assertIn("assigned_repositories_sha256", result)
