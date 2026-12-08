@@ -149,9 +149,8 @@ jobs:
               const name='screening-handoff-'+n,root=path.resolve('expansion/handoff/'+n);
               await client.uploadArtifact(name,files(root),root,{retentionDays:90});names.push(name);
             }
-            const inventory=await github.paginate(github.rest.actions.listWorkflowRunArtifacts,{...context.repo,run_id:context.runId,per_page:100});
-            const artifacts=inventory.filter(a=>names.includes(a.name));
-            if(artifacts.length!==20||artifacts.some(a=>a.expired||!a.digest))throw Error('Missing immutable handoff artifacts');
+            const {readyArtifacts}=require(path.resolve('src/collect/navigation_artifact_inventory.cjs'));
+            const artifacts=await readyArtifacts(()=>github.paginate(github.rest.actions.listWorkflowRunArtifacts,{...context.repo,run_id:context.runId,per_page:100}),names);
             fs.writeFileSync('expansion/master-input/handoff_artifacts.json',JSON.stringify({run_id:String(context.runId),head_sha:context.sha,artifacts},null,2));
       - uses: actions/upload-artifact@v4
         with:
