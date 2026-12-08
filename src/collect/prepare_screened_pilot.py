@@ -14,6 +14,7 @@ from rank_repository_candidates import VERSION
 from merge_screening_caches import shards
 
 HANDOFF = "screened-pilot-handoff-v1"
+BUDGET_PARTIAL_REASONS = {"screening_request_or_time_budget", "screening_time_budget"}
 
 
 def verify_files(root, checksums):
@@ -46,7 +47,7 @@ def validate_repository(root, prediction, excluded):
     progress, audits = recover_audit(root)
     if (root/"screening_result.json").exists():
         screened = read(root/"screening_result.json")
-        if any(screened.get(k) != prediction.get(k) for k in ("repo", "repo_id", "accepted_unique", "input_digest")):
+        if any(screened.get(k) != prediction.get(k) for k in ("repo", "repo_id", "accepted_unique", "input_digest", "status")):
             raise ValueError("ranking differs from cached screening result")
     rows = list(selected_rows(progress.get("rows", [])))
     if len(rows) != prediction["accepted_unique"] or len(rows) > 10:
@@ -99,14 +100,28 @@ def choose_batch(ranked, old_ids, old_names, excluded, count):
     return available[:count]
 
 
+def validate_screening_checkpoint(summary, ranked):
+    if (summary["status"] not in ("COMPLETE", "PARTIAL") or summary["repositories"] != 1400
+            or summary["ranking_version"] != VERSION or len(ranked) != 1400
+            or len({str(r["repo_id"]) for r in ranked}) != 1400
+            or any(r["input_digest"] != summary["input_digest"] for r in ranked)):
+        raise ValueError("pilot requires the full frozen 1400-repository checkpoint and one input/session")
+    partial = [r for r in ranked if r["status"] == "PARTIAL"]
+    if (any(r["status"] == "FAILED" for r in ranked)
+            or any(r.get("stop_reason") not in BUDGET_PARTIAL_REASONS for r in partial)):
+        raise ValueError("non-budget screening failure requires inspection before pilot preparation")
+    if bool(partial) != (summary["status"] == "PARTIAL"):
+        raise ValueError("screening checkpoint status disagrees with its repository records")
+    return partial
+
+
 def prepare(ranking, screening, frozen, output, cache_provenance, *, count=50,
             scope="screened_pilot", baseline=None, baseline_run=None, gate=None, batch_id=None):
     ranking, screening, frozen, output = map(Path, (ranking, screening, frozen, output))
     verify_files(ranking, read(ranking/"checksums.json"))
     summary = read(ranking/"screening_summary.json")
-    if summary["status"] != "COMPLETE" or summary["repositories"] != 1400 or summary["ranking_version"] != VERSION:
-        raise ValueError("pilot requires complete frozen screening of 1400 repositories")
     ranked = [json.loads(s) for s in (ranking/"repository_ranking.jsonl").read_text(encoding="utf8").splitlines() if s]
+    partial = validate_screening_checkpoint(summary, ranked)
     if scope == "screened_pilot":
         if count != 50 or gate is not None:
             raise ValueError("pilot requires exactly 50 repositories")
@@ -117,8 +132,6 @@ def prepare(ranking, screening, frozen, output, cache_provenance, *, count=50,
             raise ValueError("full expansion requires a verified PASS gate and a batch of 50-100 repositories")
     else:
         raise ValueError("unknown screened collection scope")
-    if len({str(r["repo_id"]) for r in ranked}) != 1400 or any(r["input_digest"] != summary["input_digest"] for r in ranked):
-        raise ValueError("ranking identity or input digest mismatch")
     baseline = Path(baseline) if baseline is not None else frozen/"baseline"
     report = read(baseline/"summary.json")
     protocol_check(report["retrieval_protocol"])
@@ -155,6 +168,8 @@ def prepare(ranking, screening, frozen, output, cache_provenance, *, count=50,
         stage = Path(temporary)/"ready"; stage.mkdir()
         master = stage/"master-input"; master.mkdir()
         manifest = {"schema": HANDOFF, "created_at": now(), "count": count, "quota": 10, "scope": scope,
+                    "source_screening_status": summary["status"], "deferred_repository_count": len(partial),
+                    "source_completion_policy": "Selected repositories must be eligible and complete; unrelated budget-partial checkpoints are retained.",
                     "baseline_run": str(baseline_run or read(frozen/"session.json")["baseline_run"]),
                     "input_digest": summary["input_digest"], "ranking_version": VERSION,
                     "ranking_sha256": sha(ranking/"repository_ranking.jsonl"),

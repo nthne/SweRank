@@ -289,17 +289,26 @@ jobs:
           run-id: ${{ (needs.manifest.outputs.mode == 'rank' || needs.manifest.outputs.mode == 'pilot_prepare') && needs.manifest.outputs.source_run || github.run_id }}
           destination: current-cache
           token: ${{ github.token }}
-      - if: needs.manifest.outputs.source_run != '0'
+      - if: needs.manifest.outputs.source_run != '0' && (needs.manifest.outputs.cache_run != '' || (needs.manifest.outputs.mode != 'rank' && needs.manifest.outputs.mode != 'pilot_prepare'))
         uses: ./.github/actions/download-screening-caches
         with:
           run-id: ${{ needs.manifest.outputs.cache_run || needs.manifest.outputs.source_run }}
           destination: prior-cache
           token: ${{ github.token }}
-      - name: Reconcile monotonic caches and rank the complete pool
+      - id: reconcile
+        name: Reconcile monotonic caches and rank the frozen pool
+        env:
+          SINGLE_SOURCE: ${{ (needs.manifest.outputs.mode == 'rank' || needs.manifest.outputs.mode == 'pilot_prepare') && needs.manifest.outputs.cache_run == '' }}
         run: |
           mkdir -p current-cache prior-cache
-          python src/collect/merge_screening_caches.py --current current-cache --previous prior-cache --output merged-cache
-          python src/collect/crawl_navigation.py rank-screened --screening merged-cache --output ranking
+          if [ "$SINGLE_SOURCE" = true ]; then
+            CACHE_ROOT=current-cache
+          else
+            python src/collect/merge_screening_caches.py --current current-cache --previous prior-cache --output merged-cache
+            CACHE_ROOT=merged-cache
+          fi
+          python src/collect/crawl_navigation.py rank-screened --screening "$CACHE_ROOT" --output ranking
+          echo "cache_root=$CACHE_ROOT" >> "$GITHUB_OUTPUT"
       - if: always()
         uses: actions/upload-artifact@v4
         with:
@@ -316,6 +325,7 @@ jobs:
             prior-cache/download_provenance.json
           retention-days: 90
       - name: Require complete screening scope
+        if: needs.manifest.outputs.mode != 'pilot_prepare'
         run: python -c "import json; assert json.load(open('ranking/screening_summary.json'))['status']=='COMPLETE'"
       - if: needs.manifest.outputs.mode == 'pilot_prepare'
         uses: actions/download-artifact@v4
@@ -324,11 +334,13 @@ jobs:
           path: screening-input
       - if: needs.manifest.outputs.mode == 'pilot_prepare'
         name: Freeze top 50 predictions and validate shared AST handoffs
+        env:
+          CACHE_ROOT: ${{ steps.reconcile.outputs.cache_root }}
         run: |
           PROVENANCE=()
           if [ -f prior-cache/download_provenance.json ]; then PROVENANCE+=(prior-cache/download_provenance.json); fi
           PROVENANCE+=(current-cache/download_provenance.json)
-          python src/collect/prepare_screened_pilot.py --ranking ranking --screening merged-cache --frozen screening-input --output pilot --cache-provenance "${PROVENANCE[@]}"
+          python src/collect/prepare_screened_pilot.py --ranking ranking --screening "$CACHE_ROOT" --frozen screening-input --output pilot --cache-provenance "${PROVENANCE[@]}"
       - if: needs.manifest.outputs.mode == 'pilot_prepare'
         name: Publish immutable per-shard handoffs and pin artifact identities
         uses: actions/github-script@v7

@@ -19,7 +19,7 @@ from screen_repository_metadata import screen_metadata
 from screen_repository_prs import observe_prs, validate_prs
 from rank_repository_candidates import rank, VERSION
 from master_navigation_v2 import repo_collect
-from prepare_screened_pilot import prepare, HANDOFF
+from prepare_screened_pilot import prepare, HANDOFF, validate_repository
 from apply_screened_handoff import apply
 from evaluate_screened_pilot import evaluate, bootstrap_yield, reuse_receipt
 
@@ -146,6 +146,36 @@ class ScreenedPilotTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "fewer than 50"):
             prepare(ranking, self.template/"screening", self.template/"frozen", self.root/"blocked", [self.template/"provenance.json"])
         self.assertFalse((self.root/"blocked").exists())
+
+    def test_nonselected_budget_partial_is_retained_without_blocking_50_valid_repos(self):
+        ranking = self.root/"partial-ranking"; shutil.copytree(self.template/"ranking", ranking)
+        rows = [json.loads(s) for s in (ranking/"repository_ranking.jsonl").read_text().splitlines()]
+        rows[-1].update(status="PARTIAL", stop_reason="screening_request_or_time_budget")
+        summary = read(ranking/"screening_summary.json"); summary["status"] = "PARTIAL"
+        def save():
+            jsonl(ranking/"repository_ranking.jsonl", rows); write(ranking/"screening_summary.json", summary)
+            write(ranking/"checksums.json", {p.name: sha(p) for p in ranking.iterdir() if p.name != "checksums.json"})
+        save()
+        frozen = prepare(ranking, self.template/"screening", self.template/"frozen", self.root/"partial-pilot",
+                         [self.template/"provenance.json"])
+        self.assertEqual((frozen["count"], frozen["source_screening_status"], frozen["deferred_repository_count"]), (50, "PARTIAL", 1))
+        self.assertNotIn(str(rows[-1]["repo_id"]), {str(r["repo_id"]) for r in frozen["repositories"]})
+        self.assertEqual(read(self.root/"partial-pilot/ranking/screening_summary.json")["status"], "PARTIAL")
+        rows[-1]["stop_reason"] = "GitHub API 401"; save()
+        with self.assertRaisesRegex(ValueError, "non-budget"):
+            prepare(ranking, self.template/"screening", self.template/"frozen", self.root/"bad-pilot", [self.template/"provenance.json"])
+        rows[-1].update(status="PARTIAL", stop_reason="screening_request_or_time_budget")
+        summary["status"] = "COMPLETE"; save()
+        with self.assertRaisesRegex(ValueError, "disagrees"):
+            prepare(ranking, self.template/"screening", self.template/"frozen", self.root/"false-complete", [self.template/"provenance.json"])
+
+    def test_pilot_prediction_status_must_match_actual_cache_status(self):
+        handoff = read(self.root/"pilot/handoff/0/handoff.json")
+        prediction = {**handoff["repositories"][0]["prediction"], "status": "PARTIAL"}
+        cached = self.root/"pilot/handoff/0/repos"/prediction["repo"].replace("/", "__")
+        excluded = Exclusions([read(self.master/"exclusions.json")])
+        with self.assertRaisesRegex(ValueError, "cached screening result"):
+            validate_repository(cached, prediction, excluded)
 
     def readiness(self, selected_per_repo=3):
         manifest = read(self.master/"pilot_manifest.json")
