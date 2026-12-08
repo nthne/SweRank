@@ -1,0 +1,125 @@
+{
+  "schema": "screened-pilot-validation-v1",
+  "status": "PILOT_COMPLETE_SCALE_HOLD",
+  "evidence_date": "2026-12-08",
+  "preparation_run": "47953432212",
+  "initial_pilot_run": "47954373208",
+  "final_pilot_run": "48018547869",
+  "screening_run": "47875997550",
+  "baseline_run": "47664803843",
+  "pilot": {
+    "repositories": 50,
+    "raw_unique": 500,
+    "evaluated_unique": 500,
+    "raw_per_repository": 10.0,
+    "selected_unique_issues": 52,
+    "selected_yield": 0.104,
+    "informative_training_issues": 41,
+    "selected_paths": 93,
+    "zero_raw_repositories": 0,
+    "zero_selected_repositories": 20,
+    "accepted_from_screening_cache": 500,
+    "pilot_api_attempts": 0
+  },
+  "integrity": {
+    "missing_shards": [],
+    "pending": 0,
+    "errors": 0,
+    "benchmark_overlap": 0,
+    "duplicate_identities": 0,
+    "baseline_rows_results_selection_unchanged": true,
+    "gate_reproduced_offline": true,
+    "remaining_projection_abs_delta": 1.7763568394002505e-15,
+    "remaining_projection_abs_tolerance": 1e-12
+  },
+  "aggregate": {
+    "raw_unique": 2140,
+    "evaluated_unique": 2140,
+    "selected_unique_issues": 254,
+    "selected_paths": 443,
+    "informative_training_issues": 206,
+    "shortfall": 746
+  },
+  "scale_gate": {
+    "decision": "HOLD",
+    "reasons": [
+      "conservative_selected_projection_insufficient; stratified_pilot_or_more_evidence_required"
+    ],
+    "repository_bootstrap": {
+      "q10": 0.084,
+      "q50": 0.104,
+      "q90": 0.122,
+      "draws": 5000,
+      "seed": 20261207,
+      "unit": "repository",
+      "denominator": 50
+    },
+    "tier_bootstrap": {
+      "A": {
+        "q10": 0.084,
+        "q50": 0.104,
+        "q90": 0.122,
+        "draws": 5000,
+        "seed": 20261207,
+        "unit": "repository",
+        "denominator": 50
+      },
+      "B": {
+        "q10": 0,
+        "q50": 0,
+        "q90": 0,
+        "denominator": 0,
+        "insufficient_calibration": true
+      },
+      "C": {
+        "q10": 0,
+        "q50": 0,
+        "q90": 0,
+        "denominator": 0,
+        "insufficient_calibration": true
+      },
+      "D": {
+        "q10": 0,
+        "q50": 0,
+        "q90": 0,
+        "denominator": 0,
+        "insufficient_calibration": true
+      },
+      "Unknown": {
+        "q10": 0,
+        "q50": 0,
+        "q90": 0,
+        "denominator": 0,
+        "insufficient_calibration": true
+      }
+    },
+    "remaining_conservative_selected": 14.28,
+    "remaining_raw_lower_bound": 823,
+    "selected_shortfall": 746
+  },
+  "full_expansion": "NOT_STARTED_HOLD",
+  "retrieval_protocol": {
+    "schema": "master-v2",
+    "model": "Salesforce/SweRankEmbed-Small",
+    "model_revision": "745d2a06103a66d3cfa600aa52fc0d3523010daa",
+    "embedding_max_tokens": 2048,
+    "raw_depth": 8,
+    "max_functions": 15000,
+    "path_safety_limit": 0,
+    "protocol": "typed-v2-full-source-v1",
+    "graph_sha256": "2c80937e2cb6bef3629498a63b0433c75e009112088eec716b7eec46d0030424"
+  },
+  "input_digest": "6683b5ac8cca8ed3ea47ddd497cc0bee463d427529a6e366d16445dffe18d47c",
+  "sha256": {
+    "pilot_manifest": "cfd3852696d369196a33ea53c4f8089e3ba92f436c57cc02fa298af6320c37c9",
+    "pilot_report": "073d714915f4c74a21a03f7c478d42dfa9f2eccd04f75552b3d2d4a286116cce",
+    "pilot_inventory": "9666d4ba6c9b648be1f2b37c9a668124e1d3fd8e9ab37319ff60fed32abbbbda",
+    "ranking": "cce37014e25b07e3cc7cf0bd82d4bde99fa2fddc24c38fbf244c28f6bc96e80e",
+    "scale_readiness": "5d0706f6ad301ad6cb69d94aa6e05267896be6142a621b8ad9242f6384a767fb"
+  },
+  "limitations": [
+    "All 50 repositories are tier A and their 500 raw issues were confirmed before pilot evaluation.",
+    "The raw yield measures cache handoff/evaluation, not independent forecast validation.",
+    "B/C/D/Unknown tiers have no pilot calibration and receive conservative selected-yield lower bound zero."
+  ]
+}

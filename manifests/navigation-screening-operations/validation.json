@@ -1,13 +1,13 @@
 {
-  "status": "SCREENING_IN_PROGRESS",
+  "status": "PILOT_COMPLETE_SCALE_HOLD",
   "evidence_date": "2026-12-07",
   "implementation_merge": "6bf10120568f1363bf5922cde4432869d385a198",
   "accepted_view_fix_merge": "7ad3b083ee5d248d6cf7715c0f5233530b7fffe9",
   "wider_frontier_merge": "4bdaf2b20695e2ab14f8721207c26f2f6d2ecf0a",
   "ci": {
-    "run_id": "47781133623",
+    "run_id": "47952969635",
     "conclusion": "success",
-    "unit_tests": 139,
+    "unit_tests": 154,
     "compileall": "PASS",
     "actionlint_local": "PASS"
   },
@@ -26,27 +26,22 @@
     "scope": "At most 100 closed PR headers per new repository; zero in observed scope is not a proof beyond that scope."
   },
   "ast_screening": {
-    "run_id": "47776855829",
-    "status": "CHECKPOINT_PARTIAL",
-    "confirmed_raw": 178,
-    "pilot_eligible_repositories": 13,
-    "budget_partial_repositories": 18,
+    "run_id": "47875997550",
+    "status": "BUDGET_CHECKPOINT_PARTIAL",
+    "repositories": 1400,
+    "confirmed_raw": 1323,
+    "pilot_eligible_repositories": 93,
+    "budget_partial_repositories": 19,
     "failed_repositories": 0,
-    "resume_run_id": "47824294987",
-    "initial_frontier": 100,
-    "reviewed_followup_frontier": 341,
-    "scope": "Bounded shared AST validation; no graph or embedding evaluation."
+    "scope": "Only complete eligible repositories may enter the frozen pilot."
   },
   "real_handoff_validation": {
-    "run_id": "47776855829",
-    "artifact": "screening-cache-0",
-    "repo_id": "276901861",
-    "repo": "sktime/pytorch-forecasting",
-    "canonical_raw": 7,
+    "preparation_run": "47953432212",
     "status": "PASS",
-    "http_requests": 0,
-    "source_cache_unchanged": true,
-    "scope": "Shared patch/AST/source/query/audit validator only; partial repositories remain ineligible for pilot handoff."
+    "repositories": 50,
+    "canonical_raw": 500,
+    "handoff_artifacts": 20,
+    "scope": "Shared patch/AST/source/query/audit validation and verified worker handoff."
   },
   "frozen_main_replay": {
     "run_id": "47781575693",
@@ -66,9 +61,26 @@
     "shortfall": 798,
     "pending": 0
   },
-  "pilot_50": "NOT_RUN",
-  "scale_readiness": "NOT_EVALUATED",
-  "full_expansion": "NOT_STARTED",
+  "pilot_50": {
+    "status": "COMPLETE",
+    "run_id": "48018547869",
+    "raw": 500,
+    "evaluated": 500,
+    "selected": 52,
+    "informative": 41,
+    "pending": 0,
+    "evidence": "manifests/navigation-pilot-screened-001/validation.json"
+  },
+  "scale_readiness": "HOLD",
+  "full_expansion": "NOT_STARTED_HOLD",
   "full_expansion_authorized_if_scale_pass": true,
-  "input_digest": "6683b5ac8cca8ed3ea47ddd497cc0bee463d427529a6e366d16445dffe18d47c"
+  "input_digest": "6683b5ac8cca8ed3ea47ddd497cc0bee463d427529a6e366d16445dffe18d47c",
+  "aggregate_after_pilot": {
+    "raw_unique": 2140,
+    "evaluated_unique": 2140,
+    "selected_unique_issues": 254,
+    "selected_paths": 443,
+    "informative_training_issues": 206,
+    "shortfall": 746
+  }
 }
