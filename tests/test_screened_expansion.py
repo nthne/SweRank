@@ -89,7 +89,7 @@ class ScreenedExpansionTests(unittest.TestCase):
 
     def test_remote_controller_starts_full_batch_despite_projection_hold(self):
         self.fixture.readiness()
-        github = SimpleNamespace(head="head", dispatch=Mock(return_value=22),
+        github = SimpleNamespace(head="a"*40, dispatch=Mock(return_value=22),
             download=Mock(side_effect=lambda run, name, root: {
                 "master-quality-report": self.root/"report", "screening-report": self.ranking,
                 "master-input": self.pilot_input}[name]))
@@ -99,7 +99,7 @@ class ScreenedExpansionTests(unittest.TestCase):
         self.assertEqual(github.dispatch.call_args.kwargs["count"], 100)
         # Waiting never dispatches a duplicate, and a failed worker never advances the baseline.
         github.run = Mock(return_value={"path": ".github/workflows/navigation-expansion-prepare.yml",
-                                       "head_sha": "head", "status": "in_progress"})
+                                       "head_sha": "a"*40, "status": "in_progress"})
         self.assertEqual(advance(result, github, self.root/"controller"), result)
         self.assertEqual(github.dispatch.call_count, 1)
         github.run.return_value.update(status="completed", conclusion="failure")
