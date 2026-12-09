@@ -8,7 +8,7 @@ from pathlib import Path
 from build_repository_inventory import identity
 from navigation_exclusions import Exclusions
 from navigation_resume import CONFIG_KEYS, read, write
-from navigation_quarantine import compact_quarantine_valid
+from navigation_quarantine import compact_quarantine_valid, raw_location
 
 
 def aggregate(root, output, expected=20, baseline=None):
@@ -106,7 +106,7 @@ def aggregate(root, output, expected=20, baseline=None):
         summary["baseline_missing_shards"] = prior_summary["missing_shards"]
     output.mkdir(parents=True, exist_ok=True)
     write(output / "summary.json", summary); write(output / "errors.json", errors)
-    (output/"quarantined_issues.jsonl").write_text("".join(json.dumps({"quarantine":r["quarantine"],"artifact":r["artifact"],"artifact_run_id":r.get("run_id"),"artifact_path":r.get("artifact_path")})+"\n" for r in quarantined),encoding="utf8")
+    (output/"quarantined_issues.jsonl").write_text("".join(json.dumps({"quarantine":r["quarantine"],**raw_location(r)})+"\n" for r in quarantined),encoding="utf8")
     fields = ["repo", "repo_id", "issue_number", "issue_url", "instance_id", "case", "entry_rank", "target_rank", "hops",
               "eligible_paths", "informative_states", "path", "function_links", "artifact_path", "artifact","artifact_run_id"]
     with (output / "selected_issues.csv").open("w", encoding="utf8", newline="") as f:

@@ -1,6 +1,7 @@
 """Audited terminal quarantine for a full source corpus above the frozen 15,000 limit."""
 import hashlib
 import json
+import re
 from pathlib import Path
 from datetime import datetime, timezone
 
@@ -112,3 +113,25 @@ def compact_quarantine_valid(record, protocol):
             and type(q.get("snapshot_bytes")) is int and q["snapshot_bytes"] > 0
             and q.get("raw_preserved") is True and q.get("evaluated") is False and q.get("selected") is False
             and record.get("valid") is False and not record.get("selection") and not record.get("result"))
+
+
+def raw_location(record):
+    """Quarantined evidence lives in raw checkpoints, outside selected materialization."""
+    artifact=record.get("raw_artifact")
+    if artifact is None:
+        # Compatibility with the first audited report, whose generic record pointer names selected.
+        match=re.fullmatch(r"master-(?:selected|shard)-(\d+)",record["artifact"])
+        if not match:
+            raise ValueError("quarantine raw artifact locator is missing")
+        artifact="master-shard-"+match[1]
+    if not re.fullmatch(r"master-shard-\d+",artifact):
+        raise ValueError("invalid quarantine raw artifact locator")
+    relative=record["artifact_path"].replace("\\","/")
+    from pathlib import PurePosixPath
+    parts=PurePosixPath(relative).parts
+    if (PurePosixPath(relative).is_absolute() or ".." in parts or ":" in relative
+            or len(parts)!=4 or parts[0]!="repos" or parts[2]!="issues"
+            or (record.get("row") and parts[-1]!=record["row"]["instance_id"])):
+        raise ValueError("invalid quarantine raw path")
+    return {"artifact":artifact,"artifact_run_id":record.get("run_id"),"artifact_path":relative,
+            "receipt_path":relative+"/quarantine.json"}

@@ -12,7 +12,7 @@ from unittest.mock import patch
 sys.path.insert(0,str(Path(__file__).resolve().parents[1]/"src/collect"))
 from navigation_fixtures import shard,issue,partial,manifest
 from navigation_resume import read,write,merge,candidate_digest,validate_result
-from navigation_quarantine import maybe_quarantine,validate_quarantine
+from navigation_quarantine import maybe_quarantine,validate_quarantine,raw_location
 from navigation_exclusions import Exclusions
 from screening_common import MODEL_REVISION
 from build_repository_inventory import scan
@@ -74,6 +74,16 @@ class QuarantineTests(unittest.TestCase):
             selected=list(csv.DictReader(stream))
         self.assertEqual([int(r["issue_number"]) for r in selected],[2])
         self.assertEqual(len((self.base/"report/quarantined_issues.jsonl").read_text().splitlines()),1)
+        audit=json.loads((self.base/"report/quarantined_issues.jsonl").read_text())
+        self.assertEqual(audit["artifact"],"master-shard-0")
+        self.assertTrue(audit["receipt_path"].endswith("/quarantine.json"))
+
+    def test_first_report_locator_resolves_to_raw_checkpoint(self):
+        record={"artifact":"master-selected-1","run_id":"48279574189","artifact_path":"repos/repo/issues/id"}
+        location=raw_location(record)
+        self.assertEqual((location["artifact"],location["artifact_run_id"]),("master-shard-1","48279574189"))
+        with self.assertRaisesRegex(ValueError,"raw path"):
+            raw_location({**record,"artifact_path":"../outside"})
 
     def test_tampered_evidence_and_receipts_fail_closed(self):
         for what in ("row","graph","snapshot","receipt","result","prior_error"):

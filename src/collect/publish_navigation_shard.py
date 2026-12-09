@@ -46,6 +46,7 @@ def publish(raw, selected, output, artifact, mode=None):
                  "provenance": rec["provenance"]}
         if rec.get("quarantine"):
             value["quarantine"] = rec["quarantine"]
+            value["raw_artifact"] = f"master-shard-{rec['config']['shard_index']}"
         if rec["identity"] in selected_rows:
             entry = selected_rows[rec["identity"]]
             dest = selected / entry["artifact_path"]

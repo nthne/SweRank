@@ -128,18 +128,21 @@ def advance(state, github, root):
             active = github.dispatch("navigation-discover.yml", backlog_run=state["baseline_run"],
                                      batch_id=f"expansion-auto-{wave:03d}", count=1000,
                                      screening_session=f"screening-auto-{wave:03d}")
-            return {**state, "phase": "DISCOVERY", "wave": wave, "active_run": active}
+            return {**state, "phase": "DISCOVERY", "wave": wave, "active_run": active,"active_head":github.head}
         active = github.dispatch("navigation-expansion-prepare.yml", source_run=state["screening_run"],
                                  baseline_run=state["baseline_run"], gate_run=state["gate_run"],
                                  batch_number=state["batch_number"], count=min(100, len(available)),
                                  execution_policy=EXHAUST)
-        return {**state, "phase": "PREPARATION", "active_run": active, "resumes": 0}
+        return {**state, "phase": "PREPARATION", "active_run": active, "resumes": 0,"active_head":github.head}
     if phase == "COMPLETE":
         return state
     run = github.run(state["active_run"])
+    active_head=state.get("active_head",github.head)
+    if "active_head" in state and not re.fullmatch(r"[a-f0-9]{40}",active_head):
+        raise ValueError("invalid explicitly reviewed active run head")
     expected = {"PREPARATION": "navigation-expansion-prepare.yml", "EVALUATION": "master-navigation-v2.yml",
                 "DISCOVERY": "navigation-discover.yml", "SCREENING": "navigation-screening.yml"}.get(phase)
-    if not expected or run["path"] != ".github/workflows/"+expected or run["head_sha"] != github.head:
+    if not expected or run["path"] != ".github/workflows/"+expected or run["head_sha"] != active_head:
         raise ValueError("active run workflow or reviewed head mismatch")
     if run["status"] != "completed":
         return state
@@ -154,7 +157,7 @@ def advance(state, github, root):
             raise ValueError("preparation scope or baseline mismatch")
         active = github.dispatch("master-navigation-v2.yml", mode="expansion", input_run=preparation,
                                  primary_run=0, index_run="", pilot_manifest="")
-        return {**state, "phase": "EVALUATION", "preparation_run": preparation, "active_run": active}
+        return {**state, "phase": "EVALUATION", "preparation_run": preparation, "active_run": active,"active_head":github.head}
     if phase == "EVALUATION":
         report = github.download(state["active_run"], "master-quality-report", root)
         summary = read(report/"summary.json")
@@ -165,7 +168,7 @@ def advance(state, github, root):
                 raise ValueError("batch still incomplete after eight resumes; inspect retained checkpoint")
             active = github.dispatch("master-navigation-v2.yml", mode="expansion", input_run=state["preparation_run"],
                                      primary_run=state["active_run"], index_run=state["active_run"], pilot_manifest="")
-            return {**state, "active_run": active, "resumes": state["resumes"]+1}
+            return {**state, "active_run": active, "resumes": state["resumes"]+1,"active_head":github.head}
         frozen = github.download(state["preparation_run"], "master-input", root)
         baseline = github.download(state["baseline_run"], "master-quality-report", root)
         metrics = check_batch(baseline, report, read(frozen/"pilot_manifest.json"))
@@ -178,7 +181,7 @@ def advance(state, github, root):
         active = github.dispatch("navigation-screening.yml", mode="prs", source_run=state["active_run"],
                                  baseline_run=state["baseline_run"], session=f"screening-auto-{state['wave']:03d}",
                                  linked_budget=0, pr_pages=1, max_requests=900)
-        return {**state, "phase": "SCREENING", "active_run": active}
+        return {**state, "phase": "SCREENING", "active_run": active,"active_head":github.head}
     inventory = github.artifacts(state["active_run"])
     caches = [a for a in inventory if re.fullmatch(r"screening-cache-\d+", a["name"]) and not a["expired"]]
     if {a["name"] for a in caches} != {f"screening-cache-{n}" for n in range(20)} or len(caches) != 20:
