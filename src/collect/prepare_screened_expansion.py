@@ -12,8 +12,9 @@ from navigation_resume import read, write
 from prepare_screened_pilot import prepare, protocol_check
 from screening_common import sha
 from expansion_policy import STRICT, POLICIES, gate_allowed, batch_size_allowed
+from navigation_quarantine import compact_quarantine_valid
 
-FROZEN_FIELDS = ("row", "row_sha256", "valid", "result", "selection")
+FROZEN_FIELDS = ("row", "row_sha256", "valid", "result", "selection", "quarantine")
 
 
 def goal_complete(summary):
@@ -29,8 +30,10 @@ def validate_report(directory):
     unique = {identity(r): r for r in rows}
     if (summary["status"] != "COMPLETE" or any(summary[k] for k in
             ("missing_shards", "backlog_pending", "integrity_errors", "benchmark_overlap"))
-            or len(unique) != len(rows) or not all(r["valid"] for r in rows)
-            or summary["raw_unique"] != len(rows) or summary["evaluated_unique"] != len(rows)
+            or len(unique) != len(rows) or not all(r["valid"] or compact_quarantine_valid(r,summary["retrieval_protocol"]) for r in rows)
+            or any(r.get("quarantine") and not compact_quarantine_valid(r,summary["retrieval_protocol"]) for r in rows)
+            or summary["raw_unique"] != len(rows) or summary["evaluated_unique"] != sum(r["valid"] for r in rows)
+            or summary.get("quarantined_unique",0) != sum(bool(r.get("quarantine")) for r in rows)
             or summary["selected_unique_issues"] != sum(bool(r.get("selection")) for r in rows)):
         raise ValueError("expansion requires a complete validated global report")
     return summary, unique
@@ -120,7 +123,8 @@ def check_batch(before, after, manifest):
             raise ValueError("batch has an unresolved repository or exceeded quota")
     raw = len(new)
     return {"decision": "PASS" if 7*count <= raw <= 10*count else "HOLD", "repositories": count,
-            "raw": raw, "mean_raw": raw/count, "evaluated": raw,
+            "raw": raw, "mean_raw": raw/count, "evaluated": sum(r["valid"] for r in new),
+            "quarantined": sum(bool(r.get("quarantine")) for r in new),
             "selected": sum(bool(r.get("selection")) for r in new),
             "global_selected": summary["selected_unique_issues"], "goal_reached": goal_complete(summary)}
 

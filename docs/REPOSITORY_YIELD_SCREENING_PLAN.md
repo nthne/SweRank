@@ -5,13 +5,21 @@
 
 ## 0. Tiến độ triển khai — 07/12/2026
 
+### Policy cách ly được chấp thuận — 09/12/2026
+
+Người dùng yêu cầu giữ `max_functions=15000`, cách ly issue quá guard có audit, giữ raw và tiếp tục repo khác. Policy `oversized-corpus-audited-15000-v1` được ghi trong `manifests/navigation-full-expansion/policy.json`. Đây là kết quả terminal riêng, không phải evaluated hoặc selected. Công thức kiểm chứng: `raw = evaluated + quarantined + pending`; COMPLETE chỉ khi pending và errors bằng 0, mọi quarantine có bằng chứng hợp lệ.
+
+Receipt `quarantine.json` gắn stable identity, nguyên raw row/query/target/base SHA, số production functions thực tế >15.000, hash graph, graph implementation và checksum/size snapshot; giữ cả error cũ nếu có. Chỉ error string không đủ để cách ly. Receipt sai, graph/snapshot/raw thay đổi hoặc corpus không vượt ngưỡng vẫn fail closed. Không tạo `result.json`, ranking hay path giả. Các issue hợp lệ còn lại dùng nguyên protocol hiện hành.
+
+Collector tái sử dụng receipt qua resume và không đánh giá lại mẫu đã cách ly hợp lệ. Inventory, heartbeat và aggregate xuất riêng `quarantined_unique`/`quarantined_issues.jsonl`, vẫn giữ row trong raw cùng con trỏ artifact. `validate_report` kiểm binding audit và số liệu; không cho tính quarantine vào evaluated/selected. Phục hồi batch hiện tại bằng scoped resume shard 1 từ `48201657827`, giữ nguyên 19 index còn lại, rồi nối controller để xử lý tiếp đến goal và discovery thêm khi cần.
+
 ### Aggregate dừng vì corpus vượt giới hạn — 09/12/2026
 
 [Run 48201657827](https://github.com/nthne/SweRank/actions/runs/48201657827) đã hoàn tất workers nhưng aggregate FAILED: 2.765 raw, 2.764 evaluated, 1 pending, 343 selected tạm; không có benchmark overlap hoặc duplicate identities. Mẫu còn lại là `adapter-hub/adapters#427`, PR 437, base `56be559005089198ac9558cedd0c60ae4e055c9d`, shard 1. `evaluate_issue` dừng ở guard `corpus_too_large` trước embedding vì production corpus vượt `max_functions=15000`; không có `result.json` hợp lệ. Raw và toàn bộ checkpoint vẫn được giữ. Chạy lại cùng protocol không giải quyết giới hạn này.
 
 Aggregate phát hiện `processing_failures` nhưng trước đây chỉ báo `inventory integrity errors`; publisher vẫn trả success khi inventory integrity bằng 0, khiến cả 20 worker xanh. Bản sửa diagnostic làm worker fail ngay sau khi xuất checkpoint/index, ghi lỗi gốc kèm repo/issue/base SHA trong report và in số functions thực tế cùng giới hạn khi guard xảy ra. Guard, model/graph/selection và điều kiện COMPLETE giữ nguyên. Evidence: `manifests/navigation-full-expansion/aggregate-failure-48201657827.json`.
 
-Controller `48219271303` đã dừng theo hard gate. Mẫu quá giới hạn chưa bị bỏ hoặc đánh dấu evaluated/selected. Cần quyết định rõ policy cách ly mẫu quá guard có audit và giữ raw, hoặc một protocol mới với giới hạn khác trước khi tiếp tục batch; 343 selected chưa phải nghiệm thu COMPLETE.
+Controller `48219271303` đã dừng theo hard gate. Mẫu quá giới hạn chưa bị bỏ hoặc đánh dấu evaluated/selected. Policy cách ly đã được người dùng chấp thuận ở mục trên; số 343 selected tại run lỗi chưa phải nghiệm thu COMPLETE. Chỉ chốt sau scoped recovery và đối chiếu audit/report mới.
 
 ### Chỉ đạo full expansion — 08/12/2026
 

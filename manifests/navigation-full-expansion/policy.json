@@ -12,5 +12,18 @@
   "tail_batch_minimum": 1,
   "discovery_primary": 1000,
   "discovery_reserve": 400,
-  "discovery_excludes_all_previous_assignments": true
+  "discovery_excludes_all_previous_assignments": true,
+  "quarantine_policy": {
+    "policy": "oversized-corpus-audited-15000-v1",
+    "authorized_on": "2026-12-09",
+    "authorization": "giữ ngưỡng 15.000, cách ly issue có audit và giữ raw để tiếp tục repo khác",
+    "reason": "corpus_too_large",
+    "max_functions": 15000,
+    "require_source_functions_above_limit": true,
+    "require_raw_graph_snapshot_checksums": true,
+    "retain_raw_and_original_error": true,
+    "count_as_evaluated": false,
+    "count_as_selected": false,
+    "completion_accounting": "raw = evaluated + quarantined + pending"
+  }
 }

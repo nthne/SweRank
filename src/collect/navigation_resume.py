@@ -7,6 +7,7 @@ import math
 import shutil
 from collections import Counter
 from pathlib import Path
+from navigation_quarantine import validate_quarantine
 
 
 def read(path):
@@ -211,9 +212,10 @@ def merge(sources, output, expected, repos_file, excluded, repartition=False):
                         raise ValueError("orphan issue identity conflict")
                     state["rows"].setdefault(row["instance_id"], row)
                 valid, reason = validate_result(issue_dir, expected["embedding_max_tokens"])
+                quarantined, _ = validate_quarantine(issue_dir, expected["max_functions"])
                 dest = target / "issues" / issue_dir.name
-                if valid:
-                    if not validate_result(dest, expected["embedding_max_tokens"])[0]:
+                if valid or quarantined:
+                    if not (validate_result(dest, expected["embedding_max_tokens"])[0] or validate_quarantine(dest,expected["max_functions"])[0]):
                         snap = read(issue_dir / "snapshot.json")
                         archive = target / "snapshots" / (snap["commit"] + "-" + snap["sha256"] + ".tar.gz")
                         archive.parent.mkdir(parents=True, exist_ok=True)
@@ -221,7 +223,7 @@ def merge(sources, output, expected, repos_file, excluded, repartition=False):
                         shutil.copytree(issue_dir, dest, dirs_exist_ok=True)
                         write(dest / "snapshot.json", {**snap, "file": archive.name})
                         write(dest / "restored.json", {"source": str(source), "instance_id": issue_dir.name})
-                    log.append({"source": str(source), "instance_id": issue_dir.name, "status": "restored_result"})
+                    log.append({"source": str(source), "instance_id": issue_dir.name, "status": "restored_quarantine" if quarantined else "restored_result"})
                     frozen_row = read(dest / "issue.json")
                     previous_row = state["rows"].get(issue_dir.name)
                     if previous_row and previous_row != frozen_row:

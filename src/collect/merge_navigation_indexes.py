@@ -41,6 +41,8 @@ def supplement(current,previous):
                     raise ValueError("scoped resume changed a frozen row")
                 if before["valid"] and (not record["valid"] or before.get("result")!=record.get("result")):
                     raise ValueError("scoped resume lost or changed a validated evaluation")
+                if before.get("quarantine") and before["quarantine"] != record.get("quarantine"):
+                    raise ValueError("scoped resume lost or changed an audited quarantine")
             events.append({"shard":shard,"source":"fresh_monotonic_resume"})
         else:
             destination=current/f"master-index-{shard}"

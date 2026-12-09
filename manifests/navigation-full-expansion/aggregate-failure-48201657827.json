@@ -31,6 +31,6 @@
     "repeat_retry_will_not_resolve_guard": true
   },
   "diagnosis": "The aggregate reads the shard processing_failures ledger and fails closed. The publisher previously returned success for this ledger when inventory integrity_errors was zero, leaving all crawl jobs green and only aggregate red.",
-  "resolution_status": "AWAITING_EXPLICIT_POLICY_FOR_OVERSIZED_CORPUS",
+  "resolution_status": "AUDITED_QUARANTINE_AUTHORIZED_2026_12_09_RECOVERY_PENDING",
   "diagnostic_fix": "Fail shard publication on unresolved processing failures; include issue identity and real failure details in aggregate errors; report actual source-function count when the safety guard fires."
 }

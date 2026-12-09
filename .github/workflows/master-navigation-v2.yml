@@ -53,6 +53,7 @@ jobs:
       - run: python -m unittest discover -s tests -p 'test_select_navigation_dataset.py' -v
       - run: python -m unittest discover -s tests -p 'test_navigation_discovery.py' -v
       - run: python -m unittest discover -s tests -p 'test_navigation_pipeline.py' -v
+      - run: python -m unittest discover -s tests -p 'test_navigation_quarantine.py' -v
       - run: python -m unittest discover -s tests -p 'test_prepare_navigation_expansion.py' -v
       - run: python -m unittest discover -s tests -p 'test_prepare_navigation_pilot.py' -v
       - run: python -m unittest discover -s tests -p 'test_screened_pilot.py' -v

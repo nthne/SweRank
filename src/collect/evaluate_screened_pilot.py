@@ -87,7 +87,7 @@ def evaluate(manifest_path, baseline, report, ranking, reuse, output):
          and summary["selected_unique_issues"] == sum(bool(r["valid"] and r.get("selection")) for r in after.values()), "summary_counts_do_not_match_canonical_records")
     gate(len(before) == len(prior) and len(after) == len(current), "duplicate_canonical_identities")
     gate(not any(rid in ids for rid, _ in before), "pilot_overlaps_baseline")
-    gate(all(i in after and all(after[i].get(k) == r.get(k) for k in ("row", "row_sha256", "valid", "result", "selection")) for i, r in before.items()), "baseline_evaluation_or_selection_changed")
+    gate(all(i in after and all(after[i].get(k) == r.get(k) for k in ("row", "row_sha256", "valid", "result", "selection", "quarantine")) for i, r in before.items()), "baseline_evaluation_or_selection_changed")
     new = [r for i, r in after.items() if i not in before]
     gate(all(identity(r)[0] in ids for r in new), "new_identity_outside_frozen_pilot")
     gate(summary["status"] == "COMPLETE" and not any(summary[k] for k in ("backlog_pending", "missing_shards", "integrity_errors", "benchmark_overlap")), "pilot_incomplete_or_integrity_error")
