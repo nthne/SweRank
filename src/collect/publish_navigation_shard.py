@@ -60,7 +60,7 @@ def publish(raw, selected, output, artifact, mode=None):
           "instances_sha256": hashlib.sha256((output / "instances.jsonl").read_bytes()).hexdigest(),
           "collection_complete": (root / "shard_complete.json").exists(),
           "backlog": read(root / "backlog_status.json") if (root / "backlog_status.json").exists() else None})
-    return not failure and not baseline["integrity_errors"]
+    return not failure and not baseline["integrity_errors"] and not baseline.get("processing_failures")
 
 
 if __name__ == "__main__":

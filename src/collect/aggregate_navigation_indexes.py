@@ -30,10 +30,17 @@ def aggregate(root, output, expected=20, baseline=None):
         payload = (p.parent / "instances.jsonl").read_bytes()
         if hashlib.sha256(payload).hexdigest() != index["instances_sha256"]:
             raise ValueError("shard index checksum mismatch")
-        if index.get("error") or index["baseline"]["integrity_errors"] or index["baseline"].get("processing_failures"):
-            errors.append({"artifact": index["artifact"], "error": index.get("error") or "inventory integrity errors"})
-        for line in payload.decode("utf8").splitlines():
-            rec = json.loads(line)
+        shard_records = [json.loads(line) for line in payload.decode("utf8").splitlines()]
+        by_instance = {r["row"]["instance_id"]: r["row"] for r in shard_records}
+        if index.get("error") or index["baseline"]["integrity_errors"]:
+            errors.append({"artifact": index["artifact"], "kind": "inventory_integrity",
+                           "error": index.get("error") or "inventory integrity errors"})
+        for failure in index["baseline"].get("processing_failures", []):
+            row = by_instance.get(failure.get("instance_id"), {})
+            errors.append({**failure, "artifact": index["artifact"], "kind": "processing_failure",
+                           **{k: row[k] for k in ("repo", "repo_id", "issue_number", "base_commit") if k in row},
+                           "max_functions": index["config"]["max_functions"]})
+        for rec in shard_records:
             if excluded.matches(rec["row"]["repo_id"], rec["row"]["repo"]):
                 raise ValueError("benchmark overlap in published index")
             groups[identity(rec["row"])].append(rec)
@@ -77,6 +84,7 @@ def aggregate(root, output, expected=20, baseline=None):
                "selected_unique_issues": len(chosen), "selected_paths": len(paths),
                "informative_training_issues": sum(int(r["informative_states"]) > 0 for r in rows),
                "canonical_hop_distribution": dict(Counter(p["hops"] for p in canonicals)),
+               "processing_errors": sum(e.get("kind") == "processing_failure" for e in errors),
                "case_distribution": dict(Counter(r["case"] for r in rows)), "integrity_errors": len(errors),
                "evaluated_case_distribution":dict(Counter(r["result"]["case"] for r in unique if r["valid"])),
                "raw_paths":sum(r["result"].get("raw_paths",0) or 0 for r in unique if r["valid"]),
@@ -133,4 +141,8 @@ if __name__ == "__main__":
     p.add_argument("--baseline")
     a = p.parse_args(); result = aggregate(a.root, a.output, a.expected_shards, a.baseline)
     print(json.dumps(result, indent=2))
-    if result["status"] == "FAILED":raise SystemExit(1)
+    if result["status"] == "FAILED":
+        import sys
+        for failure in read(Path(a.output)/"errors.json"):
+            print("AGGREGATE ERROR "+json.dumps(failure, ensure_ascii=False), file=sys.stderr)
+        raise SystemExit(1)

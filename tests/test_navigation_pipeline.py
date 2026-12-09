@@ -100,6 +100,46 @@ class PipelineTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "checksum"):
             aggregate(self.base / "indexes", self.base / "report", 2)
 
+    def test_processing_failure_fails_worker_and_aggregate_with_issue_details(self):
+        raw = shard(self.base/"raw", 0, 1)
+        row, directory = issue(raw)
+        partial(raw, [row])
+        (directory/"result.json").unlink()
+        write(directory/"error.json", {"instance_id": row["instance_id"], "error": "corpus_too_large"})
+        self.assertFalse(publish(raw, self.base/"selected", self.base/"indexes/0", "master-selected-0"))
+        result = aggregate(self.base/"indexes", self.base/"report", 1)
+        self.assertEqual((result["status"], result["backlog_pending"], result["processing_errors"]), ("FAILED", 1, 1))
+        failure = read(self.base/"report/errors.json")[0]
+        self.assertEqual((failure["kind"], failure["error"], failure["repo"], failure["issue_number"], failure["max_functions"]),
+                         ("processing_failure", "corpus_too_large", "owner/repo", 1, 15000))
+        self.assertEqual(read(directory/"issue.json"), row)
+
+    def test_recovered_valid_result_ignores_stale_processing_error(self):
+        raw = shard(self.base/"raw", 0, 1)
+        row, directory = issue(raw)
+        partial(raw, [row])
+        write(directory/"error.json", {"instance_id": row["instance_id"], "error": "prior_interruption"})
+        self.assertTrue(publish(raw, self.base/"selected", self.base/"indexes/0", "master-selected-0"))
+        result = aggregate(self.base/"indexes", self.base/"report", 1)
+        self.assertEqual((result["processing_errors"], result["integrity_errors"], result["backlog_pending"]), (0, 0, 0))
+
+    def test_oversized_corpus_reports_actual_count_before_embedding(self):
+        from types import SimpleNamespace
+        from unittest.mock import patch
+        import master_navigation_v2 as collector
+        row = {"instance_id": "oversized", "base_commit": "abc"}
+        raw = self.base/"repo"; directory = raw/"issues/oversized"
+        write(directory/"snapshot.json", {"commit": "abc"})
+        symbols = {str(i): SimpleNamespace(path="src/a.py") for i in range(3)}
+        with patch.object(collector, "source_snapshot", return_value=self.base), \
+             patch.object(collector, "cached_graph", return_value=(symbols, [], {})), \
+             patch.object(collector, "encode_cached") as encode:
+            with self.assertRaisesRegex(ValueError, "corpus_too_large: source_functions=3; max_functions=2"):
+                collector.evaluate_issue(row, raw, SimpleNamespace(max_functions=2), object(), self.base)
+            encode.assert_not_called()
+        self.assertEqual(read(directory/"issue.json"), row)
+        self.assertEqual(len(read(directory/"graph.json")["nodes"]), 3)
+
     def test_cross_batch_caps_keep_retrieval_protocol_and_global_counts(self):
         self.publish(0)
         aggregate(self.base / "indexes", self.base / "baseline", 2)

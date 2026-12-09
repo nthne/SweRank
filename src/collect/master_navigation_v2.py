@@ -409,7 +409,8 @@ def evaluate_issue(row,rd,a,model,tmp):
     track("graph_ready",graph_nodes=len(symbols),graph_edges=len(edges))
     dump(d/"graph.json",{"nodes":[{k:v for k,v in vars(s).items() if k!="imports"} for s in symbols.values()],"edges":edges,"stats":stats})
     ids=sorted(n for n,s in symbols.items() if is_source(s.path))
-    if len(ids)>a.max_functions:raise ValueError("corpus_too_large")
+    if len(ids)>a.max_functions:
+        raise ValueError(f"corpus_too_large: source_functions={len(ids)}; max_functions={a.max_functions}")
     if not ids:raise ValueError("empty_corpus")
     docs=[symbols[n].path+"\n"+symbols[n].qualname+"\n"+symbols[n].source for n in ids]
     emb=encode_cached(model,docs,rd/"embedding_cache",a.model_revision)
