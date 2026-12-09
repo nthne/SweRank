@@ -50,10 +50,11 @@ def summarize(root,out,expected,selected=None):
     if any(c["shard_count"]!=expected for c in data["configs"]):raise ValueError("expected shard count conflicts with protocol")
     missing=sorted(set(range(expected))-present)
     backlog=[load(p/"backlog_status.json") for p in data["roots"] if (p/"backlog_status.json").exists()]
-    result.update(backlog_pending=n-len(unique),missing_shards=missing,benchmark_excluded=data["excluded"],
+    quarantined = sum(bool(r.get("quarantine")) for r in data["records"])
+    result.update(backlog_pending=n-len(unique)-quarantined,quarantined_unique=quarantined,missing_shards=missing,benchmark_excluded=data["excluded"],
                   canonical_selected=sum(bool(r.get("canonical")) and r.get("enumeration_complete",False) for r in unique),
                   selection_materialized=False,selected_unique_issues=None,selected_paths=None,informative_training_issues=None,
-                  status="FAILED" if errors else "PARTIAL" if missing or n!=len(unique) or result["incomplete_shards"] else "COMPLETE",
+                  status="FAILED" if errors else "PARTIAL" if missing or n!=len(unique)+quarantined or result["incomplete_shards"] else "COMPLETE",
                   backlog_status=backlog)
     if selected:
         selection=load(Path(selected)/"summary.json")

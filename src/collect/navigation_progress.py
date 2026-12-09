@@ -7,9 +7,25 @@ import time
 from datetime import datetime, timezone
 from pathlib import Path
 from navigation_resume import read, write, selected_rows, validate_result
+from navigation_quarantine import validate_quarantine
 
 _validation_cache = {}
 _snapshot_cache = {}
+_quarantine_cache = {}
+
+
+def quarantine_valid(directory):
+    directory=Path(directory)
+    if not (directory/"quarantine.json").exists():
+        return False
+    files=sorted(directory.glob("*.json"))
+    if (directory/"snapshot.json").exists():
+        files.append(directory.parent.parent/"snapshots"/Path(read(directory/"snapshot.json")["file"]).name)
+    fingerprint=tuple((str(p),p.stat().st_size,p.stat().st_mtime_ns) for p in files if p.exists())
+    key=str(directory.resolve())
+    if _quarantine_cache.get(key,(None,))[0]!=fingerprint:
+        _quarantine_cache[key]=(fingerprint,validate_quarantine(directory,snapshot_cache=_snapshot_cache)[0])
+    return _quarantine_cache[key][1]
 
 
 def result_valid(directory):
@@ -84,15 +100,20 @@ def snapshot(root):
             continue
         unique.setdefault((r["repo_id"], r["issue_number"]), r)
     values = list(unique.values())
+    quarantined={}
+    for path in root.glob("repos/*/issues/*/quarantine.json"):
+        if path.parent.name in selected and quarantine_valid(path.parent):
+            q=read(path); quarantined[(q["repo_id"],q["issue_number"])]=q
     state.update(observed_at=now(), accepted_unique=len({(r["repo_id"],r["issue_number"]) for r in accepted}),
                  evaluated_unique=len(values), restored_unique=sum(r["restored"] for r in values),
+                 quarantined_unique=len(quarantined),
                  new_unique=sum(not r["restored"] for r in values),
                  multihop_unique=sum(bool(r.get("multihop_eligible")) for r in values),
                  canonical_selected=sum(bool(r.get("canonical")) and r.get("enumeration_complete",False) for r in values),
                  selected_1_4_hops=sum(bool(r.get("canonical")) and r.get("enumeration_complete",False) for r in values),
-                 pending_unique=max(0,len({(r["repo_id"],r["issue_number"]) for r in accepted})-len(values)),
+                 pending_unique=max(0,len({(r["repo_id"],r["issue_number"]) for r in accepted})-len(values)-len(quarantined)),
                  prs_inspected=sum(c.get("prs_inspected",c.get("report",{}).get("prs_inspected",0)) for c in reports),
-                 errors=len(list(root.glob("repos/*/repo_error.json")))+len(list(root.glob("repos/*/issues/*/error.json"))))
+                 errors=len(list(root.glob("repos/*/repo_error.json")))+sum(not quarantine_valid(p.parent) for p in root.glob("repos/*/issues/*/error.json")))
     if (root / "backlog_status.json").exists():
         state.update({k:v for k,v in read(root/"backlog_status.json").items() if k.startswith("backlog_")})
     write(root / "progress_snapshot.json", state)

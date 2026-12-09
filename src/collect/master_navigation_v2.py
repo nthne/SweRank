@@ -13,6 +13,7 @@ from build_benchmark_exclusions import BENCHMARKS
 from navigation_resume import candidates, candidate_digest, compatible, validate_result, selected_rows
 from navigation_progress import Progress
 from navigation_exclusions import validate_manifest
+from navigation_quarantine import maybe_quarantine, validate_quarantine
 
 _progress=None
 def track(stage,**details):
@@ -333,7 +334,7 @@ def run_backlog(dest,a,pending=None,evaluator=None):
     graph_hash=digest(Path(__file__).with_name("typed_call_graph.py").read_bytes().replace(b"\r\n",b"\n"))
     if any(c.get("graph_sha256",graph_hash)!=graph_hash for c in data["configs"]):
         raise ValueError("restored graph implementation mismatch")
-    records=[r for r in data["records"] if not r["valid"]]
+    records=[r for r in data["records"] if not r["valid"] and not r.get("quarantine")]
     if pending is not None:
         frozen=pending if isinstance(pending,list) else list(readlines(Path(pending)))
         wanted={tuple(map(str,p["identity"])):p for p in frozen}
@@ -347,7 +348,7 @@ def run_backlog(dest,a,pending=None,evaluator=None):
     previous=load(dest/"backlog_status.json") if (dest/"backlog_status.json").exists() else {}
     initial=previous.get("initial_instances",[]) if previous.get("raw_identity_digest")==raw_digest else []
     if not initial:initial=[r["row"]["instance_id"] for r in records]
-    completed=sum(r["valid"] and r["row"]["instance_id"] in initial for r in data["records"])
+    completed=sum((r["valid"] or bool(r.get("quarantine"))) and r["row"]["instance_id"] in initial for r in data["records"])
     status={"scope":"evaluation_backlog","status":"PARTIAL","backlog_initial":len(initial),
             "initial_instances":initial,"raw_identity_digest":raw_digest,
             "backlog_completed":completed,"backlog_remaining":len(initial)-completed,"backlog_failed":0,"failures":[]}
@@ -363,10 +364,11 @@ def run_backlog(dest,a,pending=None,evaluator=None):
             try:
                 model=evaluator(row,rec["repo_dir"],a,model,Path(tmp))
                 valid,reason=validate_result(d,a.embedding_max_tokens)
-                if not valid:raise ValueError(reason)
+                quarantined=validate_quarantine(d,a.max_functions)[0]
+                if not valid and not quarantined:raise ValueError(reason)
                 status["backlog_completed"]+=1
                 completed_this_attempt+=1
-                (d/"error.json").unlink(missing_ok=True)
+                if not quarantined:(d/"error.json").unlink(missing_ok=True)
                 track("issue_complete",**{k:v for k,v in status.items() if k.startswith("backlog_")})
             except Exception as exc:
                 failure={"identity":list(rec["identity"]),"instance_id":row["instance_id"],"error":str(exc),"retryable":True}
@@ -377,7 +379,8 @@ def run_backlog(dest,a,pending=None,evaluator=None):
             dump(dest/"backlog_status.json",status)
     # Include pending outside an optional manifest in the final completeness claim.
     final=scan(dest)
-    remaining=[r for r in final["records"] if not r["valid"]]
+    status["backlog_quarantined"]=sum(bool(r.get("quarantine")) for r in final["records"])
+    remaining=[r for r in final["records"] if not r["valid"] and not r.get("quarantine")]
     status["pending_total"]=len(remaining)
     status["status"]="FAILED" if status["backlog_failed"] else "PARTIAL" if remaining else "BACKLOG_COMPLETE"
     dump(dest/"backlog_status.json",status)
@@ -393,12 +396,6 @@ def evaluate_issue(row,rd,a,model,tmp):
     if (d/"issue.json").exists() and load(d/"issue.json")!=row:
         raise ValueError("refusing to change frozen issue input")
     dump(d/"issue.json",row)
-    if model is None:
-        track("loading_model")
-        from sentence_transformers import SentenceTransformer
-        model=SentenceTransformer(MODEL,revision=a.model_revision,trust_remote_code=True,device="cpu")
-        model._swerank_original_max_tokens=model.max_seq_length
-        model.max_seq_length=min(model._swerank_original_max_tokens,a.embedding_max_tokens)
     track("checkout")
     root=source_snapshot(row,rd,d,Path(tmp))
     track("snapshot")
@@ -410,8 +407,16 @@ def evaluate_issue(row,rd,a,model,tmp):
     dump(d/"graph.json",{"nodes":[{k:v for k,v in vars(s).items() if k!="imports"} for s in symbols.values()],"edges":edges,"stats":stats})
     ids=sorted(n for n,s in symbols.items() if is_source(s.path))
     if len(ids)>a.max_functions:
-        raise ValueError(f"corpus_too_large: source_functions={len(ids)}; max_functions={a.max_functions}")
+        maybe_quarantine(d,a.max_functions)
+        track("issue_quarantined",source_functions=len(ids),max_functions=a.max_functions)
+        return model
     if not ids:raise ValueError("empty_corpus")
+    if model is None:
+        track("loading_model")
+        from sentence_transformers import SentenceTransformer
+        model=SentenceTransformer(MODEL,revision=a.model_revision,trust_remote_code=True,device="cpu")
+        model._swerank_original_max_tokens=model.max_seq_length
+        model.max_seq_length=min(model._swerank_original_max_tokens,a.embedding_max_tokens)
     docs=[symbols[n].path+"\n"+symbols[n].qualname+"\n"+symbols[n].source for n in ids]
     emb=encode_cached(model,docs,rd/"embedding_cache",a.model_revision)
     q=encode_cached(model,[row["query"]],rd/"embedding_cache",a.model_revision,prompt_name="query")[0]
@@ -516,6 +521,10 @@ def main():
                     if validate_result(d,a.embedding_max_tokens)[0]:
                         (d/"error.json").unlink(missing_ok=True)
                         print("RESUMED ISSUE",repo,row["issue_number"],flush=True);continue
+                    if maybe_quarantine(d,a.max_functions):
+                        track("issue_quarantined",repo=repo,issue_number=row["issue_number"])
+                        print("QUARANTINED ISSUE",repo,row["issue_number"],"corpus_too_large; raw retained",flush=True)
+                        continue
                     if a.max_new_issues and new_issues>=a.max_new_issues:
                         dump(dest/"shard_smoke.json",{"status":"bounded_smoke","new_issues":new_issues});return
                     track("issue_start",repo=row["repo"],issue_number=row["issue_number"],instance_id=row["instance_id"])
@@ -524,6 +533,9 @@ def main():
                     try:
                         evaluation_wall,evaluation_cpu=time.monotonic(),time.process_time()
                         model=evaluate_issue(row,rd,a,model,tmp)
+                        if validate_quarantine(d,a.max_functions)[0]:
+                            print("QUARANTINED ISSUE",repo,row["issue_number"],"corpus_too_large; raw retained",flush=True)
+                            continue
                         if (rd/"screening_handoff.json").exists():
                             dump(d/"evaluation_runtime.json",{"wall_seconds":time.monotonic()-evaluation_wall,"process_cpu_seconds":time.process_time()-evaluation_cpu})
                         result=load(d/"result.json")
@@ -537,7 +549,7 @@ def main():
                     finally:
                         import gc
                         gc.collect()
-                dump(rd/"complete.json",{**report,"issue_errors":sum(not validate_result(rd/"issues"/r["instance_id"],a.embedding_max_tokens)[0] for r in selected_rows(rows))})
+                dump(rd/"complete.json",{**report,"issue_errors":sum(not validate_result(rd/"issues"/r["instance_id"],a.embedding_max_tokens)[0] and not validate_quarantine(rd/"issues"/r["instance_id"],a.max_functions)[0] for r in selected_rows(rows))})
             except RateLimitDeferred as e:
                 dump(rd/"api_deferred.json",{"repo":repo,"reason":str(e),"timestamp":stamp()})
                 dump(dest/"shard_deferred.json",{"repo":repo,"reason":str(e),"timestamp":stamp(),"status":"incomplete_api_budget"})
@@ -546,7 +558,7 @@ def main():
                 break
             except Exception as e:dump(rd/"repo_error.json",{"repo":repo,"error":str(e)})
         else:
-            errors=list(dest.glob("repos/*/repo_error.json"))+list(dest.glob("repos/*/issues/*/error.json"))
+            errors=list(dest.glob("repos/*/repo_error.json"))+[p for p in dest.glob("repos/*/issues/*/error.json") if not validate_quarantine(p.parent,a.max_functions)[0]]
             incomplete=any(load(p).get("issue_errors",0) for p in dest.glob("repos/*/complete.json"))
             if not errors and not incomplete:dump(dest/"shard_complete.json",{"timestamp":stamp(),"new_issues":new_issues})
             track("shard_complete" if not errors and not incomplete else "shard_incomplete")

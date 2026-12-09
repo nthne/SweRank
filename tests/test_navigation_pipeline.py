@@ -123,7 +123,7 @@ class PipelineTests(unittest.TestCase):
         result = aggregate(self.base/"indexes", self.base/"report", 1)
         self.assertEqual((result["processing_errors"], result["integrity_errors"], result["backlog_pending"]), (0, 0, 0))
 
-    def test_oversized_corpus_reports_actual_count_before_embedding(self):
+    def test_non_frozen_corpus_limit_cannot_be_quarantined(self):
         from types import SimpleNamespace
         from unittest.mock import patch
         import master_navigation_v2 as collector
@@ -134,7 +134,7 @@ class PipelineTests(unittest.TestCase):
         with patch.object(collector, "source_snapshot", return_value=self.base), \
              patch.object(collector, "cached_graph", return_value=(symbols, [], {})), \
              patch.object(collector, "encode_cached") as encode:
-            with self.assertRaisesRegex(ValueError, "corpus_too_large: source_functions=3; max_functions=2"):
+            with self.assertRaisesRegex(ValueError, "frozen limit"):
                 collector.evaluate_issue(row, raw, SimpleNamespace(max_functions=2), object(), self.base)
             encode.assert_not_called()
         self.assertEqual(read(directory/"issue.json"), row)

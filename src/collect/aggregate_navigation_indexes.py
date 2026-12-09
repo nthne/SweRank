@@ -8,6 +8,7 @@ from pathlib import Path
 from build_repository_inventory import identity
 from navigation_exclusions import Exclusions
 from navigation_resume import CONFIG_KEYS, read, write
+from navigation_quarantine import compact_quarantine_valid
 
 
 def aggregate(root, output, expected=20, baseline=None):
@@ -41,6 +42,8 @@ def aggregate(root, output, expected=20, baseline=None):
                            **{k: row[k] for k in ("repo", "repo_id", "issue_number", "base_commit") if k in row},
                            "max_functions": index["config"]["max_functions"]})
         for rec in shard_records:
+            if rec.get("quarantine") and not compact_quarantine_valid(rec, index["config"]):
+                raise ValueError("invalid quarantine audit in shard index")
             if excluded.matches(rec["row"]["repo_id"], rec["row"]["repo"]):
                 raise ValueError("benchmark overlap in published index")
             groups[identity(rec["row"])].append(rec)
@@ -54,6 +57,8 @@ def aggregate(root, output, expected=20, baseline=None):
             raise ValueError("baseline retrieval protocol mismatch or integrity errors")
         for line in (baseline / "unique_issues.jsonl").read_text(encoding="utf8").splitlines():
             rec = json.loads(line)
+            if rec.get("quarantine") and not compact_quarantine_valid(rec, retrieval_protocol):
+                raise ValueError("invalid quarantine audit in baseline")
             if excluded.matches(rec["row"]["repo_id"], rec["row"]["repo"]):
                 raise ValueError("baseline benchmark overlap after exclusion union")
             groups[identity(rec["row"])].append(rec)
@@ -77,10 +82,12 @@ def aggregate(root, output, expected=20, baseline=None):
         paths.extend({**p, "artifact": rec["artifact"],"artifact_run_id":rec.get("run_id")} for p in selection["paths"])
         canonicals.append({**selection["canonical"], "artifact": rec["artifact"],"artifact_run_id":rec.get("run_id")})
     missing = sorted(set(range(expected)) - set(shards))
-    pending = sum(not r["valid"] for r in unique)
+    quarantined = [r for r in unique if r.get("quarantine")]
+    pending = sum(not r["valid"] and not r.get("quarantine") for r in unique)
     summary = {"status": "FAILED" if errors else "PARTIAL" if missing or pending or not all(i["collection_complete"] for i in indexes) else "COMPLETE",
                "scope": "bounded_collection_and_evaluation", "expected_shards": expected, "missing_shards": missing,
-               "raw_unique": len(unique), "evaluated_unique": len(unique) - pending, "backlog_pending": pending,
+               "raw_unique": len(unique), "evaluated_unique": sum(r["valid"] for r in unique), "backlog_pending": pending,
+               "quarantined_unique": len(quarantined),
                "selected_unique_issues": len(chosen), "selected_paths": len(paths),
                "informative_training_issues": sum(int(r["informative_states"]) > 0 for r in rows),
                "canonical_hop_distribution": dict(Counter(p["hops"] for p in canonicals)),
@@ -99,6 +106,7 @@ def aggregate(root, output, expected=20, baseline=None):
         summary["baseline_missing_shards"] = prior_summary["missing_shards"]
     output.mkdir(parents=True, exist_ok=True)
     write(output / "summary.json", summary); write(output / "errors.json", errors)
+    (output/"quarantined_issues.jsonl").write_text("".join(json.dumps({"quarantine":r["quarantine"],"artifact":r["artifact"],"artifact_run_id":r.get("run_id"),"artifact_path":r.get("artifact_path")})+"\n" for r in quarantined),encoding="utf8")
     fields = ["repo", "repo_id", "issue_number", "issue_url", "instance_id", "case", "entry_rank", "target_rank", "hops",
               "eligible_paths", "informative_states", "path", "function_links", "artifact_path", "artifact","artifact_run_id"]
     with (output / "selected_issues.csv").open("w", encoding="utf8", newline="") as f:
@@ -117,8 +125,9 @@ def aggregate(root, output, expected=20, baseline=None):
     for row in inventory.values():
         repo_issues = [r for r in unique if str(r["row"]["repo_id"]) == row["repo_id"]]
         row.update(raw=len(repo_issues), evaluated=sum(r["valid"] for r in repo_issues),
-                   pending=sum(not r["valid"] for r in repo_issues), selected=sum(bool(r.get("selection")) and r["valid"] for r in repo_issues))
-    fields_inventory = ["repo_id", "repo", "url", "raw", "evaluated", "pending", "selected", "prs_inspected", "collection_status",
+                   quarantined=sum(bool(r.get("quarantine")) for r in repo_issues),
+                   pending=sum(not r["valid"] and not r.get("quarantine") for r in repo_issues), selected=sum(bool(r.get("selection")) and r["valid"] for r in repo_issues))
+    fields_inventory = ["repo_id", "repo", "url", "raw", "evaluated", "pending", "quarantined", "selected", "prs_inspected", "collection_status",
                         "collection_stop_reason", "all_history_complete", "evaluation_status", "provenance"]
     with (output / "inventory.csv").open("w", encoding="utf8", newline="") as f:
         w = csv.DictWriter(f, fieldnames=fields_inventory); w.writeheader(); w.writerows(inventory.values())

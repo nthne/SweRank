@@ -44,6 +44,8 @@ def publish(raw, selected, output, artifact, mode=None):
                  "artifact": artifact, "artifact_path": str(rec["issue_dir"].relative_to(raw)),
                  "run_id": os.getenv("GITHUB_RUN_ID"),
                  "provenance": rec["provenance"]}
+        if rec.get("quarantine"):
+            value["quarantine"] = rec["quarantine"]
         if rec["identity"] in selected_rows:
             entry = selected_rows[rec["identity"]]
             dest = selected / entry["artifact_path"]

@@ -147,6 +147,8 @@ PR [#4](https://github.com/nthne/SweRank/pull/4) đã merge tại `da72ffb97ecb7
 
 ## Re-run, batch tiếp theo và rollback
 
+Policy cách ly ngày 09/12/2026 giữ nguyên cap 15.000 production functions. `corpus_too_large` có graph/snapshot/raw checksums hợp lệ được lưu `quarantine.json`, giữ raw/error gốc và không tính evaluated/selected; mọi nguyên nhân lỗi khác vẫn cần xử lý. Report COMPLETE cho phép quarantine có audit, nhưng không cho pending/errors. Kiểm `raw_unique = evaluated_unique + quarantined_unique + backlog_pending` và file `quarantined_issues.jsonl`; tuyệt đối không cộng quarantined vào 1.000 selected. Resume giữ receipt, không chọn PR khác hoặc đổi query/target để tránh guard.
+
 Chỉ đạo mới ngày 08/12/2026: chạy `navigation-full-expansion.yml` với `state` trống để bắt đầu từ Pilot 50 hoàn tất `48018547869`, baseline 254 selected. Policy `exhaust_pool_until_goal` tiếp tục khi yield/projection thấp, không sửa kết quả pilot HOLD và không bỏ hard quality gates. Controller xử lý tối đa 100 repo/batch, gồm cache budget-PARTIAL cần collect tiếp, rồi discovery 1.000+400 repo mới khi pool cạn và chưa đủ goal. Mọi assignment được lưu theo stable ID/alias để tránh thu lại repo zero-yield/rejected.
 
 Artifact `full-expansion-controller` chứa `state.json`, metrics batch, successor run hoặc `attention.json`. Nếu controller báo lỗi, kiểm tra child run và checkpoint trước khi dispatch lại với JSON state; không khởi động state trống lần nữa khi đã có batch đang chạy. Controller pin reviewed main SHA; thay đổi main cần kiểm tra và resume chủ động. Giữ nguyên các checks AST/protocol/benchmark/identity/baseline/pending/integrity. Các lệnh và số liệu dưới đây là lịch sử trước Pilot 50, không dùng làm baseline mới.

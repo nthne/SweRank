@@ -8,6 +8,7 @@ from pathlib import Path
 
 from navigation_exclusions import Exclusions
 from navigation_resume import CONFIG_KEYS, read, write, validate_result, candidates
+from navigation_quarantine import validate_quarantine
 
 
 def identity(row):
@@ -137,8 +138,17 @@ def scan(raw, repos_file=None):
         # Prefer an intact copy of this canonical instance, never a later PR variant.
         copies = [r for r in records if r["row"] == rec["row"]]
         rec = next((r for r in sorted(copies, key=canonical_key)
-                    if validate(r)[0]), rec)
+                    if validate(r)[0] or validate_quarantine(r["issue_dir"],r["config"]["max_functions"],archive_cache)[0]), rec)
         valid, reason = validate(rec)
+        quarantined, receipt = validate_quarantine(rec["issue_dir"],rec["config"]["max_functions"],archive_cache)
+        if (rec["issue_dir"]/"quarantine.json").exists() and not quarantined:
+            errors.append({"identity":list(ident),"error":"invalid quarantine: "+receipt})
+        if quarantined and read(rec["issue_dir"]/"issue.json") != rec["row"]:
+            errors.append({"identity":list(ident),"error":"quarantine frozen row mismatch"})
+            quarantined=False
+        if quarantined:
+            rec["quarantine"] = receipt
+            reason = "quarantined_corpus_too_large"
         if valid and read(rec["issue_dir"] / "issue.json") != rec["row"]:
             valid, reason = False, "frozen row mismatch"
         rec.update(valid=valid, reason=reason, identity=ident,
@@ -155,7 +165,7 @@ def scan(raw, repos_file=None):
     for root in roots:
         for pattern in ("shard_failed.json", "repos/*/repo_error.json", "repos/*/api_deferred.json", "repos/*/issues/*/error.json"):
             for p in root.glob(pattern):
-                if p.name=="error.json" and validate_result(p.parent,snapshot_cache=archive_cache)[0]:continue
+                if p.name=="error.json" and (validate_result(p.parent,snapshot_cache=archive_cache)[0] or validate_quarantine(p.parent,snapshot_cache=archive_cache)[0]):continue
                 failures.append({"path": str(p.relative_to(raw)), **read(p)})
     return {"raw": raw, "roots": roots, "configs": configs, "records": canonical,
             "repos": repos, "errors": errors, "failures": failures, "excluded": excluded_rows}
@@ -183,17 +193,20 @@ def build_inventory(raw, output, repos_file=None, selected=None):
         valid_ids = {r["identity"] for r in records if r["valid"]}
         if not selected_ids <= valid_ids:
             raise ValueError("selected index contains non-evaluated identities")
-    pending = [pending_record(r, data["raw"]) for r in records if not r["valid"]]
+    pending = [pending_record(r, data["raw"]) for r in records if not r["valid"] and not r.get("quarantine")]
+    quarantined = [r for r in records if r.get("quarantine")]
+    (output/"quarantined_issues.jsonl").write_text("".join(json.dumps(r["quarantine"])+"\n" for r in quarantined),encoding="utf8")
     (output / "pending_issues.jsonl").write_text("".join(json.dumps(r, ensure_ascii=False) + "\n" for r in pending), encoding="utf8")
     ids = [list(r["identity"]) for r in records]
-    baseline = {"raw_unique": len(records), "evaluated_unique": len(records) - len(pending), "pending_unique": len(pending),
+    baseline = {"raw_unique": len(records), "evaluated_unique": sum(r["valid"] for r in records), "pending_unique": len(pending),
+                "quarantined_unique": len(quarantined),
                 "identity_digest": hashlib.sha256(json.dumps(ids, separators=(",", ":")).encode()).hexdigest(),
                 "pending_identity_digest": hashlib.sha256(json.dumps([r["identity"] for r in pending], separators=(",", ":")).encode()).hexdigest(),
                 "duplicate_instances": sum(len(r["provenance"]) - 1 for r in records),
                 "integrity_errors": len(data["errors"]), "benchmark_exclusions": data["excluded"],
                 "processing_failures": data["failures"],
                 "status": "FAILED" if data["errors"] else "PARTIAL" if pending else "BACKLOG_COMPLETE"}
-    assert baseline["raw_unique"] == baseline["evaluated_unique"] + baseline["pending_unique"]
+    assert baseline["raw_unique"] == baseline["evaluated_unique"] + baseline["pending_unique"] + baseline["quarantined_unique"]
     write(output / "backlog_baseline.json", baseline)
     write(output / "inventory_errors.json", data["errors"])
     rows, lists = [], defaultdict(list)
@@ -206,18 +219,19 @@ def build_inventory(raw, output, repos_file=None, selected=None):
         inspected = max(repo["inspected"], len(repo["audits"]))
         status = "completed_scope" if reports else "partial" if repo["paths"] else "unstarted"
         evaluated = sum(r["valid"] for r in items)
+        quarantine_count = sum(bool(r.get("quarantine")) for r in items)
         rows.append({"repo_id": repo["repo_id"], "repo": repo["repo"], "url": repo["url"], "raw": len(items),
-                     "evaluated": evaluated, "pending": len(items) - evaluated,
+                     "evaluated": evaluated, "pending": len(items) - evaluated - quarantine_count, "quarantined": quarantine_count,
                      "selected": sum(r["identity"] in selected_ids for r in items) if selected else "",
                      "prs_inspected": inspected, "collection_status": status,
                      "collection_stop_reason": ";".join(sorted({r.get("stop_reason", "legacy_bounded_scope") for r in reports})),
                      "all_history_complete": all(r.get("all_history_complete", False) for r in reports) if reports else False,
-                     "evaluation_status": "complete" if evaluated == len(items) else "pending", "provenance": json.dumps(repo["paths"])})
+                     "evaluation_status": "complete_with_quarantine" if quarantine_count and evaluated+quarantine_count==len(items) else "complete" if evaluated == len(items) else "pending", "provenance": json.dumps(repo["paths"])})
         lists[{"completed_scope": "completed", "partial": "partial", "unstarted": "unstarted"}[status]].append(repo["repo"])
         if inspected: lists["inspected"].append(repo["repo"])
         if items: lists["repos_with_issues"].append(repo["repo"])
         if reports and not items: lists["no_eligible"].append(repo["repo"])
-    fields = ["repo_id", "repo", "url", "raw", "evaluated", "pending", "selected", "prs_inspected", "collection_status",
+    fields = ["repo_id", "repo", "url", "raw", "evaluated", "pending", "quarantined", "selected", "prs_inspected", "collection_status",
               "collection_stop_reason", "all_history_complete", "evaluation_status", "provenance"]
     for name in ("inventory.csv", "crawled_repositories.csv"):
         with (output / name).open("w", encoding="utf8", newline="") as f:
