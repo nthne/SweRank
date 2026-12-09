@@ -5,6 +5,14 @@
 
 ## 0. Tiến độ triển khai — 07/12/2026
 
+### Aggregate dừng vì corpus vượt giới hạn — 09/12/2026
+
+[Run 48201657827](https://github.com/nthne/SweRank/actions/runs/48201657827) đã hoàn tất workers nhưng aggregate FAILED: 2.765 raw, 2.764 evaluated, 1 pending, 343 selected tạm; không có benchmark overlap hoặc duplicate identities. Mẫu còn lại là `adapter-hub/adapters#427`, PR 437, base `56be559005089198ac9558cedd0c60ae4e055c9d`, shard 1. `evaluate_issue` dừng ở guard `corpus_too_large` trước embedding vì production corpus vượt `max_functions=15000`; không có `result.json` hợp lệ. Raw và toàn bộ checkpoint vẫn được giữ. Chạy lại cùng protocol không giải quyết giới hạn này.
+
+Aggregate phát hiện `processing_failures` nhưng trước đây chỉ báo `inventory integrity errors`; publisher vẫn trả success khi inventory integrity bằng 0, khiến cả 20 worker xanh. Bản sửa diagnostic làm worker fail ngay sau khi xuất checkpoint/index, ghi lỗi gốc kèm repo/issue/base SHA trong report và in số functions thực tế cùng giới hạn khi guard xảy ra. Guard, model/graph/selection và điều kiện COMPLETE giữ nguyên. Evidence: `manifests/navigation-full-expansion/aggregate-failure-48201657827.json`.
+
+Controller `48219271303` đã dừng theo hard gate. Mẫu quá giới hạn chưa bị bỏ hoặc đánh dấu evaluated/selected. Cần quyết định rõ policy cách ly mẫu quá guard có audit và giữ raw, hoặc một protocol mới với giới hạn khác trước khi tiếp tục batch; 343 selected chưa phải nghiệm thu COMPLETE.
+
 ### Chỉ đạo full expansion — 08/12/2026
 
 Policy `exhaust_pool_until_goal` được ghi tại `manifests/navigation-full-expansion/policy.json`. Giữ nguyên kết quả pilot HOLD; chỉ bỏ điều kiện dừng vì conservative projection/minimum raw yield. AST, full query/source, model/graph revision, benchmark exclusions, stable issue identity, bảo toàn baseline và pending/integrity/overlap bằng 0 vẫn bắt buộc. Chế độ mặc định `pilot_pass` vẫn đòi PASS.

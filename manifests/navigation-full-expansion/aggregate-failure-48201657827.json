@@ -1,0 +1,36 @@
+{
+  "reviewed_on": "2026-12-09",
+  "run_id": "48201657827",
+  "aggregate_job_id": "148022008135",
+  "controller_run_id": "48219271303",
+  "conclusion": "FAILED_EXPECTED_SAFETY_GUARD",
+  "report_artifact_id": "16246095244",
+  "report_artifact_digest": "sha256:85f836f491e6a5be74277fd9f07193ca488bda0de1c6affe08a012e044407f2e",
+  "global_report": {
+    "status": "FAILED",
+    "raw_unique": 2765,
+    "evaluated_unique": 2764,
+    "backlog_pending": 1,
+    "selected_unique_issues": 343,
+    "integrity_errors": 1,
+    "benchmark_overlap": 0,
+    "duplicate_identities": 0
+  },
+  "failure": {
+    "shard": 1,
+    "repo": "adapter-hub/adapters",
+    "repo_id": "257648141",
+    "issue_number": 427,
+    "pr_number": 437,
+    "instance_id": "f16f86ec57e02d14406ac776e1edf69f1f7c3da706adf307a4431bc6fe67bbf8",
+    "base_commit": "56be559005089198ac9558cedd0c60ae4e055c9d",
+    "reason": "corpus_too_large",
+    "max_functions": 15000,
+    "result_json_exists": false,
+    "raw_preserved": true,
+    "repeat_retry_will_not_resolve_guard": true
+  },
+  "diagnosis": "The aggregate reads the shard processing_failures ledger and fails closed. The publisher previously returned success for this ledger when inventory integrity_errors was zero, leaving all crawl jobs green and only aggregate red.",
+  "resolution_status": "AWAITING_EXPLICIT_POLICY_FOR_OVERSIZED_CORPUS",
+  "diagnostic_fix": "Fail shard publication on unresolved processing failures; include issue identity and real failure details in aggregate errors; report actual source-function count when the safety guard fires."
+}
