@@ -1,10 +1,12 @@
 """Freeze a new, disjoint public Python repository batch using live GitHub search."""
 import argparse
 import csv
+import fnmatch
 import hashlib
 import json
 import os
 import re
+import shutil
 import subprocess
 import sys
 from collections import Counter
@@ -52,9 +54,32 @@ def snapshot_existing(root, destination):
         args += ["-g", pattern]
     args += [name for name in ("manifests", "outputs", "audit_results", "datasets", "src/collect")
              if (root / name).exists()]
-    result = subprocess.run(args, cwd=root, text=True, capture_output=True)
-    if result.returncode:
-        raise ValueError("Existing repository scan failed: " + result.stderr[:2000])
+    if shutil.which("rg"):
+        result = subprocess.run(args, cwd=root, text=True, capture_output=True)
+        if result.returncode:
+            raise ValueError("Existing repository scan failed: " + result.stderr[:2000])
+        matched_files = result.stdout.splitlines()
+    else:
+        # Standalone servers and GitHub-hosted runners need no ripgrep installation.
+        matched_files = []
+        def fail_scan(error):
+            raise error
+        for name in ("manifests", "outputs", "audit_results", "datasets", "src/collect"):
+            if not (root / name).is_dir():
+                continue
+            for current, directories, filenames in os.walk(root / name, onerror=fail_scan):
+                kept = []
+                for directory in directories:
+                    relative = (Path(current) / directory).relative_to(root).as_posix()
+                    if (directory in {".git", "node_modules", "__pycache__"}
+                            or fnmatch.fnmatchcase(directory, ".venv*")
+                            or relative == "outputs/count_prior/worktree"
+                            or fnmatch.fnmatchcase(relative, "outputs/navigation-final-validation*")):
+                        continue
+                    kept.append(directory)
+                directories[:] = kept
+                matched_files.extend(str((Path(current) / name).relative_to(root)) for name in filenames
+                                     if any(fnmatch.fnmatchcase(name, pattern) for pattern in patterns))
     names, ids, sources = set(), set(), []
 
     def add_name(value):
@@ -83,7 +108,7 @@ def snapshot_existing(root, destination):
                 if isinstance(item, (dict, list)):
                     walk(item)
 
-    for raw in sorted(result.stdout.splitlines()):
+    for raw in sorted(matched_files):
         path = root / raw
         payload = path.read_bytes()
         if path.suffix == ".json":

@@ -1,5 +1,8 @@
 name: Continue expansion until 1000 selected
 on:
+  push:
+    branches: [main]
+    paths: ['manifests/navigation-graph-scope-repair-20261211/controller-handover.json']
   workflow_dispatch:
     inputs:
       state:
@@ -24,6 +27,25 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: '3.11'
+      - name: Load explicitly reviewed controller handover
+        if: github.event_name == 'push'
+        run: |
+          python - <<'PY'
+          import json, os, re
+          from pathlib import Path
+          handover=json.loads(Path('manifests/navigation-graph-scope-repair-20261211/controller-handover.json').read_text())
+          state=handover['state']
+          assert os.environ['GITHUB_REPOSITORY']=='nthne/SweRank' and os.environ['GITHUB_REF']=='refs/heads/main'
+          assert handover['schema']=='reviewed-navigation-controller-handover-v1'
+          assert state['schema']=='full-expansion-controller-v1' and state['phase']=='EVALUATION'
+          assert state['execution_policy']=='exhaust_pool_until_goal'
+          assert state['active_run']==handover['source_evaluation_run']==48605935725
+          assert state['active_head']==handover['source_evaluation_head']=='a378aaf067b894b04cf330b5383df26b93f0ff55'
+          assert re.fullmatch('[a-f0-9]{40}',state['active_head'])
+          assert state['preparation_run']==48280906140 and state['baseline_run']==48279574189
+          with open(os.environ['GITHUB_ENV'],'a',encoding='utf8') as stream:
+              stream.write('CONTROLLER_STATE='+json.dumps(state,separators=(',',':'))+'\n')
+          PY
       - run: pip install numpy
       - name: Install pinned official GitHub CLI with dispatch run receipts
         run: |

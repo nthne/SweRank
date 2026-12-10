@@ -1,0 +1,34 @@
+{
+  "schema": "reviewed-navigation-controller-handover-v1",
+  "source_controller_run": 48605945864,
+  "source_evaluation_run": 48605935725,
+  "source_evaluation_head": "a378aaf067b894b04cf330b5383df26b93f0ff55",
+  "reason": "Controller CI runner lacks rg; Python fallback keeps the same existing-repository exclusion scan. Continue the already-running reviewed evaluation without a duplicate crawl.",
+  "state": {
+    "schema": "full-expansion-controller-v1",
+    "execution_policy": "exhaust_pool_until_goal",
+    "phase": "EVALUATION",
+    "screening_run": 47875997550,
+    "baseline_run": 48279574189,
+    "gate_run": 48018547869,
+    "batch_number": 2,
+    "wave": 1,
+    "active_run": 48605935725,
+    "resumes": 2,
+    "selected": 381,
+    "remaining_repositories": 1229,
+    "preparation_run": 48280906140,
+    "last_batch": {
+      "decision": "HOLD",
+      "repositories": 100,
+      "raw": 625,
+      "mean_raw": 6.25,
+      "evaluated": 624,
+      "quarantined": 1,
+      "selected": 89,
+      "global_selected": 343,
+      "goal_reached": false
+    },
+    "active_head": "a378aaf067b894b04cf330b5383df26b93f0ff55"
+  }
+}

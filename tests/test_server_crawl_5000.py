@@ -106,6 +106,20 @@ class SchoolServerTests(SchoolFixture):
             sync.restore(export, self.base / "bad-restored")
         self.assertFalse((self.base / "bad-restored").exists())
 
+    def test_existing_snapshot_without_ripgrep_preserves_ignored_sources_and_skips_validation_copies(self):
+        sync.save(self.base / "manifests/batch/candidate_metadata.json", [
+            {"repo_id": 11, "repo": "owner/assigned", "aliases": ["owner/alias"]}])
+        path = self.base / "outputs/cache/inventory.csv"
+        path.parent.mkdir(parents=True)
+        path.write_text("repo_id,repo\n12,owner/cached\n", encoding="utf8")
+        excluded = self.base / "outputs/navigation-final-validation-v2/selected/repository.json"
+        excluded.parent.mkdir(parents=True)
+        excluded.write_text("not JSON: this validation copy must not be scanned", encoding="utf8")
+        with patch.object(discovery.shutil, "which", return_value=None):
+            snapshot = discovery.snapshot_existing(self.base, self.base / "snapshot.json")
+        self.assertEqual(set(snapshot["repo_names"]), {"owner/assigned", "owner/alias", "owner/cached"})
+        self.assertEqual(set(snapshot["repo_ids"]), {"11", "12"})
+
     def test_restore_rejects_path_traversal_and_links(self):
         for number, name in enumerate(("../escape.txt", "C:/escape.txt", "bad\\path.txt", "symlink")):
             with self.subTest(name=name):
