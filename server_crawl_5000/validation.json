@@ -1,0 +1,35 @@
+{
+  "status": "COMPLETE",
+  "scope": "candidate_discovery_only",
+  "requested": 5000,
+  "candidate_count": 5000,
+  "unique_repo_ids": 5000,
+  "unique_repo_names": 5000,
+  "existing_name_overlap": 0,
+  "existing_id_overlap": 0,
+  "benchmark_overlap": 0,
+  "prior_names": 6107,
+  "prior_ids": 3441,
+  "prior_sources": 778,
+  "all_public": true,
+  "min_stars": 909,
+  "max_stars": 1685,
+  "search_queries": 64,
+  "incomplete_results_used": 0,
+  "rejections": {
+    "quality_gate": 74,
+    "existing_repository": 29
+  },
+  "created_at": "2026-12-10T06:52:26.220623+00:00",
+  "sampling": "descending star bands below the previous 1400-repository batch; not unbiased benchmark sampling",
+  "sha256": {
+    "repositories.txt": "8910202548ab271de716df01cdf90eb5a429fc86487f5f7b9aa85fd457d1dd0a",
+    "repository_urls.txt": "30178df0701c26998670942658bf18db67cfcf1f0c073b6b8080329c37a0bb7a",
+    "candidate_metadata.json": "c4df4eb10df0cd8f882f762f476bad94862bcab1bcf7d64ff8258f25e64e31d9",
+    "prior_repositories.json": "66bf2e80943964a971a9106313b3c4d6cf8f2d7a79a779d739c0bda8f4276a88",
+    "exclusions.json": "61f246da4c9dee124ab47dde4850a849f0b88c3a911237b2a346582d07fd1fe8",
+    "discovery_audit.json": "74a7dfabb749b698e0cd7b8d8f40dad462137be6bae03401f724e79989536f16",
+    "config.json": "748e73e01c59845223cf11ee30c39110d40dc96914b75da64ed01024761426cd"
+  },
+  "hash_policy": "SHA256 of UTF-8 file bytes with CRLF normalized to LF"
+}

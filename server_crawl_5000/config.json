@@ -1,0 +1,18 @@
+{
+  "repository": "nthne/SweRank",
+  "remote": "origin",
+  "branch": "main",
+  "candidate_count": 5000,
+  "shard_count": 20,
+  "model_revision": "745d2a06103a66d3cfa600aa52fc0d3523010daa",
+  "max_issues_per_repo": 10,
+  "max_prs": 200,
+  "pr_pages": 20,
+  "min_stars": 100,
+  "max_size_kb": 150000,
+  "max_functions": 15000,
+  "raw_depth": 8,
+  "embedding_max_tokens": 2048,
+  "path_safety_limit": 0,
+  "archive_part_mib": 48
+}

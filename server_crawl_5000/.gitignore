@@ -1,0 +1,7 @@
+runtime/
+.venv/
+__pycache__/
+discovery_checkpoint.json
+*.log
+# The repository-wide **results** pattern must not hide this source module.
+!sync_results.py

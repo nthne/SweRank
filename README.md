@@ -6,6 +6,8 @@ Link to Paper: [https://arxiv.org/pdf/2505.07849](https://arxiv.org/pdf/2505.078
 
 For the resumable navigation dataset pipeline, see the [crawl guide](docs/CRAWL_NAVIGATION_GUIDE.md) and [implementation plan](docs/SweRank_Final_Crawl_Implementation_Plan.md).
 
+For a Windows server run with 5,000 new repositories and automatic result publication to `main`, use the [school server bundle](server_crawl_5000/README.md).
+
 ## Setup
 
 Clone the repository and install the required dependencies:

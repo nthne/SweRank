@@ -1,0 +1,514 @@
+[
+  {
+    "query": "language:Python is:public fork:false archived:false stars:100..1685 created:2007-01-01..2026-12-10 size:1..150000",
+    "page": 1,
+    "at": "2026-12-10T06:47:31.421872+00:00",
+    "total_count": 81376,
+    "returned": 100,
+    "incomplete_results": false
+  },
+  {
+    "query": "language:Python is:public fork:false archived:false stars:893..1685 created:2007-01-01..2026-12-10 size:1..150000",
+    "page": 1,
+    "at": "2026-12-10T06:47:35.687715+00:00",
+    "total_count": 5291,
+    "returned": 100,
+    "incomplete_results": false
+  },
+  {
+    "query": "language:Python is:public fork:false archived:false stars:1290..1685 created:2007-01-01..2026-12-10 size:1..150000",
+    "page": 1,
+    "at": "2026-12-10T06:47:40.063009+00:00",
+    "total_count": 1915,
+    "returned": 100,
+    "incomplete_results": false
+  },
+  {
+    "query": "language:Python is:public fork:false archived:false stars:1488..1685 created:2007-01-01..2026-12-10 size:1..150000",
+    "page": 1,
+    "at": "2026-12-10T06:47:43.926937+00:00",
+    "total_count": 822,
+    "returned": 100,
+    "incomplete_results": false
+  },
+  {
+    "query": "language:Python is:public fork:false archived:false stars:1488..1685 created:2007-01-01..2026-12-10 size:1..150000",
+    "page": 2,
+    "at": "2026-12-10T06:47:48.266896+00:00",
+    "total_count": 822,
+    "returned": 100,
+    "incomplete_results": false
+  },
+  {
+    "query": "language:Python is:public fork:false archived:false stars:1488..1685 created:2007-01-01..2026-12-10 size:1..150000",
+    "page": 3,
+    "at": "2026-12-10T06:47:53.131754+00:00",
+    "total_count": 822,
+    "returned": 100,
+    "incomplete_results": false
+  },
+  {
+    "query": "language:Python is:public fork:false archived:false stars:1488..1685 created:2007-01-01..2026-12-10 size:1..150000",
+    "page": 4,
+    "at": "2026-12-10T06:47:57.722392+00:00",
+    "total_count": 822,
+    "returned": 100,
+    "incomplete_results": false
+  },
+  {
+    "query": "language:Python is:public fork:false archived:false stars:1488..1685 created:2007-01-01..2026-12-10 size:1..150000",
+    "page": 5,
+    "at": "2026-12-10T06:48:01.973062+00:00",
+    "total_count": 822,
+    "returned": 100,
+    "incomplete_results": false
+  },
+  {
+    "query": "language:Python is:public fork:false archived:false stars:1488..1685 created:2007-01-01..2026-12-10 size:1..150000",
+    "page": 6,
+    "at": "2026-12-10T06:48:07.116450+00:00",
+    "total_count": 822,
+    "returned": 100,
+    "incomplete_results": false
+  },
+  {
+    "query": "language:Python is:public fork:false archived:false stars:1488..1685 created:2007-01-01..2026-12-10 size:1..150000",
+    "page": 7,
+    "at": "2026-12-10T06:48:11.398236+00:00",
+    "total_count": 822,
+    "returned": 100,
+    "incomplete_results": false
+  },
+  {
+    "query": "language:Python is:public fork:false archived:false stars:1488..1685 created:2007-01-01..2026-12-10 size:1..150000",
+    "page": 8,
+    "at": "2026-12-10T06:48:16.864169+00:00",
+    "total_count": 822,
+    "returned": 100,
+    "incomplete_results": false
+  },
+  {
+    "query": "language:Python is:public fork:false archived:false stars:1488..1685 created:2007-01-01..2026-12-10 size:1..150000",
+    "page": 9,
+    "at": "2026-12-10T06:48:18.319509+00:00",
+    "total_count": 822,
+    "returned": 22,
+    "incomplete_results": false
+  },
+  {
+    "query": "language:Python is:public fork:false archived:false stars:1290..1487 created:2007-01-01..2026-12-10 size:1..150000",
+    "page": 1,
+    "at": "2026-12-10T06:48:26.516210+00:00",
+    "total_count": 1093,
+    "returned": 100,
+    "incomplete_results": false
+  },
+  {
+    "query": "language:Python is:public fork:false archived:false stars:1389..1487 created:2007-01-01..2026-12-10 size:1..150000",
+    "page": 1,
+    "at": "2026-12-10T06:48:30.400039+00:00",
+    "total_count": 522,
+    "returned": 100,
+    "incomplete_results": false
+  },
+  {
+    "query": "language:Python is:public fork:false archived:false stars:1389..1487 created:2007-01-01..2026-12-10 size:1..150000",
+    "page": 2,
+    "at": "2026-12-10T06:48:35.762894+00:00",
+    "total_count": 522,
+    "returned": 100,
+    "incomplete_results": false
+  },
+  {
+    "query": "language:Python is:public fork:false archived:false stars:1389..1487 created:2007-01-01..2026-12-10 size:1..150000",
+    "page": 3,
+    "at": "2026-12-10T06:48:40.056841+00:00",
+    "total_count": 522,
+    "returned": 100,
+    "incomplete_results": false
+  },
+  {
+    "query": "language:Python is:public fork:false archived:false stars:1389..1487 created:2007-01-01..2026-12-10 size:1..150000",
+    "page": 4,
+    "at": "2026-12-10T06:48:44.528183+00:00",
+    "total_count": 522,
+    "returned": 100,
+    "incomplete_results": false
+  },
+  {
+    "query": "language:Python is:public fork:false archived:false stars:1389..1487 created:2007-01-01..2026-12-10 size:1..150000",
+    "page": 5,
+    "at": "2026-12-10T06:48:49.005208+00:00",
+    "total_count": 522,
+    "returned": 100,
+    "incomplete_results": false
+  },
+  {
+    "query": "language:Python is:public fork:false archived:false stars:1389..1487 created:2007-01-01..2026-12-10 size:1..150000",
+    "page": 6,
+    "at": "2026-12-10T06:48:50.512133+00:00",
+    "total_count": 522,
+    "returned": 22,
+    "incomplete_results": false
+  },
+  {
+    "query": "language:Python is:public fork:false archived:false stars:1290..1388 created:2007-01-01..2026-12-10 size:1..150000",
+    "page": 1,
+    "at": "2026-12-10T06:48:57.173335+00:00",
+    "total_count": 571,
+    "returned": 100,
+    "incomplete_results": false
+  },
+  {
+    "query": "language:Python is:public fork:false archived:false stars:1290..1388 created:2007-01-01..2026-12-10 size:1..150000",
+    "page": 2,
+    "at": "2026-12-10T06:49:01.872517+00:00",
+    "total_count": 571,
+    "returned": 100,
+    "incomplete_results": false
+  },
+  {
+    "query": "language:Python is:public fork:false archived:false stars:1290..1388 created:2007-01-01..2026-12-10 size:1..150000",
+    "page": 3,
+    "at": "2026-12-10T06:49:06.665807+00:00",
+    "total_count": 571,
+    "returned": 100,
+    "incomplete_results": false
+  },
+  {
+    "query": "language:Python is:public fork:false archived:false stars:1290..1388 created:2007-01-01..2026-12-10 size:1..150000",
+    "page": 4,
+    "at": "2026-12-10T06:49:11.682479+00:00",
+    "total_count": 571,
+    "returned": 100,
+    "incomplete_results": false
+  },
+  {
+    "query": "language:Python is:public fork:false archived:false stars:1290..1388 created:2007-01-01..2026-12-10 size:1..150000",
+    "page": 5,
+    "at": "2026-12-10T06:49:16.386963+00:00",
+    "total_count": 571,
+    "returned": 100,
+    "incomplete_results": false
+  },
+  {
+    "query": "language:Python is:public fork:false archived:false stars:1290..1388 created:2007-01-01..2026-12-10 size:1..150000",
+    "page": 6,
+    "at": "2026-12-10T06:49:20.002637+00:00",
+    "total_count": 571,
+    "returned": 71,
+    "incomplete_results": false
+  },
+  {
+    "query": "language:Python is:public fork:false archived:false stars:893..1289 created:2007-01-01..2026-12-10 size:1..150000",
+    "page": 1,
+    "at": "2026-12-10T06:49:25.439344+00:00",
+    "total_count": 3376,
+    "returned": 100,
+    "incomplete_results": false
+  },
+  {
+    "query": "language:Python is:public fork:false archived:false stars:1092..1289 created:2007-01-01..2026-12-10 size:1..150000",
+    "page": 1,
+    "at": "2026-12-10T06:49:29.530040+00:00",
+    "total_count": 1404,
+    "returned": 100,
+    "incomplete_results": false
+  },
+  {
+    "query": "language:Python is:public fork:false archived:false stars:1191..1289 created:2007-01-01..2026-12-10 size:1..150000",
+    "page": 1,
+    "at": "2026-12-10T06:49:34.211796+00:00",
+    "total_count": 647,
+    "returned": 100,
+    "incomplete_results": false
+  },
+  {
+    "query": "language:Python is:public fork:false archived:false stars:1191..1289 created:2007-01-01..2026-12-10 size:1..150000",
+    "page": 2,
+    "at": "2026-12-10T06:49:39.160275+00:00",
+    "total_count": 647,
+    "returned": 100,
+    "incomplete_results": false
+  },
+  {
+    "query": "language:Python is:public fork:false archived:false stars:1191..1289 created:2007-01-01..2026-12-10 size:1..150000",
+    "page": 3,
+    "at": "2026-12-10T06:49:43.535459+00:00",
+    "total_count": 647,
+    "returned": 100,
+    "incomplete_results": false
+  },
+  {
+    "query": "language:Python is:public fork:false archived:false stars:1191..1289 created:2007-01-01..2026-12-10 size:1..150000",
+    "page": 4,
+    "at": "2026-12-10T06:49:48.137237+00:00",
+    "total_count": 647,
+    "returned": 100,
+    "incomplete_results": false
+  },
+  {
+    "query": "language:Python is:public fork:false archived:false stars:1191..1289 created:2007-01-01..2026-12-10 size:1..150000",
+    "page": 5,
+    "at": "2026-12-10T06:49:52.633021+00:00",
+    "total_count": 647,
+    "returned": 100,
+    "incomplete_results": false
+  },
+  {
+    "query": "language:Python is:public fork:false archived:false stars:1191..1289 created:2007-01-01..2026-12-10 size:1..150000",
+    "page": 6,
+    "at": "2026-12-10T06:49:58.695870+00:00",
+    "total_count": 647,
+    "returned": 100,
+    "incomplete_results": false
+  },
+  {
+    "query": "language:Python is:public fork:false archived:false stars:1191..1289 created:2007-01-01..2026-12-10 size:1..150000",
+    "page": 7,
+    "at": "2026-12-10T06:50:01.705886+00:00",
+    "total_count": 647,
+    "returned": 47,
+    "incomplete_results": false
+  },
+  {
+    "query": "language:Python is:public fork:false archived:false stars:1092..1190 created:2007-01-01..2026-12-10 size:1..150000",
+    "page": 1,
+    "at": "2026-12-10T06:50:07.751210+00:00",
+    "total_count": 757,
+    "returned": 100,
+    "incomplete_results": false
+  },
+  {
+    "query": "language:Python is:public fork:false archived:false stars:1092..1190 created:2007-01-01..2026-12-10 size:1..150000",
+    "page": 2,
+    "at": "2026-12-10T06:50:12.390661+00:00",
+    "total_count": 757,
+    "returned": 100,
+    "incomplete_results": false
+  },
+  {
+    "query": "language:Python is:public fork:false archived:false stars:1092..1190 created:2007-01-01..2026-12-10 size:1..150000",
+    "page": 3,
+    "at": "2026-12-10T06:50:17.068453+00:00",
+    "total_count": 757,
+    "returned": 100,
+    "incomplete_results": false
+  },
+  {
+    "query": "language:Python is:public fork:false archived:false stars:1092..1190 created:2007-01-01..2026-12-10 size:1..150000",
+    "page": 4,
+    "at": "2026-12-10T06:50:21.577250+00:00",
+    "total_count": 757,
+    "returned": 100,
+    "incomplete_results": false
+  },
+  {
+    "query": "language:Python is:public fork:false archived:false stars:1092..1190 created:2007-01-01..2026-12-10 size:1..150000",
+    "page": 5,
+    "at": "2026-12-10T06:50:26.809843+00:00",
+    "total_count": 757,
+    "returned": 100,
+    "incomplete_results": false
+  },
+  {
+    "query": "language:Python is:public fork:false archived:false stars:1092..1190 created:2007-01-01..2026-12-10 size:1..150000",
+    "page": 6,
+    "at": "2026-12-10T06:50:31.441890+00:00",
+    "total_count": 757,
+    "returned": 100,
+    "incomplete_results": false
+  },
+  {
+    "query": "language:Python is:public fork:false archived:false stars:1092..1190 created:2007-01-01..2026-12-10 size:1..150000",
+    "page": 7,
+    "at": "2026-12-10T06:50:36.401575+00:00",
+    "total_count": 757,
+    "returned": 100,
+    "incomplete_results": false
+  },
+  {
+    "query": "language:Python is:public fork:false archived:false stars:1092..1190 created:2007-01-01..2026-12-10 size:1..150000",
+    "page": 8,
+    "at": "2026-12-10T06:50:39.720780+00:00",
+    "total_count": 757,
+    "returned": 57,
+    "incomplete_results": false
+  },
+  {
+    "query": "language:Python is:public fork:false archived:false stars:893..1091 created:2007-01-01..2026-12-10 size:1..150000",
+    "page": 1,
+    "at": "2026-12-10T06:50:45.304967+00:00",
+    "total_count": 1972,
+    "returned": 100,
+    "incomplete_results": false
+  },
+  {
+    "query": "language:Python is:public fork:false archived:false stars:993..1091 created:2007-01-01..2026-12-10 size:1..150000",
+    "page": 1,
+    "at": "2026-12-10T06:50:49.223453+00:00",
+    "total_count": 863,
+    "returned": 100,
+    "incomplete_results": false
+  },
+  {
+    "query": "language:Python is:public fork:false archived:false stars:993..1091 created:2007-01-01..2026-12-10 size:1..150000",
+    "page": 2,
+    "at": "2026-12-10T06:50:54.047865+00:00",
+    "total_count": 863,
+    "returned": 100,
+    "incomplete_results": false
+  },
+  {
+    "query": "language:Python is:public fork:false archived:false stars:993..1091 created:2007-01-01..2026-12-10 size:1..150000",
+    "page": 3,
+    "at": "2026-12-10T06:50:58.418952+00:00",
+    "total_count": 864,
+    "returned": 100,
+    "incomplete_results": false
+  },
+  {
+    "query": "language:Python is:public fork:false archived:false stars:993..1091 created:2007-01-01..2026-12-10 size:1..150000",
+    "page": 4,
+    "at": "2026-12-10T06:51:03.486711+00:00",
+    "total_count": 864,
+    "returned": 100,
+    "incomplete_results": false
+  },
+  {
+    "query": "language:Python is:public fork:false archived:false stars:993..1091 created:2007-01-01..2026-12-10 size:1..150000",
+    "page": 5,
+    "at": "2026-12-10T06:51:08.469504+00:00",
+    "total_count": 864,
+    "returned": 100,
+    "incomplete_results": false
+  },
+  {
+    "query": "language:Python is:public fork:false archived:false stars:993..1091 created:2007-01-01..2026-12-10 size:1..150000",
+    "page": 6,
+    "at": "2026-12-10T06:51:12.823864+00:00",
+    "total_count": 864,
+    "returned": 100,
+    "incomplete_results": false
+  },
+  {
+    "query": "language:Python is:public fork:false archived:false stars:993..1091 created:2007-01-01..2026-12-10 size:1..150000",
+    "page": 7,
+    "at": "2026-12-10T06:51:17.523163+00:00",
+    "total_count": 864,
+    "returned": 100,
+    "incomplete_results": false
+  },
+  {
+    "query": "language:Python is:public fork:false archived:false stars:993..1091 created:2007-01-01..2026-12-10 size:1..150000",
+    "page": 8,
+    "at": "2026-12-10T06:51:22.725421+00:00",
+    "total_count": 864,
+    "returned": 100,
+    "incomplete_results": false
+  },
+  {
+    "query": "language:Python is:public fork:false archived:false stars:993..1091 created:2007-01-01..2026-12-10 size:1..150000",
+    "page": 9,
+    "at": "2026-12-10T06:51:26.836377+00:00",
+    "total_count": 864,
+    "returned": 64,
+    "incomplete_results": false
+  },
+  {
+    "query": "language:Python is:public fork:false archived:false stars:893..992 created:2007-01-01..2026-12-10 size:1..150000",
+    "page": 1,
+    "at": "2026-12-10T06:51:31.612740+00:00",
+    "total_count": 1108,
+    "returned": 100,
+    "incomplete_results": false
+  },
+  {
+    "query": "language:Python is:public fork:false archived:false stars:943..992 created:2007-01-01..2026-12-10 size:1..150000",
+    "page": 1,
+    "at": "2026-12-10T06:51:36.618640+00:00",
+    "total_count": 511,
+    "returned": 100,
+    "incomplete_results": false
+  },
+  {
+    "query": "language:Python is:public fork:false archived:false stars:943..992 created:2007-01-01..2026-12-10 size:1..150000",
+    "page": 2,
+    "at": "2026-12-10T06:51:42.246731+00:00",
+    "total_count": 511,
+    "returned": 100,
+    "incomplete_results": false
+  },
+  {
+    "query": "language:Python is:public fork:false archived:false stars:943..992 created:2007-01-01..2026-12-10 size:1..150000",
+    "page": 3,
+    "at": "2026-12-10T06:51:46.703380+00:00",
+    "total_count": 511,
+    "returned": 100,
+    "incomplete_results": false
+  },
+  {
+    "query": "language:Python is:public fork:false archived:false stars:943..992 created:2007-01-01..2026-12-10 size:1..150000",
+    "page": 4,
+    "at": "2026-12-10T06:51:51.156422+00:00",
+    "total_count": 511,
+    "returned": 100,
+    "incomplete_results": false
+  },
+  {
+    "query": "language:Python is:public fork:false archived:false stars:943..992 created:2007-01-01..2026-12-10 size:1..150000",
+    "page": 5,
+    "at": "2026-12-10T06:51:55.267293+00:00",
+    "total_count": 511,
+    "returned": 100,
+    "incomplete_results": false
+  },
+  {
+    "query": "language:Python is:public fork:false archived:false stars:943..992 created:2007-01-01..2026-12-10 size:1..150000",
+    "page": 6,
+    "at": "2026-12-10T06:51:56.619444+00:00",
+    "total_count": 511,
+    "returned": 11,
+    "incomplete_results": false
+  },
+  {
+    "query": "language:Python is:public fork:false archived:false stars:893..942 created:2007-01-01..2026-12-10 size:1..150000",
+    "page": 1,
+    "at": "2026-12-10T06:52:04.103773+00:00",
+    "total_count": 597,
+    "returned": 100,
+    "incomplete_results": false
+  },
+  {
+    "query": "language:Python is:public fork:false archived:false stars:893..942 created:2007-01-01..2026-12-10 size:1..150000",
+    "page": 2,
+    "at": "2026-12-10T06:52:09.030655+00:00",
+    "total_count": 597,
+    "returned": 100,
+    "incomplete_results": false
+  },
+  {
+    "query": "language:Python is:public fork:false archived:false stars:893..942 created:2007-01-01..2026-12-10 size:1..150000",
+    "page": 3,
+    "at": "2026-12-10T06:52:13.426843+00:00",
+    "total_count": 597,
+    "returned": 100,
+    "incomplete_results": false
+  },
+  {
+    "query": "language:Python is:public fork:false archived:false stars:893..942 created:2007-01-01..2026-12-10 size:1..150000",
+    "page": 4,
+    "at": "2026-12-10T06:52:17.873827+00:00",
+    "total_count": 597,
+    "returned": 100,
+    "incomplete_results": false
+  },
+  {
+    "query": "language:Python is:public fork:false archived:false stars:893..942 created:2007-01-01..2026-12-10 size:1..150000",
+    "page": 5,
+    "at": "2026-12-10T06:52:25.685322+00:00",
+    "total_count": 597,
+    "returned": 100,
+    "incomplete_results": false
+  }
+]
