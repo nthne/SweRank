@@ -14,6 +14,7 @@ from navigation_resume import candidates, candidate_digest, compatible, validate
 from navigation_progress import Progress
 from navigation_exclusions import validate_manifest
 from navigation_quarantine import maybe_quarantine, validate_quarantine
+from local_env import load_local_env
 
 _progress=None
 def track(stage,**details):
@@ -455,6 +456,7 @@ def config_for(a):
 
 def main():
     global _progress
+    load_local_env()
     p=argparse.ArgumentParser()
     for n in ["repos-file","exclusions","output","model-revision"]:p.add_argument("--"+n,required=True)
     for n,v in [("shard-index",0),("shard-count",1),("max-prs",200),("max-issues-per-repo",100),("pr-pages",20),("min-stars",100),("max-size-kb",150000),("max-functions",15000),("raw-depth",8),("path-safety-limit",0),("embedding-max-tokens",2048)]:p.add_argument("--"+n,type=int,default=v)
@@ -464,6 +466,8 @@ def main():
     p.add_argument("--max-new-issues",type=int,default=0)
     p.add_argument("--replay-instance",default="",help="Validation only: evaluate one frozen instance in an isolated output")
     a=p.parse_args(); assert 0<=a.shard_index<a.shard_count and a.raw_depth>=H
+    if not a.config_only and not os.getenv("GITHUB_TOKEN"):
+        p.error("Set GITHUB_TOKEN in the repository .env or terminal environment before crawling")
     from navigation_exclusions import Exclusions
     m=load(Path(a.exclusions));excluded=Exclusions([m])
     repos=candidates(a.repos_file)
@@ -491,11 +495,11 @@ def main():
     import numpy as np
     model=None;new_issues=0
     with tempfile.TemporaryDirectory() as tmp:
-        for repo in repos[a.shard_index::a.shard_count]:
+        for repo_index,repo in enumerate(repos[a.shard_index::a.shard_count],1):
             if a.max_new_issues and new_issues>=a.max_new_issues:
                 dump(dest/"shard_smoke.json",{"status":"bounded_smoke","new_issues":new_issues});return
             if repo in excluded:continue
-            track("repository",repo=repo,issue_number=None,instance_id=None)
+            track("repository",repo=repo,repo_index=repo_index,issue_number=None,instance_id=None)
             rd=dest/"repos"/repo.replace("/","__");rd.mkdir(parents=True,exist_ok=True)
             if a.replay_instance and not (rd/"collection.json").exists():continue
             try:

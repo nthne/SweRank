@@ -1,0 +1,191 @@
+[
+  {
+    "url": "https://api.github.com/search/repositories?q=language%3APython+is%3Apublic+fork%3Afalse+archived%3Afalse+stars%3A2000..2333+size%3A1..150000&sort=stars&order=desc&per_page=100&page=1",
+    "at": "2026-12-09T19:33:55.445430+00:00",
+    "query": "language:Python is:public fork:false archived:false stars:2000..2333 size:1..150000",
+    "page": 1,
+    "total_count": 755,
+    "returned": 100,
+    "incomplete_results": false
+  },
+  {
+    "url": "https://api.github.com/search/repositories?q=language%3APython+is%3Apublic+fork%3Afalse+archived%3Afalse+stars%3A2000..2333+size%3A1..150000&sort=stars&order=desc&per_page=100&page=2",
+    "at": "2026-12-09T19:34:32.816768+00:00",
+    "query": "language:Python is:public fork:false archived:false stars:2000..2333 size:1..150000",
+    "page": 2,
+    "total_count": 755,
+    "returned": 100,
+    "incomplete_results": false
+  },
+  {
+    "url": "https://api.github.com/search/repositories?q=language%3APython+is%3Apublic+fork%3Afalse+archived%3Afalse+stars%3A2000..2333+size%3A1..150000&sort=stars&order=desc&per_page=100&page=3",
+    "at": "2026-12-09T19:34:39.169459+00:00",
+    "query": "language:Python is:public fork:false archived:false stars:2000..2333 size:1..150000",
+    "page": 3,
+    "total_count": 755,
+    "returned": 100,
+    "incomplete_results": false
+  },
+  {
+    "url": "https://api.github.com/search/repositories?q=language%3APython+is%3Apublic+fork%3Afalse+archived%3Afalse+stars%3A2000..2333+size%3A1..150000&sort=stars&order=desc&per_page=100&page=4",
+    "at": "2026-12-09T19:34:46.433958+00:00",
+    "query": "language:Python is:public fork:false archived:false stars:2000..2333 size:1..150000",
+    "page": 4,
+    "total_count": 755,
+    "returned": 100,
+    "incomplete_results": false
+  },
+  {
+    "url": "https://api.github.com/search/repositories?q=language%3APython+is%3Apublic+fork%3Afalse+archived%3Afalse+stars%3A2000..2333+size%3A1..150000&sort=stars&order=desc&per_page=100&page=5",
+    "at": "2026-12-09T19:34:53.780076+00:00",
+    "query": "language:Python is:public fork:false archived:false stars:2000..2333 size:1..150000",
+    "page": 5,
+    "total_count": 755,
+    "returned": 100,
+    "incomplete_results": false
+  },
+  {
+    "url": "https://api.github.com/search/repositories?q=language%3APython+is%3Apublic+fork%3Afalse+archived%3Afalse+stars%3A2000..2333+size%3A1..150000&sort=stars&order=desc&per_page=100&page=6",
+    "at": "2026-12-09T19:35:34.259655+00:00",
+    "query": "language:Python is:public fork:false archived:false stars:2000..2333 size:1..150000",
+    "page": 6,
+    "total_count": 755,
+    "returned": 100,
+    "incomplete_results": false
+  },
+  {
+    "url": "https://api.github.com/search/repositories?q=language%3APython+is%3Apublic+fork%3Afalse+archived%3Afalse+stars%3A2000..2333+size%3A1..150000&sort=stars&order=desc&per_page=100&page=7",
+    "at": "2026-12-09T19:35:41.919579+00:00",
+    "query": "language:Python is:public fork:false archived:false stars:2000..2333 size:1..150000",
+    "page": 7,
+    "total_count": 755,
+    "returned": 100,
+    "incomplete_results": false
+  },
+  {
+    "url": "https://api.github.com/search/repositories?q=language%3APython+is%3Apublic+fork%3Afalse+archived%3Afalse+stars%3A2000..2333+size%3A1..150000&sort=stars&order=desc&per_page=100&page=8",
+    "at": "2026-12-09T19:35:47.098528+00:00",
+    "query": "language:Python is:public fork:false archived:false stars:2000..2333 size:1..150000",
+    "page": 8,
+    "total_count": 755,
+    "returned": 55,
+    "incomplete_results": false
+  },
+  {
+    "url": "https://api.github.com/search/repositories?q=language%3APython+is%3Apublic+fork%3Afalse+archived%3Afalse+stars%3A1500..1999+size%3A1..150000&sort=stars&order=desc&per_page=100&page=1",
+    "at": "2026-12-09T19:35:55.451663+00:00",
+    "query": "language:Python is:public fork:false archived:false stars:1500..1999 size:1..150000",
+    "page": 1,
+    "total_count": 1754,
+    "returned": 100,
+    "incomplete_results": false
+  },
+  {
+    "url": "https://api.github.com/search/repositories?q=language%3APython+is%3Apublic+fork%3Afalse+archived%3Afalse+stars%3A1750..1999+size%3A1..150000&sort=stars&order=desc&per_page=100&page=1",
+    "at": "2026-12-09T19:36:36.010884+00:00",
+    "query": "language:Python is:public fork:false archived:false stars:1750..1999 size:1..150000",
+    "page": 1,
+    "total_count": 745,
+    "returned": 100,
+    "incomplete_results": false
+  },
+  {
+    "url": "https://api.github.com/search/repositories?q=language%3APython+is%3Apublic+fork%3Afalse+archived%3Afalse+stars%3A1750..1999+size%3A1..150000&sort=stars&order=desc&per_page=100&page=2",
+    "at": "2026-12-09T19:36:43.988472+00:00",
+    "query": "language:Python is:public fork:false archived:false stars:1750..1999 size:1..150000",
+    "page": 2,
+    "total_count": 745,
+    "returned": 100,
+    "incomplete_results": false
+  },
+  {
+    "url": "https://api.github.com/search/repositories?q=language%3APython+is%3Apublic+fork%3Afalse+archived%3Afalse+stars%3A1750..1999+size%3A1..150000&sort=stars&order=desc&per_page=100&page=3",
+    "at": "2026-12-09T19:36:50.134163+00:00",
+    "query": "language:Python is:public fork:false archived:false stars:1750..1999 size:1..150000",
+    "page": 3,
+    "total_count": 745,
+    "returned": 100,
+    "incomplete_results": false
+  },
+  {
+    "url": "https://api.github.com/search/repositories?q=language%3APython+is%3Apublic+fork%3Afalse+archived%3Afalse+stars%3A1750..1999+size%3A1..150000&sort=stars&order=desc&per_page=100&page=4",
+    "at": "2026-12-09T19:37:36.882743+00:00",
+    "query": "language:Python is:public fork:false archived:false stars:1750..1999 size:1..150000",
+    "page": 4,
+    "total_count": 745,
+    "returned": 100,
+    "incomplete_results": false
+  },
+  {
+    "url": "https://api.github.com/search/repositories?q=language%3APython+is%3Apublic+fork%3Afalse+archived%3Afalse+stars%3A1750..1999+size%3A1..150000&sort=stars&order=desc&per_page=100&page=5",
+    "at": "2026-12-09T19:37:44.049639+00:00",
+    "query": "language:Python is:public fork:false archived:false stars:1750..1999 size:1..150000",
+    "page": 5,
+    "total_count": 745,
+    "returned": 100,
+    "incomplete_results": false
+  },
+  {
+    "url": "https://api.github.com/search/repositories?q=language%3APython+is%3Apublic+fork%3Afalse+archived%3Afalse+stars%3A1750..1999+size%3A1..150000&sort=stars&order=desc&per_page=100&page=6",
+    "at": "2026-12-09T19:37:50.349143+00:00",
+    "query": "language:Python is:public fork:false archived:false stars:1750..1999 size:1..150000",
+    "page": 6,
+    "total_count": 745,
+    "returned": 100,
+    "incomplete_results": false
+  },
+  {
+    "url": "https://api.github.com/search/repositories?q=language%3APython+is%3Apublic+fork%3Afalse+archived%3Afalse+stars%3A1750..1999+size%3A1..150000&sort=stars&order=desc&per_page=100&page=7",
+    "at": "2026-12-09T19:37:58.379626+00:00",
+    "query": "language:Python is:public fork:false archived:false stars:1750..1999 size:1..150000",
+    "page": 7,
+    "total_count": 745,
+    "returned": 100,
+    "incomplete_results": false
+  },
+  {
+    "url": "https://api.github.com/search/repositories?q=language%3APython+is%3Apublic+fork%3Afalse+archived%3Afalse+stars%3A1750..1999+size%3A1..150000&sort=stars&order=desc&per_page=100&page=8",
+    "at": "2026-12-09T19:38:37.546225+00:00",
+    "query": "language:Python is:public fork:false archived:false stars:1750..1999 size:1..150000",
+    "page": 8,
+    "total_count": 745,
+    "returned": 45,
+    "incomplete_results": false
+  },
+  {
+    "url": "https://api.github.com/search/repositories?q=language%3APython+is%3Apublic+fork%3Afalse+archived%3Afalse+stars%3A1500..1749+size%3A1..150000&sort=stars&order=desc&per_page=100&page=1",
+    "at": "2026-12-09T19:38:46.054115+00:00",
+    "query": "language:Python is:public fork:false archived:false stars:1500..1749 size:1..150000",
+    "page": 1,
+    "total_count": 1009,
+    "returned": 100,
+    "incomplete_results": false
+  },
+  {
+    "url": "https://api.github.com/search/repositories?q=language%3APython+is%3Apublic+fork%3Afalse+archived%3Afalse+stars%3A1625..1749+size%3A1..150000&sort=stars&order=desc&per_page=100&page=1",
+    "at": "2026-12-09T19:38:52.193391+00:00",
+    "query": "language:Python is:public fork:false archived:false stars:1625..1749 size:1..150000",
+    "page": 1,
+    "total_count": 465,
+    "returned": 100,
+    "incomplete_results": false
+  },
+  {
+    "url": "https://api.github.com/search/repositories?q=language%3APython+is%3Apublic+fork%3Afalse+archived%3Afalse+stars%3A1625..1749+size%3A1..150000&sort=stars&order=desc&per_page=100&page=2",
+    "at": "2026-12-09T19:38:59.874011+00:00",
+    "query": "language:Python is:public fork:false archived:false stars:1625..1749 size:1..150000",
+    "page": 2,
+    "total_count": 465,
+    "returned": 100,
+    "incomplete_results": false
+  },
+  {
+    "url": "https://api.github.com/search/repositories?q=language%3APython+is%3Apublic+fork%3Afalse+archived%3Afalse+stars%3A1625..1749+size%3A1..150000&sort=stars&order=desc&per_page=100&page=3",
+    "at": "2026-12-09T19:39:38.581824+00:00",
+    "query": "language:Python is:public fork:false archived:false stars:1625..1749 size:1..150000",
+    "page": 3,
+    "total_count": 465,
+    "returned": 100,
+    "incomplete_results": false
+  }
+]

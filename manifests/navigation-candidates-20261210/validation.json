@@ -1,0 +1,154 @@
+{
+  "status": "COMPLETE",
+  "scope": "repository_candidate_discovery_only",
+  "created_at": "2026-12-09T19:39:38.631420+00:00",
+  "requested_date_local": "2026-12-10",
+  "timezone": "Asia/Bangkok",
+  "candidate_count": 1000,
+  "reserve_count": 400,
+  "total_new_repositories": 1400,
+  "screening_status": "NOT_SCREENED",
+  "baseline_run": 48281975886,
+  "baseline_status": "PARTIAL",
+  "baseline_pending": 21,
+  "baseline_selected": 377,
+  "prior_repo_ids": 1807,
+  "prior_repo_names": 4467,
+  "prior_sources": [
+    {
+      "path": "manifests/navigation-expansion-001/candidate_metadata.json",
+      "sha256": "a83fee0d27eb161a1975c134684121ac2be3b24bf03ab20ed49c8f27b77367f2"
+    },
+    {
+      "path": "manifests/navigation-expansion-001/candidate_repositories_1000.txt",
+      "sha256": "8a31d61b1f8a59891098c36e3a4e2e9c6ef2b71e5d25470c25efb60dc0c3a4c7"
+    },
+    {
+      "path": "manifests/navigation-expansion-001/candidate_repositories_1000_urls.txt",
+      "sha256": "a1e8b5439aad2376c021e655878a42f32afccf919c86674580ccae40efad8535"
+    },
+    {
+      "path": "manifests/navigation-expansion-001/reserve_repositories.txt",
+      "sha256": "09bc765b40d5f7cd41b5180b6d301c0d55dcad4a0893b19cd9309362895b6f6f"
+    },
+    {
+      "path": "outputs/navigation-ops/backlog-input-47635033260/candidates.txt",
+      "sha256": "130b62cfff95525f6f99ae4131273fec6382ae9927862a3fd1f705522f3742ad"
+    },
+    {
+      "path": "outputs/navigation-ops/backlog-input/candidates.txt",
+      "sha256": "130b62cfff95525f6f99ae4131273fec6382ae9927862a3fd1f705522f3742ad"
+    },
+    {
+      "path": "outputs/navigation-ops/discovery-47645773005/candidate_repositories_1000.txt",
+      "sha256": "4c518c59b95acffd3f7434994d3e4f62011d8d240e35892be100ad9b8baa278b"
+    },
+    {
+      "path": "outputs/navigation-ops/discovery-47645773005/candidate_repositories_1000_urls.txt",
+      "sha256": "e526f774f7228539bbf5b26833fa995a0db6733d1f6c65ed7058da6aba179204"
+    },
+    {
+      "path": "outputs/navigation-ops/discovery-47645773005/reserve_repositories.txt",
+      "sha256": "4fa3c5ca35b1d1204b7a9b09eb2f72c630dd1206d0a9d3539c8b758159b48367"
+    },
+    {
+      "path": "outputs/navigation-ops/discovery-input-47645773005/candidates.txt",
+      "sha256": "4c518c59b95acffd3f7434994d3e4f62011d8d240e35892be100ad9b8baa278b"
+    },
+    {
+      "path": "outputs/resume-inspect/input/candidates.txt",
+      "sha256": "130b62cfff95525f6f99ae4131273fec6382ae9927862a3fd1f705522f3742ad"
+    },
+    {
+      "path": "outputs/resume-inspect/old/input/candidates.txt",
+      "sha256": "74dc2719982e37e7e294bddcb9e72e643504aed210405940947fac1d1bd3a690"
+    },
+    {
+      "path": "outputs/resume-inspect/source/input/candidates.txt",
+      "sha256": "130b62cfff95525f6f99ae4131273fec6382ae9927862a3fd1f705522f3742ad"
+    },
+    {
+      "path": "outputs/run-audit-48281975886/input/candidates.txt",
+      "sha256": "698bd26ae3eaaf97cbc92f2733532a3f497166c9a27c899c23cb8f9ca8f9feab"
+    },
+    {
+      "path": "outputs/yield-screening-ops/continuation-master-input-47953432212/candidates.txt",
+      "sha256": "0dc73fc762d1b0c9e2de0ee0a65ddcc31700014d1c47d87e8aa2491f7e4acbfc"
+    },
+    {
+      "path": "outputs/yield-screening-ops/controller-preflight/48018547869-master-input/candidates.txt",
+      "sha256": "0dc73fc762d1b0c9e2de0ee0a65ddcc31700014d1c47d87e8aa2491f7e4acbfc"
+    },
+    {
+      "path": "outputs/yield-screening-ops/full-expansion-input-48064814188/assigned_repositories.json",
+      "sha256": "56deabeef06c04e2998ad483d8b023dabb39af4fe32d641f43ba4dadda346ea2"
+    },
+    {
+      "path": "outputs/yield-screening-ops/full-expansion-input-48064814188/candidates.txt",
+      "sha256": "437d7f656b4743e1aef9d0a9367ae6469531dd30ba0aed7756818bc85c3d5ecc"
+    },
+    {
+      "path": "outputs/yield-screening-ops/prior-smoke-input/candidates.txt",
+      "sha256": "130b62cfff95525f6f99ae4131273fec6382ae9927862a3fd1f705522f3742ad"
+    },
+    {
+      "path": "outputs/yield-screening-ops/quarantine-next-batch-input-48280906140/assigned_repositories.json",
+      "sha256": "56deabeef06c04e2998ad483d8b023dabb39af4fe32d641f43ba4dadda346ea2"
+    },
+    {
+      "path": "outputs/yield-screening-ops/quarantine-next-batch-input-48280906140/candidates.txt",
+      "sha256": "698bd26ae3eaaf97cbc92f2733532a3f497166c9a27c899c23cb8f9ca8f9feab"
+    },
+    {
+      "path": "outputs/yield-screening-ops/real-handoff-input/candidates/candidate_metadata.json",
+      "sha256": "5a363335ec62689f4f986712761ce2595a2c725e18dc9bea3089b2bb1108e2cf"
+    },
+    {
+      "path": "outputs/yield-screening-ops/real-handoff-input/candidates/candidate_repositories_1000.txt",
+      "sha256": "4c518c59b95acffd3f7434994d3e4f62011d8d240e35892be100ad9b8baa278b"
+    },
+    {
+      "path": "outputs/yield-screening-ops/real-handoff-input/candidates/candidate_repositories_1000_urls.txt",
+      "sha256": "e526f774f7228539bbf5b26833fa995a0db6733d1f6c65ed7058da6aba179204"
+    },
+    {
+      "path": "outputs/yield-screening-ops/real-handoff-input/candidates/reserve_repositories.txt",
+      "sha256": "4fa3c5ca35b1d1204b7a9b09eb2f72c630dd1206d0a9d3539c8b758159b48367"
+    },
+    {
+      "path": "outputs/run-audit-48281975886/report/inventory.csv",
+      "sha256": "916d889fb6506b358f1fd3b23c0f28633dd08259a3ea308d098e68bc5e1b1ae5"
+    }
+  ],
+  "excluded_names": 243,
+  "excluded_repo_ids": 233,
+  "previous_pool_overlap": 0,
+  "benchmark_overlap": 0,
+  "duplicate_ids": 0,
+  "duplicate_names": 0,
+  "star_range": [
+    1686,
+    2333
+  ],
+  "queries": 21,
+  "incomplete_responses_used": 0,
+  "rejections": {
+    "previously_discovered_assigned_or_inspected": 298,
+    "benchmark_overlap": 5,
+    "metadata_quality_gate": 33
+  },
+  "sampling": "descending star bands below previous pool boundary; not an unbiased benchmark sample",
+  "sha256": {
+    "candidate_repositories_1000.txt": "7e65d437fed36a141e12cc782809d5a121e9d8ed3bdb7345774c80635cfd3ca5",
+    "candidate_repositories_1000_urls.txt": "36d25bfc0ecd40e199d48b90f55b0f0081f7fdfd28e1334aee4b36b3d1219b6e",
+    "reserve_repositories.txt": "7abb068f6e66d1709de3661f7e73186022f4ea76a3ffc7e04f8ea56bcd52e878",
+    "all_repositories_1400.txt": "d39700f6b32c6500347d9b52b0c2f0a1f566f7696d6816f0dee31b5de2362dcf",
+    "candidate_metadata.json": "e567138d00f4b6c40da8c8a0b49a9476ed1b25634b34372304204ac12c812b39",
+    "exclusions.json": "4af7bf8501f42b07eeea6d401ee8872aa3f7205f05fed4dfda500902d37e5cf4",
+    "discovery_audit.json": "d8eec9f9393db6b612f203545c07cad61bd6723dbe1c325bd21c9783850c4b2b",
+    "prior_repositories.json": "3c7da6d5b102e54231532fc5918f0c3fd0f595a4dd2ae795f32cccc08ca701f7",
+    "discovery_metadata.json": "4bb8863cf9eb4da52a26e3ad4de11e57ba2cb65414801d6a38ebe875c4eb89bc"
+  },
+  "source_metadata_verified": 1400,
+  "candidate_selection_verified": true
+}

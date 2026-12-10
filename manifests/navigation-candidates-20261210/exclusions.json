@@ -1,0 +1,2171 @@
+{
+  "created_utc": "2026-12-09T10:32:36.833644+00:00",
+  "excluded_repos": [
+    "567-labs/instructor",
+    "adetabs/textec",
+    "agenta-ai/agenta",
+    "agno-agi/agno",
+    "aio-libs/aiohttp",
+    "aiortc/aiortc",
+    "airbnb/knowledge-repo",
+    "albumentations-team/albumentations",
+    "alexa-pi/alexapi",
+    "alibaba-fusion/next",
+    "ansible/ansible",
+    "ansys/pymapdl",
+    "apache/druid",
+    "apache/lucene",
+    "astral-sh/ruff",
+    "astropy/astropy",
+    "automattic/wp-calypso",
+    "avantifellows/quiz-backend",
+    "axios/axios",
+    "azavea/raster-vision",
+    "azuread/microsoft-authentication-library-for-python",
+    "babel/babel",
+    "bears-r-us/arkouda",
+    "berriai/litellm",
+    "bpmn-io/bpmn-js",
+    "briannesbitt/carbon",
+    "bridgecrewio/checkov",
+    "burntsushi/ripgrep",
+    "caddyserver/caddy",
+    "carbon-design-system/carbon",
+    "ccxt/ccxt",
+    "celery/django-celery-beat",
+    "certbot/certbot",
+    "chainlit/chainlit",
+    "chartjs/chart.js",
+    "cisagov/manage.get.gov",
+    "ckan/ckan",
+    "conan-io/conan",
+    "crossgl/crosstl",
+    "ctc-oss/fapolicy-analyzer",
+    "cupy/cupy",
+    "cworthy-ocean/roms-tools",
+    "cython/cython",
+    "dask/dask",
+    "delgan/loguru",
+    "deltares/imod-python",
+    "diegomura/react-pdf",
+    "django/django",
+    "dmlc/dgl",
+    "docling-project/docling",
+    "ds4sd/docling",
+    "duncanscanga/vdrs-solutions",
+    "eslint/eslint",
+    "explodinggradients/ragas",
+    "facebook/docusaurus",
+    "facebookresearch/xformers",
+    "faker-ruby/faker",
+    "fastlane/fastlane",
+    "feast-dev/feast",
+    "flet-dev/flet",
+    "fluent/fluentd",
+    "fmtlib/fmt",
+    "fortra/impacket",
+    "fractal-analytics-platform/fractal-tasks-core",
+    "freedomofpress/securedrop-client",
+    "fulcrumgenomics/prymer",
+    "gammasim/simtools",
+    "gaogaotiantian/viztracer",
+    "getmoto/moto",
+    "gin-gonic/gin",
+    "gitpython-developers/gitpython",
+    "gohugoio/hugo",
+    "google/gson",
+    "googlechrome/lighthouse",
+    "greedybear-project/greedybear",
+    "grommet/grommet",
+    "happy-algorithms-league/hal-cgp",
+    "hashicorp/terraform",
+    "highlightjs/highlight.js",
+    "home-assistant/core",
+    "huggingface/accelerate",
+    "huggingface/diffusers",
+    "huggingface/optimum-benchmark",
+    "huggingface/sentence-transformers",
+    "huggingface/transformers",
+    "huggingface/trl",
+    "hyeneung/tech-blog-hub-site",
+    "immutable-js/immutable-js",
+    "innopoints/backend",
+    "instructor-ai/instructor",
+    "intelowlproject/greedybear",
+    "internetarchive/openlibrary",
+    "iterative/dvc",
+    "ivadomed/ivadomed",
+    "jackplowman/repo_standards_validator",
+    "javaparser/javaparser",
+    "jax-ml/jax",
+    "jazzband/django-two-factor-auth",
+    "jekyll/jekyll",
+    "jobatabs/textec",
+    "joinmarket-org/joinmarket-clientserver",
+    "jordansissel/fpm",
+    "jqlang/jq",
+    "jupyterhub/oauthenticator",
+    "justin13601/aces",
+    "kedro-org/kedro",
+    "keras-team/keras",
+    "kiasambrook/tfl-live-tracker",
+    "kornia/kornia",
+    "langchain-ai/langgraph",
+    "laravel/framework",
+    "latchset/jwcrypto",
+    "lightning-ai/pytorch-lightning",
+    "locustio/locust",
+    "markedjs/marked",
+    "marshmallow-code/marshmallow",
+    "matchms/matchms-backup",
+    "mathesar-foundation/mathesar",
+    "matplotlib/matplotlib",
+    "matrix-org/synapse",
+    "mesonbuild/meson",
+    "meta/docusaurus",
+    "micropython/micropython",
+    "micropython/micropython-lib",
+    "mlflow/mlflow",
+    "modin-project/modin",
+    "mrdoob/three.js",
+    "mwaskom/seaborn",
+    "natlibfi/annif",
+    "nautobot/nautobot",
+    "ncsu-high-powered-rocketry-club/airbrakesv2",
+    "netbox-community/netbox",
+    "netflix/metaflow",
+    "networkx/networkx",
+    "nlohmann/json",
+    "nltk/nltk",
+    "numba/numba",
+    "numpy/numpy",
+    "nushell/nushell",
+    "nvidia-nemo/speech",
+    "nvidia/nemo",
+    "okta/okta-jwt-verifier-python",
+    "open-mss/mss",
+    "openenergyplatform/open-mastr",
+    "openlayers/openlayers",
+    "openwisp/openwisp-users",
+    "oppia/oppia",
+    "optuna/optuna",
+    "ouranosinc/xclim",
+    "pallets/flask",
+    "pandas-dev/pandas",
+    "paperless-ngx/paperless-ngx",
+    "phidatahq/phidata",
+    "php-cs-fixer/php-cs-fixer",
+    "phpoffice/phpspreadsheet",
+    "plasmapy/plasmapy",
+    "plone/plone.restapi",
+    "pm4-graders/3es",
+    "preactjs/preact",
+    "prefecthq/prefect",
+    "prettier/prettier",
+    "prismjs/prism",
+    "processing/p5.js",
+    "project-monai/monai",
+    "projectlombok/lombok",
+    "prometheus/prometheus",
+    "prowler-cloud/prowler",
+    "psf/requests",
+    "pulp/pulp_rpm",
+    "pvlib/pvlib-python",
+    "py-pdf/pypdf",
+    "pyca/pyopenssl",
+    "pydantic/pydantic",
+    "pydata/xarray",
+    "pydicom/pydicom",
+    "pylint-dev/astroid",
+    "pylint-dev/pylint",
+    "pypa/pip",
+    "pytest-dev/pytest",
+    "python/cpython",
+    "python/mypy",
+    "pyvista/pyvista",
+    "qiskit/qiskit",
+    "ranaroussi/yfinance",
+    "rapidsai/dask-cuda",
+    "ray-project/ray",
+    "reactivex/rxjava",
+    "redis/redis",
+    "roboflow/supervision",
+    "robotframework/robotframework",
+    "rq/rq",
+    "rubocop/rubocop",
+    "rucio/rucio",
+    "rwth-i6/sisyphus",
+    "sancus-tee/sancus-compiler",
+    "scikit-learn/scikit-learn",
+    "scipy/scipy",
+    "scrapy/scrapy",
+    "scratchfoundation/scratch-gui",
+    "secdev/scapy",
+    "sgkit-dev/sgkit",
+    "sharkdp/bat",
+    "shishirpatil/gorilla",
+    "sktime/sktime",
+    "sopel-irc/sopel",
+    "spacetelescope/stcal",
+    "speechbrain/speechbrain",
+    "sphinx-doc/sphinx",
+    "spotify/luigi",
+    "sqlfluff/sqlfluff",
+    "standard-labs/real-intent",
+    "stanfordnlp/dspy",
+    "streamlit/streamlit",
+    "sympy/sympy",
+    "systran/faster-whisper",
+    "tagstudiodev/tagstudio",
+    "tarantool/ansible-cartridge",
+    "tardis-sn/tardis",
+    "tobymao/sqlglot",
+    "tokio-rs/axum",
+    "tokio-rs/tokio",
+    "traceloop/openllmetry",
+    "transformerlensorg/transformerlens",
+    "treeverse/dvc",
+    "twisted/klein",
+    "ucl/tlomodel",
+    "ukplab/sentence-transformers",
+    "ultralytics/ultralytics",
+    "una-auxme/paf",
+    "uutils/coreutils",
+    "uxarray/uxarray",
+    "valkey-io/valkey",
+    "vibrantlabsai/ragas",
+    "vitalik/django-ninja",
+    "vllm-project/vllm",
+    "vuejs/core",
+    "wandb/wandb",
+    "webcompat/webcompat.com",
+    "xcdat/xcdat",
+    "yt-dlp/yt-dlp",
+    "zarr-developers/zarr-python",
+    "zulip/zulip",
+    "zulko/moviepy"
+  ],
+  "sources": [
+    {
+      "dataset": "SWE-bench/SWE-bench",
+      "revision": "c6fe717fd7a4c3ac1daa4055a4fd082c6a1d28a2",
+      "rows": 2519,
+      "repositories": 18
+    },
+    {
+      "dataset": "SWE-bench/SWE-bench_Lite",
+      "revision": "b0dde1093fe417d83b7184254edf8199c1f0dff5",
+      "rows": 323,
+      "repositories": 18
+    },
+    {
+      "dataset": "SWE-bench/SWE-bench_Verified",
+      "revision": "78f471bf655a3137b2e8a75af1501690ec009ec3",
+      "rows": 500,
+      "repositories": 12
+    },
+    {
+      "dataset": "SWE-bench/SWE-bench_Multilingual",
+      "revision": "846e647b9f33c0b51b739d005d13d85493c9af09",
+      "rows": 300,
+      "repositories": 41
+    },
+    {
+      "dataset": "SWE-bench/SWE-bench_Multimodal",
+      "revision": "4e6662d51c48e475f7f346e4fa09a6f8b31fcaa5",
+      "rows": 580,
+      "repositories": 16
+    },
+    {
+      "dataset": "czlll/Loc-Bench_V1",
+      "revision": "c44cf3b74e07ca642cec841b471a9939907c12a7",
+      "rows": 560,
+      "repositories": 165
+    },
+    {
+      "manual_file": "frozen/exclusions.json",
+      "repositories": 243
+    }
+  ],
+  "policy": "fail_closed_repository_level_exclusion",
+  "repository_identities": [
+    {
+      "id": 653589102,
+      "full_name": "567-labs/instructor",
+      "aliases": [
+        "567-labs/instructor",
+        "instructor-ai/instructor"
+      ]
+    },
+    {
+      "id": 887937906,
+      "full_name": "adetabs/textec",
+      "aliases": [
+        "adetabs/textec",
+        "jobatabs/textec"
+      ]
+    },
+    {
+      "id": 632871628,
+      "full_name": "agenta-ai/agenta",
+      "aliases": [
+        "agenta-ai/agenta"
+      ]
+    },
+    {
+      "id": 488641606,
+      "full_name": "agno-agi/agno",
+      "aliases": [
+        "agno-agi/agno",
+        "phidatahq/phidata"
+      ]
+    },
+    {
+      "id": 13258039,
+      "full_name": "aio-libs/aiohttp",
+      "aliases": [
+        "aio-libs/aiohttp"
+      ]
+    },
+    {
+      "id": 122677553,
+      "full_name": "aiortc/aiortc",
+      "aliases": [
+        "aiortc/aiortc"
+      ]
+    },
+    {
+      "id": 65949398,
+      "full_name": "airbnb/knowledge-repo",
+      "aliases": [
+        "airbnb/knowledge-repo"
+      ]
+    },
+    {
+      "id": 136265021,
+      "full_name": "albumentations-team/albumentations",
+      "aliases": [
+        "albumentations-team/albumentations"
+      ]
+    },
+    {
+      "id": 67783103,
+      "full_name": "alexa-pi/alexapi",
+      "aliases": [
+        "alexa-pi/alexapi"
+      ]
+    },
+    {
+      "id": 138132664,
+      "full_name": "alibaba-fusion/next",
+      "aliases": [
+        "alibaba-fusion/next"
+      ]
+    },
+    {
+      "id": 3638964,
+      "full_name": "ansible/ansible",
+      "aliases": [
+        "ansible/ansible"
+      ]
+    },
+    {
+      "id": 70696039,
+      "full_name": "ansys/pymapdl",
+      "aliases": [
+        "ansys/pymapdl"
+      ]
+    },
+    {
+      "id": 6358188,
+      "full_name": "apache/druid",
+      "aliases": [
+        "apache/druid"
+      ]
+    },
+    {
+      "id": 341631350,
+      "full_name": "apache/lucene",
+      "aliases": [
+        "apache/lucene"
+      ]
+    },
+    {
+      "id": 523043277,
+      "full_name": "astral-sh/ruff",
+      "aliases": [
+        "astral-sh/ruff"
+      ]
+    },
+    {
+      "id": 2081289,
+      "full_name": "astropy/astropy",
+      "aliases": [
+        "astropy/astropy"
+      ]
+    },
+    {
+      "id": 45936895,
+      "full_name": "automattic/wp-calypso",
+      "aliases": [
+        "automattic/wp-calypso"
+      ]
+    },
+    {
+      "id": 475316628,
+      "full_name": "avantifellows/quiz-backend",
+      "aliases": [
+        "avantifellows/quiz-backend"
+      ]
+    },
+    {
+      "id": 23088740,
+      "full_name": "axios/axios",
+      "aliases": [
+        "axios/axios"
+      ]
+    },
+    {
+      "id": 80733109,
+      "full_name": "azavea/raster-vision",
+      "aliases": [
+        "azavea/raster-vision"
+      ]
+    },
+    {
+      "id": 67243113,
+      "full_name": "azuread/microsoft-authentication-library-for-python",
+      "aliases": [
+        "azuread/microsoft-authentication-library-for-python"
+      ]
+    },
+    {
+      "id": 24560307,
+      "full_name": "babel/babel",
+      "aliases": [
+        "babel/babel"
+      ]
+    },
+    {
+      "id": 177168929,
+      "full_name": "bears-r-us/arkouda",
+      "aliases": [
+        "bears-r-us/arkouda"
+      ]
+    },
+    {
+      "id": 671269505,
+      "full_name": "berriai/litellm",
+      "aliases": [
+        "berriai/litellm"
+      ]
+    },
+    {
+      "id": 17592572,
+      "full_name": "bpmn-io/bpmn-js",
+      "aliases": [
+        "bpmn-io/bpmn-js"
+      ]
+    },
+    {
+      "id": 5724990,
+      "full_name": "briannesbitt/carbon",
+      "aliases": [
+        "briannesbitt/carbon"
+      ]
+    },
+    {
+      "id": 224386599,
+      "full_name": "bridgecrewio/checkov",
+      "aliases": [
+        "bridgecrewio/checkov"
+      ]
+    },
+    {
+      "id": 53631945,
+      "full_name": "burntsushi/ripgrep",
+      "aliases": [
+        "burntsushi/ripgrep"
+      ]
+    },
+    {
+      "id": 29207621,
+      "full_name": "caddyserver/caddy",
+      "aliases": [
+        "caddyserver/caddy"
+      ]
+    },
+    {
+      "id": 84835535,
+      "full_name": "carbon-design-system/carbon",
+      "aliases": [
+        "carbon-design-system/carbon"
+      ]
+    },
+    {
+      "id": 91253698,
+      "full_name": "ccxt/ccxt",
+      "aliases": [
+        "ccxt/ccxt"
+      ]
+    },
+    {
+      "id": 64884021,
+      "full_name": "celery/django-celery-beat",
+      "aliases": [
+        "celery/django-celery-beat"
+      ]
+    },
+    {
+      "id": 26516210,
+      "full_name": "certbot/certbot",
+      "aliases": [
+        "certbot/certbot"
+      ]
+    },
+    {
+      "id": 613984283,
+      "full_name": "chainlit/chainlit",
+      "aliases": [
+        "chainlit/chainlit"
+      ]
+    },
+    {
+      "id": 8843683,
+      "full_name": "chartjs/chart.js",
+      "aliases": [
+        "chartjs/chart.js"
+      ]
+    },
+    {
+      "id": 520180767,
+      "full_name": "cisagov/manage.get.gov",
+      "aliases": [
+        "cisagov/manage.get.gov"
+      ]
+    },
+    {
+      "id": 2750721,
+      "full_name": "ckan/ckan",
+      "aliases": [
+        "ckan/ckan"
+      ]
+    },
+    {
+      "id": 47190624,
+      "full_name": "conan-io/conan",
+      "aliases": [
+        "conan-io/conan"
+      ]
+    },
+    {
+      "id": 795144462,
+      "full_name": "crossgl/crosstl",
+      "aliases": [
+        "crossgl/crosstl"
+      ]
+    },
+    {
+      "id": 330963873,
+      "full_name": "ctc-oss/fapolicy-analyzer",
+      "aliases": [
+        "ctc-oss/fapolicy-analyzer"
+      ]
+    },
+    {
+      "id": 72523920,
+      "full_name": "cupy/cupy",
+      "aliases": [
+        "cupy/cupy"
+      ]
+    },
+    {
+      "id": 721279624,
+      "full_name": "cworthy-ocean/roms-tools",
+      "aliases": [
+        "cworthy-ocean/roms-tools"
+      ]
+    },
+    {
+      "id": 1099265,
+      "full_name": "cython/cython",
+      "aliases": [
+        "cython/cython"
+      ]
+    },
+    {
+      "id": 28782747,
+      "full_name": "dask/dask",
+      "aliases": [
+        "dask/dask"
+      ]
+    },
+    {
+      "id": 100401612,
+      "full_name": "delgan/loguru",
+      "aliases": [
+        "delgan/loguru"
+      ]
+    },
+    {
+      "id": 729137006,
+      "full_name": "deltares/imod-python",
+      "aliases": [
+        "deltares/imod-python"
+      ]
+    },
+    {
+      "id": 71293321,
+      "full_name": "diegomura/react-pdf",
+      "aliases": [
+        "diegomura/react-pdf"
+      ]
+    },
+    {
+      "id": 4164482,
+      "full_name": "django/django",
+      "aliases": [
+        "django/django"
+      ]
+    },
+    {
+      "id": 130375797,
+      "full_name": "dmlc/dgl",
+      "aliases": [
+        "dmlc/dgl"
+      ]
+    },
+    {
+      "id": 826168160,
+      "full_name": "docling-project/docling",
+      "aliases": [
+        "docling-project/docling",
+        "ds4sd/docling"
+      ]
+    },
+    {
+      "id": 537209977,
+      "full_name": "duncanscanga/vdrs-solutions",
+      "aliases": [
+        "duncanscanga/vdrs-solutions"
+      ]
+    },
+    {
+      "id": 11061773,
+      "full_name": "eslint/eslint",
+      "aliases": [
+        "eslint/eslint"
+      ]
+    },
+    {
+      "id": 637924634,
+      "full_name": "vibrantlabsai/ragas",
+      "aliases": [
+        "explodinggradients/ragas",
+        "vibrantlabsai/ragas"
+      ]
+    },
+    {
+      "id": 94911145,
+      "full_name": "meta/docusaurus",
+      "aliases": [
+        "facebook/docusaurus",
+        "meta/docusaurus"
+      ]
+    },
+    {
+      "id": 416849738,
+      "full_name": "facebookresearch/xformers",
+      "aliases": [
+        "facebookresearch/xformers"
+      ]
+    },
+    {
+      "id": 96395,
+      "full_name": "faker-ruby/faker",
+      "aliases": [
+        "faker-ruby/faker"
+      ]
+    },
+    {
+      "id": 27442967,
+      "full_name": "fastlane/fastlane",
+      "aliases": [
+        "fastlane/fastlane"
+      ]
+    },
+    {
+      "id": 161133770,
+      "full_name": "feast-dev/feast",
+      "aliases": [
+        "feast-dev/feast"
+      ]
+    },
+    {
+      "id": 473670467,
+      "full_name": "flet-dev/flet",
+      "aliases": [
+        "flet-dev/flet"
+      ]
+    },
+    {
+      "id": 1918677,
+      "full_name": "fluent/fluentd",
+      "aliases": [
+        "fluent/fluentd"
+      ]
+    },
+    {
+      "id": 7056202,
+      "full_name": "fmtlib/fmt",
+      "aliases": [
+        "fmtlib/fmt"
+      ]
+    },
+    {
+      "id": 33997353,
+      "full_name": "fortra/impacket",
+      "aliases": [
+        "fortra/impacket"
+      ]
+    },
+    {
+      "id": 511895251,
+      "full_name": "fractal-analytics-platform/fractal-tasks-core",
+      "aliases": [
+        "fractal-analytics-platform/fractal-tasks-core"
+      ]
+    },
+    {
+      "id": 141504341,
+      "full_name": "freedomofpress/securedrop-client",
+      "aliases": [
+        "freedomofpress/securedrop-client"
+      ]
+    },
+    {
+      "id": 845645240,
+      "full_name": "fulcrumgenomics/prymer",
+      "aliases": [
+        "fulcrumgenomics/prymer"
+      ]
+    },
+    {
+      "id": 195011575,
+      "full_name": "gammasim/simtools",
+      "aliases": [
+        "gammasim/simtools"
+      ]
+    },
+    {
+      "id": 285134677,
+      "full_name": "gaogaotiantian/viztracer",
+      "aliases": [
+        "gaogaotiantian/viztracer"
+      ]
+    },
+    {
+      "id": 8277372,
+      "full_name": "getmoto/moto",
+      "aliases": [
+        "getmoto/moto"
+      ]
+    },
+    {
+      "id": 20904437,
+      "full_name": "gin-gonic/gin",
+      "aliases": [
+        "gin-gonic/gin"
+      ]
+    },
+    {
+      "id": 1126087,
+      "full_name": "gitpython-developers/gitpython",
+      "aliases": [
+        "gitpython-developers/gitpython"
+      ]
+    },
+    {
+      "id": 11180687,
+      "full_name": "gohugoio/hugo",
+      "aliases": [
+        "gohugoio/hugo"
+      ]
+    },
+    {
+      "id": 32538871,
+      "full_name": "google/gson",
+      "aliases": [
+        "google/gson"
+      ]
+    },
+    {
+      "id": 53370988,
+      "full_name": "googlechrome/lighthouse",
+      "aliases": [
+        "googlechrome/lighthouse"
+      ]
+    },
+    {
+      "id": 441282567,
+      "full_name": "greedybear-project/greedybear",
+      "aliases": [
+        "greedybear-project/greedybear",
+        "intelowlproject/greedybear"
+      ]
+    },
+    {
+      "id": 32787174,
+      "full_name": "grommet/grommet",
+      "aliases": [
+        "grommet/grommet"
+      ]
+    },
+    {
+      "id": 143199633,
+      "full_name": "happy-algorithms-league/hal-cgp",
+      "aliases": [
+        "happy-algorithms-league/hal-cgp"
+      ]
+    },
+    {
+      "id": 17728164,
+      "full_name": "hashicorp/terraform",
+      "aliases": [
+        "hashicorp/terraform"
+      ]
+    },
+    {
+      "id": 1213225,
+      "full_name": "highlightjs/highlight.js",
+      "aliases": [
+        "highlightjs/highlight.js"
+      ]
+    },
+    {
+      "id": 12888993,
+      "full_name": "home-assistant/core",
+      "aliases": [
+        "home-assistant/core"
+      ]
+    },
+    {
+      "id": 308638334,
+      "full_name": "huggingface/accelerate",
+      "aliases": [
+        "huggingface/accelerate"
+      ]
+    },
+    {
+      "id": 498011141,
+      "full_name": "huggingface/diffusers",
+      "aliases": [
+        "huggingface/diffusers"
+      ]
+    },
+    {
+      "id": 633052722,
+      "full_name": "huggingface/optimum-benchmark",
+      "aliases": [
+        "huggingface/optimum-benchmark"
+      ]
+    },
+    {
+      "id": 198616978,
+      "full_name": "huggingface/sentence-transformers",
+      "aliases": [
+        "huggingface/sentence-transformers",
+        "ukplab/sentence-transformers"
+      ]
+    },
+    {
+      "id": 155220641,
+      "full_name": "huggingface/transformers",
+      "aliases": [
+        "huggingface/transformers"
+      ]
+    },
+    {
+      "id": 250510075,
+      "full_name": "huggingface/trl",
+      "aliases": [
+        "huggingface/trl"
+      ]
+    },
+    {
+      "id": 857740881,
+      "full_name": "hyeneung/tech-blog-hub-site",
+      "aliases": [
+        "hyeneung/tech-blog-hub-site"
+      ]
+    },
+    {
+      "id": 21413198,
+      "full_name": "immutable-js/immutable-js",
+      "aliases": [
+        "immutable-js/immutable-js"
+      ]
+    },
+    {
+      "id": 189706184,
+      "full_name": "innopoints/backend",
+      "aliases": [
+        "innopoints/backend"
+      ]
+    },
+    {
+      "id": 69609,
+      "full_name": "internetarchive/openlibrary",
+      "aliases": [
+        "internetarchive/openlibrary"
+      ]
+    },
+    {
+      "id": 83878269,
+      "full_name": "treeverse/dvc",
+      "aliases": [
+        "iterative/dvc",
+        "treeverse/dvc"
+      ]
+    },
+    {
+      "id": 118849292,
+      "full_name": "ivadomed/ivadomed",
+      "aliases": [
+        "ivadomed/ivadomed"
+      ]
+    },
+    {
+      "id": 910549845,
+      "full_name": "jackplowman/repo_standards_validator",
+      "aliases": [
+        "jackplowman/repo_standards_validator"
+      ]
+    },
+    {
+      "id": 2675355,
+      "full_name": "javaparser/javaparser",
+      "aliases": [
+        "javaparser/javaparser"
+      ]
+    },
+    {
+      "id": 154739597,
+      "full_name": "jax-ml/jax",
+      "aliases": [
+        "jax-ml/jax"
+      ]
+    },
+    {
+      "id": 5765336,
+      "full_name": "jazzband/django-two-factor-auth",
+      "aliases": [
+        "jazzband/django-two-factor-auth"
+      ]
+    },
+    {
+      "id": 65252,
+      "full_name": "jekyll/jekyll",
+      "aliases": [
+        "jekyll/jekyll"
+      ]
+    },
+    {
+      "id": 74501389,
+      "full_name": "joinmarket-org/joinmarket-clientserver",
+      "aliases": [
+        "joinmarket-org/joinmarket-clientserver"
+      ]
+    },
+    {
+      "id": 1217404,
+      "full_name": "jordansissel/fpm",
+      "aliases": [
+        "jordansissel/fpm"
+      ]
+    },
+    {
+      "id": 5101141,
+      "full_name": "jqlang/jq",
+      "aliases": [
+        "jqlang/jq"
+      ]
+    },
+    {
+      "id": 24390283,
+      "full_name": "jupyterhub/oauthenticator",
+      "aliases": [
+        "jupyterhub/oauthenticator"
+      ]
+    },
+    {
+      "id": 727867508,
+      "full_name": "justin13601/aces",
+      "aliases": [
+        "justin13601/aces"
+      ]
+    },
+    {
+      "id": 182067506,
+      "full_name": "kedro-org/kedro",
+      "aliases": [
+        "kedro-org/kedro"
+      ]
+    },
+    {
+      "id": 33015583,
+      "full_name": "keras-team/keras",
+      "aliases": [
+        "keras-team/keras"
+      ]
+    },
+    {
+      "id": 895209775,
+      "full_name": "kiasambrook/tfl-live-tracker",
+      "aliases": [
+        "kiasambrook/tfl-live-tracker"
+      ]
+    },
+    {
+      "id": 145693916,
+      "full_name": "kornia/kornia",
+      "aliases": [
+        "kornia/kornia"
+      ]
+    },
+    {
+      "id": 676672661,
+      "full_name": "langchain-ai/langgraph",
+      "aliases": [
+        "langchain-ai/langgraph"
+      ]
+    },
+    {
+      "id": 7548986,
+      "full_name": "laravel/framework",
+      "aliases": [
+        "laravel/framework"
+      ]
+    },
+    {
+      "id": 31667038,
+      "full_name": "latchset/jwcrypto",
+      "aliases": [
+        "latchset/jwcrypto"
+      ]
+    },
+    {
+      "id": 178626720,
+      "full_name": "lightning-ai/pytorch-lightning",
+      "aliases": [
+        "lightning-ai/pytorch-lightning"
+      ]
+    },
+    {
+      "id": 1377867,
+      "full_name": "locustio/locust",
+      "aliases": [
+        "locustio/locust"
+      ]
+    },
+    {
+      "id": 2096579,
+      "full_name": "markedjs/marked",
+      "aliases": [
+        "markedjs/marked"
+      ]
+    },
+    {
+      "id": 14284859,
+      "full_name": "marshmallow-code/marshmallow",
+      "aliases": [
+        "marshmallow-code/marshmallow"
+      ]
+    },
+    {
+      "id": 247711542,
+      "full_name": "matchms/matchms-backup",
+      "aliases": [
+        "matchms/matchms-backup"
+      ]
+    },
+    {
+      "id": 348788771,
+      "full_name": "mathesar-foundation/mathesar",
+      "aliases": [
+        "mathesar-foundation/mathesar"
+      ]
+    },
+    {
+      "id": 1385122,
+      "full_name": "matplotlib/matplotlib",
+      "aliases": [
+        "matplotlib/matplotlib"
+      ]
+    },
+    {
+      "id": 22844864,
+      "full_name": "matrix-org/synapse",
+      "aliases": [
+        "matrix-org/synapse"
+      ]
+    },
+    {
+      "id": 19784232,
+      "full_name": "mesonbuild/meson",
+      "aliases": [
+        "mesonbuild/meson"
+      ]
+    },
+    {
+      "id": 15337142,
+      "full_name": "micropython/micropython",
+      "aliases": [
+        "micropython/micropython"
+      ]
+    },
+    {
+      "id": 18326156,
+      "full_name": "micropython/micropython-lib",
+      "aliases": [
+        "micropython/micropython-lib"
+      ]
+    },
+    {
+      "id": 136202695,
+      "full_name": "mlflow/mlflow",
+      "aliases": [
+        "mlflow/mlflow"
+      ]
+    },
+    {
+      "id": 138224079,
+      "full_name": "modin-project/modin",
+      "aliases": [
+        "modin-project/modin"
+      ]
+    },
+    {
+      "id": 576201,
+      "full_name": "mrdoob/three.js",
+      "aliases": [
+        "mrdoob/three.js"
+      ]
+    },
+    {
+      "id": 4704710,
+      "full_name": "mwaskom/seaborn",
+      "aliases": [
+        "mwaskom/seaborn"
+      ]
+    },
+    {
+      "id": 100936800,
+      "full_name": "natlibfi/annif",
+      "aliases": [
+        "natlibfi/annif"
+      ]
+    },
+    {
+      "id": 340499469,
+      "full_name": "nautobot/nautobot",
+      "aliases": [
+        "nautobot/nautobot"
+      ]
+    },
+    {
+      "id": 845695694,
+      "full_name": "ncsu-high-powered-rocketry-club/airbrakesv2",
+      "aliases": [
+        "ncsu-high-powered-rocketry-club/airbrakesv2"
+      ]
+    },
+    {
+      "id": 52796596,
+      "full_name": "netbox-community/netbox",
+      "aliases": [
+        "netbox-community/netbox"
+      ]
+    },
+    {
+      "id": 209120637,
+      "full_name": "netflix/metaflow",
+      "aliases": [
+        "netflix/metaflow"
+      ]
+    },
+    {
+      "id": 890377,
+      "full_name": "networkx/networkx",
+      "aliases": [
+        "networkx/networkx"
+      ]
+    },
+    {
+      "id": 11171548,
+      "full_name": "nlohmann/json",
+      "aliases": [
+        "nlohmann/json"
+      ]
+    },
+    {
+      "id": 299862,
+      "full_name": "nltk/nltk",
+      "aliases": [
+        "nltk/nltk"
+      ]
+    },
+    {
+      "id": 3659275,
+      "full_name": "numba/numba",
+      "aliases": [
+        "numba/numba"
+      ]
+    },
+    {
+      "id": 908607,
+      "full_name": "numpy/numpy",
+      "aliases": [
+        "numpy/numpy"
+      ]
+    },
+    {
+      "id": 186024298,
+      "full_name": "nushell/nushell",
+      "aliases": [
+        "nushell/nushell"
+      ]
+    },
+    {
+      "id": 200722670,
+      "full_name": "nvidia-nemo/speech",
+      "aliases": [
+        "nvidia-nemo/speech",
+        "nvidia/nemo"
+      ]
+    },
+    {
+      "id": 317935577,
+      "full_name": "okta/okta-jwt-verifier-python",
+      "aliases": [
+        "okta/okta-jwt-verifier-python"
+      ]
+    },
+    {
+      "id": 318329421,
+      "full_name": "open-mss/mss",
+      "aliases": [
+        "open-mss/mss"
+      ]
+    },
+    {
+      "id": 203598131,
+      "full_name": "openenergyplatform/open-mastr",
+      "aliases": [
+        "openenergyplatform/open-mastr"
+      ]
+    },
+    {
+      "id": 4723248,
+      "full_name": "openlayers/openlayers",
+      "aliases": [
+        "openlayers/openlayers"
+      ]
+    },
+    {
+      "id": 84102610,
+      "full_name": "openwisp/openwisp-users",
+      "aliases": [
+        "openwisp/openwisp-users"
+      ]
+    },
+    {
+      "id": 40687563,
+      "full_name": "oppia/oppia",
+      "aliases": [
+        "oppia/oppia"
+      ]
+    },
+    {
+      "id": 122299416,
+      "full_name": "optuna/optuna",
+      "aliases": [
+        "optuna/optuna"
+      ]
+    },
+    {
+      "id": 142608764,
+      "full_name": "ouranosinc/xclim",
+      "aliases": [
+        "ouranosinc/xclim"
+      ]
+    },
+    {
+      "id": 596892,
+      "full_name": "pallets/flask",
+      "aliases": [
+        "pallets/flask"
+      ]
+    },
+    {
+      "id": 858127,
+      "full_name": "pandas-dev/pandas",
+      "aliases": [
+        "pandas-dev/pandas"
+      ]
+    },
+    {
+      "id": 458648791,
+      "full_name": "paperless-ngx/paperless-ngx",
+      "aliases": [
+        "paperless-ngx/paperless-ngx"
+      ]
+    },
+    {
+      "id": 4344257,
+      "full_name": "php-cs-fixer/php-cs-fixer",
+      "aliases": [
+        "php-cs-fixer/php-cs-fixer"
+      ]
+    },
+    {
+      "id": 61490598,
+      "full_name": "phpoffice/phpspreadsheet",
+      "aliases": [
+        "phpoffice/phpspreadsheet"
+      ]
+    },
+    {
+      "id": 46810954,
+      "full_name": "plasmapy/plasmapy",
+      "aliases": [
+        "plasmapy/plasmapy"
+      ]
+    },
+    {
+      "id": 19173345,
+      "full_name": "plone/plone.restapi",
+      "aliases": [
+        "plone/plone.restapi"
+      ]
+    },
+    {
+      "id": 618460596,
+      "full_name": "pm4-graders/3es",
+      "aliases": [
+        "pm4-graders/3es"
+      ]
+    },
+    {
+      "id": 42283287,
+      "full_name": "preactjs/preact",
+      "aliases": [
+        "preactjs/preact"
+      ]
+    },
+    {
+      "id": 139199684,
+      "full_name": "prefecthq/prefect",
+      "aliases": [
+        "prefecthq/prefect"
+      ]
+    },
+    {
+      "id": 75104123,
+      "full_name": "prettier/prettier",
+      "aliases": [
+        "prettier/prettier"
+      ]
+    },
+    {
+      "id": 4979467,
+      "full_name": "prismjs/prism",
+      "aliases": [
+        "prismjs/prism"
+      ]
+    },
+    {
+      "id": 8424040,
+      "full_name": "processing/p5.js",
+      "aliases": [
+        "processing/p5.js"
+      ]
+    },
+    {
+      "id": 214485001,
+      "full_name": "project-monai/monai",
+      "aliases": [
+        "project-monai/monai"
+      ]
+    },
+    {
+      "id": 221862,
+      "full_name": "projectlombok/lombok",
+      "aliases": [
+        "projectlombok/lombok"
+      ]
+    },
+    {
+      "id": 6838921,
+      "full_name": "prometheus/prometheus",
+      "aliases": [
+        "prometheus/prometheus"
+      ]
+    },
+    {
+      "id": 66474729,
+      "full_name": "prowler-cloud/prowler",
+      "aliases": [
+        "prowler-cloud/prowler"
+      ]
+    },
+    {
+      "id": 1362490,
+      "full_name": "psf/requests",
+      "aliases": [
+        "psf/requests"
+      ]
+    },
+    {
+      "id": 6106345,
+      "full_name": "pulp/pulp_rpm",
+      "aliases": [
+        "pulp/pulp_rpm"
+      ]
+    },
+    {
+      "id": 30895522,
+      "full_name": "pvlib/pvlib-python",
+      "aliases": [
+        "pvlib/pvlib-python"
+      ]
+    },
+    {
+      "id": 3119517,
+      "full_name": "py-pdf/pypdf",
+      "aliases": [
+        "py-pdf/pypdf"
+      ]
+    },
+    {
+      "id": 15778059,
+      "full_name": "pyca/pyopenssl",
+      "aliases": [
+        "pyca/pyopenssl"
+      ]
+    },
+    {
+      "id": 90194616,
+      "full_name": "pydantic/pydantic",
+      "aliases": [
+        "pydantic/pydantic"
+      ]
+    },
+    {
+      "id": 13221727,
+      "full_name": "pydata/xarray",
+      "aliases": [
+        "pydata/xarray"
+      ]
+    },
+    {
+      "id": 14006067,
+      "full_name": "pydicom/pydicom",
+      "aliases": [
+        "pydicom/pydicom"
+      ]
+    },
+    {
+      "id": 47649855,
+      "full_name": "pylint-dev/astroid",
+      "aliases": [
+        "pylint-dev/astroid"
+      ]
+    },
+    {
+      "id": 47671127,
+      "full_name": "pylint-dev/pylint",
+      "aliases": [
+        "pylint-dev/pylint"
+      ]
+    },
+    {
+      "id": 1446467,
+      "full_name": "pypa/pip",
+      "aliases": [
+        "pypa/pip"
+      ]
+    },
+    {
+      "id": 37489525,
+      "full_name": "pytest-dev/pytest",
+      "aliases": [
+        "pytest-dev/pytest"
+      ]
+    },
+    {
+      "id": 81598961,
+      "full_name": "python/cpython",
+      "aliases": [
+        "python/cpython"
+      ]
+    },
+    {
+      "id": 7053637,
+      "full_name": "python/mypy",
+      "aliases": [
+        "python/mypy"
+      ]
+    },
+    {
+      "id": 92974124,
+      "full_name": "pyvista/pyvista",
+      "aliases": [
+        "pyvista/pyvista"
+      ]
+    },
+    {
+      "id": 83821669,
+      "full_name": "qiskit/qiskit",
+      "aliases": [
+        "qiskit/qiskit"
+      ]
+    },
+    {
+      "id": 91948540,
+      "full_name": "ranaroussi/yfinance",
+      "aliases": [
+        "ranaroussi/yfinance"
+      ]
+    },
+    {
+      "id": 165926977,
+      "full_name": "rapidsai/dask-cuda",
+      "aliases": [
+        "rapidsai/dask-cuda"
+      ]
+    },
+    {
+      "id": 71932349,
+      "full_name": "ray-project/ray",
+      "aliases": [
+        "ray-project/ray"
+      ]
+    },
+    {
+      "id": 7508411,
+      "full_name": "reactivex/rxjava",
+      "aliases": [
+        "reactivex/rxjava"
+      ]
+    },
+    {
+      "id": 156018,
+      "full_name": "redis/redis",
+      "aliases": [
+        "redis/redis"
+      ]
+    },
+    {
+      "id": 571613891,
+      "full_name": "roboflow/supervision",
+      "aliases": [
+        "roboflow/supervision"
+      ]
+    },
+    {
+      "id": 21273155,
+      "full_name": "robotframework/robotframework",
+      "aliases": [
+        "robotframework/robotframework"
+      ]
+    },
+    {
+      "id": 2771544,
+      "full_name": "rq/rq",
+      "aliases": [
+        "rq/rq"
+      ]
+    },
+    {
+      "id": 4095287,
+      "full_name": "rubocop/rubocop",
+      "aliases": [
+        "rubocop/rubocop"
+      ]
+    },
+    {
+      "id": 109819364,
+      "full_name": "rucio/rucio",
+      "aliases": [
+        "rucio/rucio"
+      ]
+    },
+    {
+      "id": 135593535,
+      "full_name": "rwth-i6/sisyphus",
+      "aliases": [
+        "rwth-i6/sisyphus"
+      ]
+    },
+    {
+      "id": 95582615,
+      "full_name": "sancus-tee/sancus-compiler",
+      "aliases": [
+        "sancus-tee/sancus-compiler"
+      ]
+    },
+    {
+      "id": 843222,
+      "full_name": "scikit-learn/scikit-learn",
+      "aliases": [
+        "scikit-learn/scikit-learn"
+      ]
+    },
+    {
+      "id": 1460385,
+      "full_name": "scipy/scipy",
+      "aliases": [
+        "scipy/scipy"
+      ]
+    },
+    {
+      "id": 529502,
+      "full_name": "scrapy/scrapy",
+      "aliases": [
+        "scrapy/scrapy"
+      ]
+    },
+    {
+      "id": 68243930,
+      "full_name": "scratchfoundation/scratch-gui",
+      "aliases": [
+        "scratchfoundation/scratch-gui"
+      ]
+    },
+    {
+      "id": 43509302,
+      "full_name": "secdev/scapy",
+      "aliases": [
+        "secdev/scapy"
+      ]
+    },
+    {
+      "id": 272777252,
+      "full_name": "sgkit-dev/sgkit",
+      "aliases": [
+        "sgkit-dev/sgkit"
+      ]
+    },
+    {
+      "id": 130464961,
+      "full_name": "sharkdp/bat",
+      "aliases": [
+        "sharkdp/bat"
+      ]
+    },
+    {
+      "id": 642608852,
+      "full_name": "shishirpatil/gorilla",
+      "aliases": [
+        "shishirpatil/gorilla"
+      ]
+    },
+    {
+      "id": 156401841,
+      "full_name": "sktime/sktime",
+      "aliases": [
+        "sktime/sktime"
+      ]
+    },
+    {
+      "id": 3035586,
+      "full_name": "sopel-irc/sopel",
+      "aliases": [
+        "sopel-irc/sopel"
+      ]
+    },
+    {
+      "id": 348460262,
+      "full_name": "spacetelescope/stcal",
+      "aliases": [
+        "spacetelescope/stcal"
+      ]
+    },
+    {
+      "id": 259710503,
+      "full_name": "speechbrain/speechbrain",
+      "aliases": [
+        "speechbrain/speechbrain"
+      ]
+    },
+    {
+      "id": 28710753,
+      "full_name": "sphinx-doc/sphinx",
+      "aliases": [
+        "sphinx-doc/sphinx"
+      ]
+    },
+    {
+      "id": 5888353,
+      "full_name": "spotify/luigi",
+      "aliases": [
+        "spotify/luigi"
+      ]
+    },
+    {
+      "id": 155790228,
+      "full_name": "sqlfluff/sqlfluff",
+      "aliases": [
+        "sqlfluff/sqlfluff"
+      ]
+    },
+    {
+      "id": 815650150,
+      "full_name": "standard-labs/real-intent",
+      "aliases": [
+        "standard-labs/real-intent"
+      ]
+    },
+    {
+      "id": 587050620,
+      "full_name": "stanfordnlp/dspy",
+      "aliases": [
+        "stanfordnlp/dspy"
+      ]
+    },
+    {
+      "id": 204086862,
+      "full_name": "streamlit/streamlit",
+      "aliases": [
+        "streamlit/streamlit"
+      ]
+    },
+    {
+      "id": 640534,
+      "full_name": "sympy/sympy",
+      "aliases": [
+        "sympy/sympy"
+      ]
+    },
+    {
+      "id": 600368121,
+      "full_name": "systran/faster-whisper",
+      "aliases": [
+        "systran/faster-whisper"
+      ]
+    },
+    {
+      "id": 787908531,
+      "full_name": "tagstudiodev/tagstudio",
+      "aliases": [
+        "tagstudiodev/tagstudio"
+      ]
+    },
+    {
+      "id": 205144523,
+      "full_name": "tarantool/ansible-cartridge",
+      "aliases": [
+        "tarantool/ansible-cartridge"
+      ]
+    },
+    {
+      "id": 2938270,
+      "full_name": "tardis-sn/tardis",
+      "aliases": [
+        "tardis-sn/tardis"
+      ]
+    },
+    {
+      "id": 347277349,
+      "full_name": "tobymao/sqlglot",
+      "aliases": [
+        "tobymao/sqlglot"
+      ]
+    },
+    {
+      "id": 372172254,
+      "full_name": "tokio-rs/axum",
+      "aliases": [
+        "tokio-rs/axum"
+      ]
+    },
+    {
+      "id": 67836789,
+      "full_name": "tokio-rs/tokio",
+      "aliases": [
+        "tokio-rs/tokio"
+      ]
+    },
+    {
+      "id": 686364232,
+      "full_name": "traceloop/openllmetry",
+      "aliases": [
+        "traceloop/openllmetry"
+      ]
+    },
+    {
+      "id": 529394355,
+      "full_name": "transformerlensorg/transformerlens",
+      "aliases": [
+        "transformerlensorg/transformerlens"
+      ]
+    },
+    {
+      "id": 3409513,
+      "full_name": "twisted/klein",
+      "aliases": [
+        "twisted/klein"
+      ]
+    },
+    {
+      "id": 133948648,
+      "full_name": "ucl/tlomodel",
+      "aliases": [
+        "ucl/tlomodel"
+      ]
+    },
+    {
+      "id": 535360445,
+      "full_name": "ultralytics/ultralytics",
+      "aliases": [
+        "ultralytics/ultralytics"
+      ]
+    },
+    {
+      "id": 713807145,
+      "full_name": "una-auxme/paf",
+      "aliases": [
+        "una-auxme/paf"
+      ]
+    },
+    {
+      "id": 11847500,
+      "full_name": "uutils/coreutils",
+      "aliases": [
+        "uutils/coreutils"
+      ]
+    },
+    {
+      "id": 421447986,
+      "full_name": "uxarray/uxarray",
+      "aliases": [
+        "uxarray/uxarray"
+      ]
+    },
+    {
+      "id": 775743011,
+      "full_name": "valkey-io/valkey",
+      "aliases": [
+        "valkey-io/valkey"
+      ]
+    },
+    {
+      "id": 265194554,
+      "full_name": "vitalik/django-ninja",
+      "aliases": [
+        "vitalik/django-ninja"
+      ]
+    },
+    {
+      "id": 599547518,
+      "full_name": "vllm-project/vllm",
+      "aliases": [
+        "vllm-project/vllm"
+      ]
+    },
+    {
+      "id": 137078487,
+      "full_name": "vuejs/core",
+      "aliases": [
+        "vuejs/core"
+      ]
+    },
+    {
+      "id": 86031674,
+      "full_name": "wandb/wandb",
+      "aliases": [
+        "wandb/wandb"
+      ]
+    },
+    {
+      "id": 15174830,
+      "full_name": "webcompat/webcompat.com",
+      "aliases": [
+        "webcompat/webcompat.com"
+      ]
+    },
+    {
+      "id": 354103918,
+      "full_name": "xcdat/xcdat",
+      "aliases": [
+        "xcdat/xcdat"
+      ]
+    },
+    {
+      "id": 307260205,
+      "full_name": "yt-dlp/yt-dlp",
+      "aliases": [
+        "yt-dlp/yt-dlp"
+      ]
+    },
+    {
+      "id": 48049137,
+      "full_name": "zarr-developers/zarr-python",
+      "aliases": [
+        "zarr-developers/zarr-python"
+      ]
+    },
+    {
+      "id": 43160685,
+      "full_name": "zulip/zulip",
+      "aliases": [
+        "zulip/zulip"
+      ]
+    },
+    {
+      "id": 12052630,
+      "full_name": "zulko/moviepy",
+      "aliases": [
+        "zulko/moviepy"
+      ]
+    }
+  ],
+  "excluded_repo_ids": [
+    "100401612",
+    "100936800",
+    "109819364",
+    "1099265",
+    "11061773",
+    "11171548",
+    "11180687",
+    "1126087",
+    "11847500",
+    "118849292",
+    "12052630",
+    "1213225",
+    "1217404",
+    "122299416",
+    "122677553",
+    "12888993",
+    "130375797",
+    "130464961",
+    "13221727",
+    "13258039",
+    "133948648",
+    "135593535",
+    "136202695",
+    "1362490",
+    "136265021",
+    "137078487",
+    "1377867",
+    "138132664",
+    "138224079",
+    "1385122",
+    "139199684",
+    "14006067",
+    "141504341",
+    "142608764",
+    "14284859",
+    "143199633",
+    "1446467",
+    "145693916",
+    "1460385",
+    "15174830",
+    "15337142",
+    "154739597",
+    "155220641",
+    "155790228",
+    "156018",
+    "156401841",
+    "15778059",
+    "161133770",
+    "165926977",
+    "17592572",
+    "177168929",
+    "17728164",
+    "178626720",
+    "182067506",
+    "18326156",
+    "186024298",
+    "189706184",
+    "19173345",
+    "1918677",
+    "195011575",
+    "19784232",
+    "198616978",
+    "200722670",
+    "203598131",
+    "204086862",
+    "205144523",
+    "2081289",
+    "20904437",
+    "209120637",
+    "2096579",
+    "21273155",
+    "21413198",
+    "214485001",
+    "221862",
+    "224386599",
+    "22844864",
+    "23088740",
+    "24390283",
+    "24560307",
+    "247711542",
+    "250510075",
+    "259710503",
+    "26516210",
+    "265194554",
+    "2675355",
+    "272777252",
+    "27442967",
+    "2750721",
+    "2771544",
+    "285134677",
+    "28710753",
+    "28782747",
+    "29207621",
+    "2938270",
+    "299862",
+    "3035586",
+    "307260205",
+    "308638334",
+    "30895522",
+    "3119517",
+    "31667038",
+    "317935577",
+    "318329421",
+    "32538871",
+    "32787174",
+    "33015583",
+    "330963873",
+    "33997353",
+    "340499469",
+    "3409513",
+    "341631350",
+    "347277349",
+    "348460262",
+    "348788771",
+    "354103918",
+    "3638964",
+    "3659275",
+    "372172254",
+    "37489525",
+    "40687563",
+    "4095287",
+    "4164482",
+    "416849738",
+    "421447986",
+    "42283287",
+    "43160685",
+    "4344257",
+    "43509302",
+    "441282567",
+    "458648791",
+    "45936895",
+    "46810954",
+    "4704710",
+    "47190624",
+    "4723248",
+    "473670467",
+    "475316628",
+    "47649855",
+    "47671127",
+    "48049137",
+    "488641606",
+    "4979467",
+    "498011141",
+    "5101141",
+    "511895251",
+    "520180767",
+    "523043277",
+    "52796596",
+    "529394355",
+    "529502",
+    "53370988",
+    "535360445",
+    "53631945",
+    "537209977",
+    "571613891",
+    "5724990",
+    "576201",
+    "5765336",
+    "587050620",
+    "5888353",
+    "596892",
+    "599547518",
+    "600368121",
+    "6106345",
+    "613984283",
+    "61490598",
+    "618460596",
+    "632871628",
+    "633052722",
+    "6358188",
+    "637924634",
+    "640534",
+    "642608852",
+    "64884021",
+    "65252",
+    "653589102",
+    "65949398",
+    "66474729",
+    "671269505",
+    "67243113",
+    "676672661",
+    "67783103",
+    "67836789",
+    "68243930",
+    "6838921",
+    "686364232",
+    "69609",
+    "7053637",
+    "7056202",
+    "70696039",
+    "71293321",
+    "713807145",
+    "71932349",
+    "721279624",
+    "72523920",
+    "727867508",
+    "729137006",
+    "74501389",
+    "7508411",
+    "75104123",
+    "7548986",
+    "775743011",
+    "787908531",
+    "795144462",
+    "80733109",
+    "815650150",
+    "81598961",
+    "826168160",
+    "8277372",
+    "83821669",
+    "83878269",
+    "84102610",
+    "8424040",
+    "843222",
+    "845645240",
+    "845695694",
+    "84835535",
+    "857740881",
+    "858127",
+    "86031674",
+    "8843683",
+    "887937906",
+    "890377",
+    "895209775",
+    "90194616",
+    "908607",
+    "910549845",
+    "91253698",
+    "91948540",
+    "92974124",
+    "94911145",
+    "95582615",
+    "96395"
+  ],
+  "identities_resolved": true,
+  "union_policy": "previous_union_current"
+}

@@ -1,15 +1,18 @@
 """One entry point for inventory, frozen backlog, selection, discovery, crawl and reporting."""
 import argparse
 import json
+import os
 import subprocess
 import sys
 from pathlib import Path
 from types import SimpleNamespace
 
 from navigation_resume import read
+from local_env import load_local_env
 
 
 def main(argv=None):
+    load_local_env()
     p = argparse.ArgumentParser(description=__doc__)
     sub = p.add_subparsers(dest="command", required=True)
     for command, module in (("inventory", "build_repository_inventory"), ("select", "select_navigation_dataset"),
@@ -37,6 +40,8 @@ def main(argv=None):
     if hasattr(a, "module"):
         return subprocess.call([sys.executable, str(Path(__file__).with_name(a.module + ".py")), *rest])
     if a.command == "crawl":
+        if not os.getenv("GITHUB_TOKEN"):
+            p.error("Set GITHUB_TOKEN in the repository .env or terminal environment before crawling")
         if a.max_issues_per_repo==10:
             from navigation_exclusions import require_resolved
             require_resolved(read(a.exclusions))

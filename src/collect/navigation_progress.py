@@ -48,6 +48,8 @@ class Progress:
     def __init__(self, root, shard):
         self.path = Path(root) / "progress.json"
         self.state = {"shard":shard, "run_id":os.getenv("GITHUB_RUN_ID"), "started_at":now()}
+        self._logged_context = None
+        self._logged_at = 0.0
 
     def update(self, stage, **details):
         if stage != self.state.get("stage"):
@@ -60,6 +62,27 @@ class Progress:
         self.state.update(details)
         self.state.update(stage=stage, updated_at=now())
         write(self.path, self.state)
+        context = (stage, self.state.get("repo"), self.state.get("instance_id"))
+        current = time.monotonic()
+        if context != self._logged_context or current - self._logged_at >= 30:
+            fields = [f"stage={stage}"]
+            if self.state.get("repo_index") is not None:
+                fields.append(f"repo={self.state['repo_index']}/{self.state['repos_assigned']}")
+            if self.state.get("repo"):
+                fields.append(self.state["repo"])
+            if self.state.get("issue_number") is not None:
+                fields.append(f"issue=#{self.state['issue_number']}")
+            if stage == "collect_prs":
+                fields.extend(f"{name}={self.state.get(key, 0)}" for name, key in
+                              (("prs", "prs_inspected_repo"), ("accepted", "accepted_rows_repo")))
+            embedding = self.state.get("embedding")
+            if stage == "embedding" and embedding:
+                fields.append(f"embedding={embedding['new_completed']}/{embedding['new_total']}")
+                fields.append(f"cached={embedding['cache_hits']}")
+            if self.state.get("error"):
+                fields.append(f"error={self.state['error']}")
+            print(f"[{self.state['updated_at']}] CRAWL " + " | ".join(fields), flush=True)
+            self._logged_context, self._logged_at = context, current
 
 
 def snapshot(root):
