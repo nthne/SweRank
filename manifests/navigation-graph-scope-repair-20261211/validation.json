@@ -1,0 +1,65 @@
+{
+  "schema": "graph-scope-repair-replay-v1",
+  "verified_at": "2026-12-10T10:22:47.054164+00:00",
+  "source_run": 48376676028,
+  "source_artifact_id": 16325838805,
+  "source_artifact_sha256": "f1324a12521244de93e3cfda9fd9196955122986254cee170c7292fb1cd18a82",
+  "cases": [
+    {
+      "repo": "jittor/jittor",
+      "issue_number": 665,
+      "instance_id": "04f62b16167038d85740db7b21d40aa6023d06d74fd108f3aa36b82e7646abd9",
+      "case": "target_missing",
+      "scope": {
+        "schema": "navigation-graph-scope-v1",
+        "source_path": "python/jittor/build/compile_extern.py",
+        "excluded_directories": [
+          "build"
+        ]
+      },
+      "valid": true,
+      "selected": false,
+      "raw_inputs_unchanged": true,
+      "source_snapshot_sha256": "35a602a23f60a7c0e17f9c41d17217b9136fdf67be3ce20a2f6e72f49b5abb87"
+    },
+    {
+      "repo": "jittor/jittor",
+      "issue_number": 666,
+      "instance_id": "e8adb9a666ba73687e7bac65b713ba7a4e481ad6106f4aba3e1864782a87db36",
+      "case": "target_missing",
+      "scope": {
+        "schema": "navigation-graph-scope-v1",
+        "source_path": "python/jittor/build/compile_extern.py",
+        "excluded_directories": [
+          "build"
+        ]
+      },
+      "valid": true,
+      "selected": false,
+      "raw_inputs_unchanged": true,
+      "source_snapshot_sha256": "35a602a23f60a7c0e17f9c41d17217b9136fdf67be3ce20a2f6e72f49b5abb87"
+    }
+  ],
+  "raw_identity_count": 24,
+  "raw_identities_preserved": true,
+  "previous_valid_results_preserved": 22,
+  "evaluated_before": 22,
+  "evaluated_after": 24,
+  "processing_failures_before": 2,
+  "processing_failures_after_replay": 0,
+  "selected_view_validation_passed": true,
+  "selected_issues_after_replay": 3,
+  "graph_implementation_unchanged": true,
+  "graph_sha256": "2c80937e2cb6bef3629498a63b0433c75e009112088eec716b7eec46d0030424",
+  "model_revision": "745d2a06103a66d3cfa600aa52fc0d3523010daa",
+  "embedding_max_tokens": 2048,
+  "method": "recompute analysis from frozen graph/ranking; validate exact-SHA snapshot source; preserve existing results and raw input bytes",
+  "local_checks": {
+    "python_unittest_discover": {
+      "tests": 199,
+      "result": "passed"
+    },
+    "actionlint_master_navigation_v2": "passed",
+    "compileall_src_collect_and_tests": "passed"
+  }
+}

@@ -45,6 +45,7 @@ jobs:
       - run: pip install numpy
       - run: python -m compileall -q src/collect
       - run: python -m unittest discover -s tests -p 'test_master_navigation_v2.py' -v
+      - run: python -m unittest discover -s tests -p 'test_navigation_graph_scope.py' -v
       - run: python -m unittest discover -s tests -p 'test_navigation_resume.py' -v
       - run: python -m unittest discover -s tests -p 'test_typed_call_graph.py' -v
       - run: python -m unittest discover -s tests -p 'test_et1_single_root_paths.py' -v

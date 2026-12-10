@@ -101,6 +101,9 @@ def select(raw, selected, min_hops=1, max_hops=4):
                 prod = {n["id"] for n in graph["nodes"] if is_source(n.get("path", ""))}
                 if set(ranks) != prod:
                     raise ValueError("ranking does not cover the full production corpus")
+                if result["case"] == "target_missing":
+                    # scan() already verified the omitted directory and exact snapshot source.
+                    continue
                 edges = {(e["source"], e["target"]) for e in graph["edges"]}
                 prod_inc = defaultdict(set)
                 for source,target in edges:

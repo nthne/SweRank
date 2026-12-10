@@ -15,6 +15,7 @@ from navigation_progress import Progress
 from navigation_exclusions import validate_manifest
 from navigation_quarantine import maybe_quarantine, validate_quarantine
 from local_env import load_local_env
+from navigation_scope import excluded_target
 
 _progress=None
 def track(stage,**details):
@@ -70,7 +71,21 @@ def analyze(target,symbols,edges,ranked,raw_depth=8,emit=lambda p:None,instance_
     pe=[e for e in edges if e["source"] in prod and e["target"] in prod]
     out,inc=adjacency(pe)
     rank={n:i+1 for i,(n,_) in enumerate(ranked)}
-    if target not in rank:return {"case":"target_missing","target_rank":None,"enumeration_complete":False}
+    if target not in rank:
+        scope = excluded_target(target)
+        if scope is None or target in symbols:
+            return {"case":"target_missing","target_rank":None,"enumeration_complete":False}
+        # Historical collection admitted a path that the frozen graph deliberately skips.
+        # Complete this diagnostic with zero paths; it can never supply a selected sample.
+        return {"case":"target_missing", "target_rank":None, "target_rank_bin":"missing",
+                "best_ancestor_rank":None, "best_ancestor_any_rank":None, "best_ancestor_distance":None,
+                "best_ancestor_rank_bin":"missing", "nearest_top10_distance":None,
+                "reverse_reachable":False, "reverse_reachable_within4":False,
+                "reverse_reachable_full_graph":False, "reverse_ancestor_count":0,
+                "incoming_production":0, "incoming_full":0,
+                "diagnostics":["target_excluded_by_graph_scope"], "graph_scope_exclusion":scope,
+                "raw_paths":0, "hop_counts":{}, "enumeration_complete":True,
+                "canonical":None, "multihop":None, "multihop_eligible":False}
     d=distance_to_targets([target],inc,max_hops=len(symbols))
     df=distance_to_targets([target],all_inc,max_hops=len(symbols))
     tr=rank[target]; top={n for n,r in rank.items() if r<=K}
@@ -171,6 +186,7 @@ def repo_collect(repo,a,excluded,root,*,request=None,page_reader=None,source_rea
             validate_patch_files(files,detail)
             target,reason=single_root(files,lambda n:source(pr["base"]["sha"],n),lambda n:source(pr["head"]["sha"],n))
             if not target:raise ValueError(reason)
+            if excluded_target(target):raise ValueError("target_outside_graph_scope")
             for num in nums:
                 if unique_count()>=a.max_issues_per_repo:break
                 issue=request(f"/repos/{full}/issues/{num}",token)

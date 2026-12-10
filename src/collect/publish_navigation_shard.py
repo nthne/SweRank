@@ -55,6 +55,10 @@ def publish(raw, selected, output, artifact, mode=None):
         if rec["valid"]:
             result = read(rec["issue_dir"] / "result.json")
             value["result"] = {k:result.get(k) for k in ("case", "target_rank", "raw_paths", "hop_counts", "canonical", "multihop_eligible")}
+            if result["case"] == "target_missing":
+                value["result"].update({k:result[k] for k in ("diagnostics", "graph_scope_exclusion")})
+                value["result"]["snapshot_sha256"] = read(rec["issue_dir"] / "snapshot.json")["sha256"]
+                value["raw_artifact"] = f"master-shard-{rec['config']['shard_index']}"
         records.append(value)
     (output / "instances.jsonl").write_text("".join(json.dumps(r, ensure_ascii=False) + "\n" for r in records), encoding="utf8")
     root, config = data["roots"][0], data["configs"][0]

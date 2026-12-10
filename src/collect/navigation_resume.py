@@ -5,6 +5,7 @@ import hashlib
 import json
 import math
 import shutil
+import tarfile
 from collections import Counter
 from pathlib import Path
 from navigation_quarantine import validate_quarantine
@@ -58,10 +59,25 @@ def validate_result(directory, tokens=2048, archive_root=None, snapshot_cache=No
         ranking = read(d / "ranking.json")
         if len({n for n, _ in ranking}) != len(ranking) or any(n not in nodes or not math.isfinite(v) for n, v in ranking):
             raise ValueError("invalid ranking")
-        if row["target"] not in {n for n, _ in ranking}:
+        scope_missing = r.get("case") == "target_missing"
+        if scope_missing:
+            from navigation_scope import excluded_target
+            from et1_single_root_paths import is_source
+            scope = excluded_target(row["target"])
+            if (scope is None or r.get("graph_scope_exclusion") != scope
+                    or row["target"] in nodes or r.get("target_rank") is not None
+                    or r.get("canonical") is not None or r.get("multihop") is not None
+                    or r.get("multihop_eligible") is not False
+                    or r.get("raw_paths") != 0 or r.get("hop_counts") != {}
+                    or r.get("diagnostics") != ["target_excluded_by_graph_scope"]):
+                raise ValueError("invalid excluded-target diagnostic")
+            production = {n["id"] for n in graph["nodes"] if is_source(n["path"])}
+            if not production or {n for n, _ in ranking} != production:
+                raise ValueError("excluded-target ranking does not cover the production corpus")
+        elif row["target"] not in {n for n, _ in ranking}:
             raise ValueError("target absent from ranking")
         ranks = {n:i+1 for i,(n,_) in enumerate(ranking)}
-        if r.get("target_rank") != ranks[row["target"]]:
+        if r.get("target_rank") != ranks.get(row["target"]):
             raise ValueError("target rank mismatch")
         files = read(d / "file_ranking.json")
         if not isinstance(files, list) or any(not math.isfinite(v) for _, v in files):
@@ -69,6 +85,8 @@ def validate_result(directory, tokens=2048, archive_root=None, snapshot_cache=No
         count, hops, seen_paths = 0, Counter(), set()
         with gzip.open(d / "paths.jsonl.gz", "rt", encoding="utf8") as stream:
             for line in stream:
+                if scope_missing:
+                    raise ValueError("excluded target cannot have enumerated graph paths")
                 p = json.loads(line)
                 ns = p["nodes"]
                 if (not ns or ns[-1] != row["target"] or len(ns) != len(set(ns))
@@ -102,8 +120,14 @@ def validate_result(directory, tokens=2048, archive_root=None, snapshot_cache=No
             if snapshot_cache is not None:snapshot_cache[cache_key] = checksum
         if checksum != snap["sha256"] or archive.stat().st_size != snap["bytes"]:
             raise ValueError("snapshot checksum mismatch")
+        if scope_missing:
+            from navigation_scope import validate_excluded_source
+            scope_key = ("excluded-target-source", checksum, row["target"])
+            if snapshot_cache is None or scope_key not in snapshot_cache:
+                validate_excluded_source(archive, row)
+                if snapshot_cache is not None:snapshot_cache[scope_key] = True
         return True, "valid"
-    except (OSError, ValueError, KeyError, TypeError, EOFError) as exc:
+    except (OSError, ValueError, KeyError, TypeError, EOFError, SyntaxError, tarfile.TarError) as exc:
         return False, str(exc)
 
 

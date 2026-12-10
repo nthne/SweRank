@@ -1,0 +1,17 @@
+{
+  "repository": "nthne/SweRank",
+  "workflow": "master-navigation-v2.yml",
+  "ref": "main",
+  "purpose": "Resume the frozen screened expansion after the audited graph-scope target fix",
+  "requested_on": "2026-12-11",
+  "inputs": {
+    "mode": "expansion",
+    "input_run": "48280906140",
+    "primary_run": "48376676028",
+    "index_run": "48376676028",
+    "secondary_run": "",
+    "checkpoint_run": "",
+    "pilot_manifest": "",
+    "shards": ""
+  }
+}

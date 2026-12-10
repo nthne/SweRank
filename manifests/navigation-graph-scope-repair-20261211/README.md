@@ -1,0 +1,11 @@
+# Graph-scope target repair
+
+Run [48376676028](https://github.com/nthne/SweRank/actions/runs/48376676028) stopped on Jittor issues #665 and #666. Both frozen rows target `python/jittor/build/compile_extern.py/cudnn_major_version`. Collection accepted that path, while the existing graph protocol excludes every `build` directory. The incomplete `target_missing` result was then rejected on every retry.
+
+New collection now applies the graph's existing directory filter before accepting an issue. Historical rows remain immutable. For a historical target in an explicitly excluded directory, analysis emits a complete `target_missing` diagnostic with zero paths and no selected sample. Validation still requires the full production ranking, an absent graph target, matching scope evidence, the exact snapshot checksum, and the actual target callable in that snapshot's source. Unexpected missing targets, partial rankings, invalid archives, and fabricated paths still fail.
+
+The model revision, 2,048-token budget, graph implementation, and 15,000-function quarantine policy are unchanged. `evaluated_unique` includes completed `target_missing` diagnostics; `evaluated_case_distribution` exposes that outcome separately. Such diagnostics never contribute to selected issues or ranking-metric denominators.
+
+`validation.json` records a replay of the original shard-19 artifact with a verified ZIP digest: all 24 raw identities remain, 22 valid results keep their bytes, the two failures become validated diagnostics, and the selected view remains at three issues. The complete local suite passed 199 tests; compileall and actionlint passed.
+
+`resume-request.json` pins the existing preparation and raw checkpoint runs for the next workflow dispatch. Resuming all 20 shards keeps the next controller checkpoint self-contained. No candidate list is rediscovered or reshuffled.
