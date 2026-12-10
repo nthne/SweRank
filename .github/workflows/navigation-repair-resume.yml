@@ -1,0 +1,82 @@
+name: Resume reviewed graph-scope repair
+on:
+  push:
+    branches: [main]
+    paths: ['manifests/navigation-graph-scope-repair-20261211/dispatch.json']
+permissions:
+  contents: read
+  actions: write
+concurrency:
+  group: navigation-repair-graph-scope-20261211-v1
+  cancel-in-progress: false
+jobs:
+  resume:
+    if: github.repository == 'nthne/SweRank' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - name: Dispatch the reviewed checkpoint resume and continuation
+        uses: actions/github-script@v7
+        with:
+          script: |
+            const fs = require('fs');
+            const crypto = require('crypto');
+            const folder = 'manifests/navigation-graph-scope-repair-20261211';
+            const manifest = JSON.parse(fs.readFileSync(`${folder}/dispatch.json`, 'utf8'));
+            const raw = fs.readFileSync(`${folder}/resume-request.json`, 'utf8').replace(/\r\n/g, '\n');
+            const request = JSON.parse(raw);
+            const state = manifest.controller_state;
+            const check = (value, message) => { if (!value) throw Error(message); };
+            check(manifest.schema === 'navigation-reviewed-repair-dispatch-v1' && manifest.request_id === 'graph-scope-20261211-v1', 'Unknown repair request');
+            check(manifest.repository === context.repo.owner + '/' + context.repo.repo, 'Wrong destination');
+            check(crypto.createHash('sha256').update(raw).digest('hex') === manifest.resume_request_sha256, 'Resume inputs changed');
+            check(request.ref === 'main' && request.workflow === 'master-navigation-v2.yml' && request.inputs.mode === 'expansion', 'Unexpected workflow scope');
+            check(request.inputs.input_run === '48280906140' && request.inputs.primary_run === '48376676028' && request.inputs.index_run === '48376676028' && request.inputs.shards === '', 'Unexpected checkpoint or shard scope');
+            check(state.schema === 'full-expansion-controller-v1' && state.phase === 'EVALUATION' && state.execution_policy === 'exhaust_pool_until_goal', 'Unexpected controller policy');
+            check(state.active_run === 48376676028 && state.preparation_run === 48280906140, 'Controller checkpoint mismatch');
+            const branch = await github.rest.repos.getBranch({...context.repo, branch: 'main'});
+            check(branch.data.commit.sha === context.sha, 'main moved; review before dispatch');
+            const ancestry = await github.rest.repos.compareCommitsWithBasehead({...context.repo, basehead: `${manifest.patch_commit}...${context.sha}`});
+            check(['ahead', 'identical'].includes(ancestry.data.status), 'Repair commit is not an ancestor');
+            fs.mkdirSync('repair-dispatch', {recursive: true});
+            const dispatch = async (workflow, inputs, filename) => {
+              const sameHead = await github.paginate(github.rest.actions.listWorkflowRuns, {...context.repo, workflow_id: workflow, event: 'workflow_dispatch', head_sha: context.sha, per_page: 100});
+              check(sameHead.length <= 1, `Multiple ${workflow} runs at this commit; inspect first`);
+              if (sameHead.length === 1) {
+                const run = sameHead[0];
+                check(run.head_sha === context.sha, 'Existing run head mismatch');
+                fs.writeFileSync(`repair-dispatch/${filename}.json`, JSON.stringify({reused: true, run_id: run.id, url: run.html_url, head_sha: context.sha, inputs}, null, 2));
+                return run;
+              }
+              for (const status of ['in_progress', 'queued', 'waiting', 'requested', 'pending']) {
+                const active = await github.paginate(github.rest.actions.listWorkflowRuns, {...context.repo, workflow_id: workflow, status, per_page: 100});
+                check(!active.some(run => run.status !== 'completed'), `An existing ${workflow} run is active`);
+              }
+              // Mutations are not retried: an ambiguous response requires inspecting the run list.
+              fs.writeFileSync(`repair-dispatch/${filename}-submission.json`, JSON.stringify({workflow, head_sha: context.sha, inputs}, null, 2));
+              const response = await github.request('POST /repos/{owner}/{repo}/actions/workflows/{workflow_id}/dispatches', {
+                ...context.repo, workflow_id: workflow, ref: 'main', inputs,
+                headers: {'X-GitHub-Api-Version': '2026-03-10'}
+              });
+              check(response.data && Number.isSafeInteger(response.data.workflow_run_id), 'No dispatch receipt; inspect GitHub before retrying');
+              const run = {id: response.data.workflow_run_id, html_url: response.data.html_url};
+              fs.writeFileSync(`repair-dispatch/${filename}.json`, JSON.stringify({run_id: run.id, url: run.html_url, head_sha: context.sha, inputs}, null, 2));
+              core.notice(`${workflow}: ${run.html_url}`);
+              return run;
+            };
+            const evaluation = await dispatch(request.workflow, request.inputs, 'evaluation');
+            const resumedState = {...state, active_run: evaluation.id, active_head: context.sha, resumes: state.resumes + 1, selected: 381};
+            const controller = await dispatch('navigation-full-expansion.yml', {state: JSON.stringify(resumedState)}, 'controller');
+            await core.summary.addHeading('Reviewed repair resumed').addTable([
+              [{data: 'Workflow', header: true}, {data: 'Run', header: true}],
+              ['Crawl/evaluation', evaluation.html_url],
+              ['Continuation controller', controller.html_url]
+            ]).write();
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: graph-scope-repair-dispatch-receipts
+          path: repair-dispatch/
+          if-no-files-found: warn
+          retention-days: 90
