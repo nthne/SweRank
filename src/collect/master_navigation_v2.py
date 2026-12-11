@@ -248,20 +248,26 @@ def encode_bounded(model, texts, prompt_name=None):
     pos=0
     while pos<len(order):
         n=lengths[order[pos]]
-        cap=16 if n<=256 else 8 if n<=512 else 2 if n<=1024 else 1
-        # Also constrain padding by the longest sequence in the actual batch.
+        gpu = str(getattr(model, "device", "cpu")).startswith("cuda")
+        cap = (64 if n<=256 else 32 if n<=512 else 8 if n<=1024 else 2) if gpu else (16 if n<=256 else 8 if n<=512 else 2 if n<=1024 else 1)
+        cap = min(cap, int(os.getenv("SWERANK_EMBED_BATCH", str(cap))))
+        # Bound padded attention; GPU uses larger conservative batches with OOM fallback.
         batch=order[pos:pos+cap]
-        while len(batch)>1 and (lengths[batch[-1]]>1024 or len(batch)*lengths[batch[-1]]**2>2*1024**2):
+        while len(batch)>1 and (len(batch)*lengths[batch[-1]]**2>(8 if gpu else 2)*1024**2 or (not gpu and lengths[batch[-1]]>1024)):
             batch=batch[:-1]
         kwargs={"batch_size":len(batch),"normalize_embeddings":True,"show_progress_bar":False}
         if prompt_name:kwargs["prompt_name"]=prompt_name
-        try:
-            with torch.inference_mode(): vectors=model.encode([texts[i] for i in batch],**kwargs)
-        except (RuntimeError,MemoryError) as exc:
-            if len(batch)==1 or not any(x in str(exc).lower() for x in ("memory","alloc","oom")):raise
+        while True:
+            retry = False
+            try:
+                with torch.inference_mode(): vectors=model.encode([texts[i] for i in batch],**kwargs)
+            except (RuntimeError,MemoryError) as exc:
+                if len(batch)==1 or not any(x in str(exc).lower() for x in ("memory","alloc","oom")):raise
+                retry = True
+            if not retry:break
             gc.collect()
-            batch=batch[:1];kwargs["batch_size"]=1
-            with torch.inference_mode():vectors=model.encode([texts[batch[0]]],**kwargs)
+            if gpu:torch.cuda.empty_cache()
+            batch=batch[:max(1,len(batch)//2)];kwargs["batch_size"]=len(batch)
         for i,v in zip(batch,vectors):result[i]=np.asarray(v,dtype=np.float32)
         pos+=len(batch)
     return np.stack(result)
@@ -275,6 +281,10 @@ def encode_cached(model,texts,cache,revision,prompt_name=None):
     context={"revision":revision,"model":MODEL,"tokens":model.max_seq_length,
              "prompts":model.prompts,"default_prompt":getattr(model,"default_prompt_name",None),
              "prompt_name":prompt_name,"normalized":True,"dtype":"float32","version":1}
+    device=str(getattr(model,"device","cpu"))
+    if os.getenv("SWERANK_STREAMING"):
+        import torch
+        context.update(device=device,torch_version=torch.__version__,tf32=False,version=2)
     ids=[key(context,text) for text in texts];result=[None]*len(texts);missing={}
     with closing(sqlite3.connect(cache/"vectors.sqlite3")) as db:
         db.execute("CREATE TABLE IF NOT EXISTS vectors (key TEXT PRIMARY KEY, data BLOB, sha TEXT)")
@@ -288,16 +298,18 @@ def encode_cached(model,texts,cache,revision,prompt_name=None):
         hits=len(texts)-sum(map(len,missing.values()))
         print("EMBEDDING START",hits,"hits",len(keys),"new",flush=True)
         track("embedding",embedding={"total":len(texts),"cache_hits":hits,"new_total":len(keys),"new_completed":0,"prompt":prompt_name})
-        for start in range(0,len(keys),16):
-            batch=keys[start:start+16]
+        step=64 if device.startswith("cuda") else 16
+        for start in range(0,len(keys),step):
+            batch=keys[start:start+step]
             vectors=encode_bounded(model,[texts[missing[k][0]] for k in batch],prompt_name)
             for k,v in zip(batch,vectors):
                 v=np.asarray(v,dtype=np.float32);data=v.tobytes()
                 db.execute("INSERT OR REPLACE INTO vectors VALUES (?,?,?)",(k,data,digest(data)))
                 for i in missing[k]:result[i]=v
             db.commit()
-            track("embedding",embedding={"total":len(texts),"cache_hits":hits,"new_total":len(keys),"new_completed":min(start+16,len(keys)),"prompt":prompt_name})
-            print("EMBEDDING PROGRESS",min(start+16,len(keys)),"/",len(keys),"new",flush=True)
+            track("embedding",embedding={"total":len(texts),"cache_hits":hits,"new_total":len(keys),"new_completed":min(start+step,len(keys)),"prompt":prompt_name})
+            if not os.getenv("SWERANK_STREAMING") or start+step>=len(keys) or start%(step*16)==0:
+                print("EMBEDDING PROGRESS",min(start+step,len(keys)),"/",len(keys),"new",flush=True)
         print("EMBEDDING CACHE",len(texts)-sum(map(len,missing.values())),"hits",len(keys),"new",flush=True)
     return np.stack(result) if result else np.empty((0,0))
 
@@ -431,7 +443,15 @@ def evaluate_issue(row,rd,a,model,tmp):
     if model is None:
         track("loading_model")
         from sentence_transformers import SentenceTransformer
-        model=SentenceTransformer(MODEL,revision=a.model_revision,trust_remote_code=True,device="cpu")
+        device=os.getenv("SWERANK_EMBED_DEVICE","cpu") if os.getenv("SWERANK_STREAMING") else "cpu"
+        if device=="cuda":
+            import torch
+            if not torch.cuda.is_available():raise RuntimeError("CUDA explicitly requested but unavailable")
+            torch.backends.cuda.matmul.allow_tf32=False
+            torch.backends.cudnn.allow_tf32=False
+        model=SentenceTransformer(MODEL,revision=a.model_revision,trust_remote_code=True,device=device)
+        model.float()
+        print("EMBEDDING DEVICE",model.device,flush=True)
         model._swerank_original_max_tokens=model.max_seq_length
         model.max_seq_length=min(model._swerank_original_max_tokens,a.embedding_max_tokens)
     docs=[symbols[n].path+"\n"+symbols[n].qualname+"\n"+symbols[n].source for n in ids]
@@ -449,6 +469,9 @@ def evaluate_issue(row,rd,a,model,tmp):
             result=analyze(row["target"],symbols,edges,ranked,a.raw_depth,lambda x:f.write((json.dumps(x,ensure_ascii=False)+"\n").encode()),row["instance_id"],row["repo"],row["base_commit"],a.path_safety_limit)
     (d/"paths.jsonl.gz.tmp").replace(d/"paths.jsonl.gz")
     result.update({"instance_id":row["instance_id"],"repo":row["repo"],"repo_id":row["repo_id"],"issue_number":row["issue_number"],"issue_url":row["issue_url"],"pr_url":row["pr_url"],"target":row["target"],"base_commit":row["base_commit"],"graph_stats":stats,"nodes":len(symbols),"edges":len(edges),"edge_types":dict(Counter(e["type"] for e in edges)),"query_tokens":len(model.tokenizer(model.prompts.get("query","")+row["query"],truncation=False)["input_ids"]),"model_max_tokens":model.max_seq_length,"original_model_max_tokens":model._swerank_original_max_tokens,"embedding_policy":"length_bucketed_cpu_2048_default","source_truncated_for_embedding":sum(len(model.tokenizer(doc,truncation=False)["input_ids"])>model.max_seq_length for doc in docs),"temporal_risk":row["temporal_risk"],"text_history_verified":False,"groundtruth_review":"unverified"})
+    if os.getenv("SWERANK_STREAMING"):
+        import torch
+        result.update(embedding_policy="length_bucketed_"+str(model.device)+"_2048_float32",embedding_device=str(model.device),embedding_torch_version=torch.__version__,embedding_tf32=False)
     if result["case"] in ("case3_no_topk_path","target_missing"):result["graph_diagnostics"]=diagnostics(root,row["target"],symbols,edges,stats)
     if result.get("multihop"):
         feats=[]; labels=[]
@@ -510,8 +533,21 @@ def main():
         (dest/marker).unlink(missing_ok=True)
     import numpy as np
     model=None;new_issues=0
+    streaming = bool(os.getenv("SWERANK_STREAMING"))
+    if streaming:
+        import shutil
+        from school_stream_control import boundary, archived_names
+        archived=archived_names()
+    else:archived=set()
     with tempfile.TemporaryDirectory() as tmp:
         for repo_index,repo in enumerate(repos[a.shard_index::a.shard_count],1):
+            if streaming:
+                # All previous repository file handles are closed at this boundary.
+                for scratch in Path(tmp).iterdir():
+                    if scratch.is_symlink() or not scratch.is_dir():scratch.unlink()
+                    else:shutil.rmtree(scratch)
+                if boundary(dest, repo_index, repo):return
+            if repo in archived:continue
             if a.max_new_issues and new_issues>=a.max_new_issues:
                 dump(dest/"shard_smoke.json",{"status":"bounded_smoke","new_issues":new_issues});return
             if repo in excluded:continue
@@ -576,7 +612,10 @@ def main():
                 print("SHARD DEFERRED",repo,str(e),flush=True)
                 track("api_deferred",error=str(e)[:300])
                 break
-            except Exception as e:dump(rd/"repo_error.json",{"repo":repo,"error":str(e)})
+            except Exception as e:
+                dump(rd/"repo_error.json",{"repo":repo,"error":str(e)})
+                track("repo_error",error=str(e)[:300])
+                print("REPO ERROR",repo,str(e),flush=True)
         else:
             errors=list(dest.glob("repos/*/repo_error.json"))+[p for p in dest.glob("repos/*/issues/*/error.json") if not validate_quarantine(p.parent,a.max_functions)[0]]
             incomplete=any(load(p).get("issue_errors",0) for p in dest.glob("repos/*/complete.json"))

@@ -278,6 +278,8 @@ def main(argv=None):
     config, names, metadata = validate_batch()
     runtime = HERE / "runtime"
     runtime.mkdir(exist_ok=True)
+    if (runtime / "streaming_protocol.json").exists():
+        raise ValueError("Streaming mode owns this checkpoint. Use run_streaming.ps1; restore offloaded data elsewhere for final reporting.")
     load_local_env()
     os.environ.setdefault("SWERANK_API_INTERVAL", "4")
     # Return from a rate limit to the checkpoint loop, then retry after a pause.

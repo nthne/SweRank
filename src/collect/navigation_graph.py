@@ -118,6 +118,15 @@ def collect_repo(root, max_source_chars=3000):
                     if alias.name != '*':
                         imports[alias.asname or alias.name] = ('symbol', resolved, alias.name)
 
+        # Split once per file, preserving the AST parser\x27s UTF-8 byte offsets.
+        source_lines = data.splitlines(keepends=True) if not any(c in data for c in "\v\f\x1c\x1d\x1e\x85\u2028\u2029") else None
+        def source_segment(node):
+            if source_lines is None or node.end_lineno is None or node.end_col_offset is None:
+                return ast.get_source_segment(data, node)
+            lo, hi = node.lineno-1, node.end_lineno-1
+            if lo==hi:return source_lines[lo].encode()[node.col_offset:node.end_col_offset].decode()
+            return source_lines[lo].encode()[node.col_offset:].decode()+"".join(source_lines[lo+1:hi])+source_lines[hi].encode()[:node.end_col_offset].decode()
+
         def walk(body, parents=(), class_parts=()):
             for node in body:
                 if isinstance(node, ast.ClassDef):
@@ -125,7 +134,7 @@ def collect_repo(root, max_source_chars=3000):
                 elif isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef)):
                     qual_parts = parents + (node.name,)
                     symid = path + '/' + '/'.join(qual_parts)
-                    snippet = ast.get_source_segment(data, node) or ''
+                    snippet = source_segment(node) or ''
                     symbols[symid] = Symbol(symid, path, mod, '.'.join(qual_parts),
                         '.'.join(class_parts), node.lineno, node.end_lineno or node.lineno,
                         snippet[:max_source_chars], imports, is_pkg)

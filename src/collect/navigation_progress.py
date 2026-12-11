@@ -66,6 +66,8 @@ class Progress:
         current = time.monotonic()
         if context != self._logged_context or current - self._logged_at >= 30:
             fields = [f"stage={stage}"]
+            if os.getenv("SWERANK_STREAMING"):
+                fields.append(f"shard={self.state['shard']+1}/{os.getenv('SWERANK_SHARD_COUNT','20')}")
             if self.state.get("repo_index") is not None:
                 fields.append(f"repo={self.state['repo_index']}/{self.state['repos_assigned']}")
             if self.state.get("repo"):
