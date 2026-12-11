@@ -11,7 +11,7 @@ from collections import Counter
 from pathlib import Path
 
 from run import (HERE, ROOT, validate_batch, exclusive_run, execute, collector_command,
-                 now, text_digest, git, remote_matches, load_local_env)
+                 now, text_digest, git, remote_matches, load_local_env, progress_signature)
 from navigation_resume import read, write
 from offload import Remote, offload, completed, raw_size, GIB, BRANCH
 
@@ -64,10 +64,11 @@ def aggregate(rows):
 
 def status(runtime, expected, config, final=False):
     l=ledger(runtime)
-    local=completed(runtime,l,expected) if final else []
+    local=completed(runtime,l,expected)
+    # Live progress includes validated local repositories, not just archived ones.
     all_rows=list(l["repos"].values())+local
     missing=sorted(set(expected)-{r["name"] for r in all_rows})
-    data={"status":"OFFLOAD_COMPLETE" if final and not missing else "PARTIAL" if final else "RUNNING",
+    data={"status":"OFFLOAD_COMPLETE" if final and not missing and len(l["repos"])==len(expected) else "PARTIAL" if final else "RUNNING",
           "assigned":len(expected),"archived":len(l["repos"]),"local_valid":len(local),
           "missing":missing if final else None,"metrics":aggregate(all_rows),
           "batches":l["batches"],"raw_bytes":raw_size(runtime),
@@ -168,8 +169,7 @@ def main(argv=None):
                     if not offload(runtime,expected,protocol):raise RuntimeError("Disk threshold reached but no valid completed repo can be offloaded")
                     status(runtime,expected,config)
                     continue
-                before=(len(ledger(runtime)["repos"]),raw_size(runtime),
-                        (folder/"progress.json").stat().st_mtime_ns if (folder/"progress.json").exists() else 0)
+                before=progress_signature(folder)
                 code=execute(collector_command(config,shard,runtime),runtime,args.chunk_seconds,int(args.hard_free_gib*GIB))
                 if code==125 or marker.exists():
                     if not offload(runtime,expected,protocol):raise RuntimeError("Disk guard stopped crawl; no safe completed data to remove")
@@ -177,10 +177,9 @@ def main(argv=None):
                     status(runtime,expected,config)
                     stalls=0;continue
                 if (folder/"shard_complete.json").exists():break
-                after=(len(ledger(runtime)["repos"]),raw_size(runtime),
-                       (folder/"progress.json").stat().st_mtime_ns if (folder/"progress.json").exists() else 0)
+                after=progress_signature(folder)
                 # A heartbeat alone is not checkpoint advancement.
-                stalls=stalls+1 if before[:2]==after[:2] else 0
+                stalls=stalls+1 if before==after else 0
                 if stalls>=args.max_stalls:
                     print("SHARD NEEDS ATTENTION",shard,flush=True);break
                 time.sleep(args.retry_seconds)

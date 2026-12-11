@@ -216,7 +216,9 @@ def offload(runtime, expected, protocol, force=False):
     runtime=Path(runtime); ledger_path=runtime/"offload_ledger.json"
     ledger=json.loads(ledger_path.read_text(encoding="utf8")) if ledger_path.exists() else {"repos":{},"batches":[]}
     pending=runtime/"offload_pending.json"
-    if not pending.exists():cleanup(runtime,ledger)
+    if not pending.exists():
+        if any(r.get("cleanup_pending") for r in ledger["repos"].values()):
+            raise ValueError("Cleanup receipt has no pending job; refusing unverified deletion")
     if pending.exists():
         job=json.loads(pending.read_text(encoding="utf8"));folder=runtime/"offloads"/job["batch_id"]
         if not (folder/"archive.json").exists():
@@ -241,7 +243,7 @@ def offload(runtime, expected, protocol, force=False):
         job={"batch_id":tag,"rows":chosen};save(pending,job)
         folder=runtime/"offloads"/tag
         manifest=prepare(runtime,folder,chosen,protocol)
-    if manifest["batch_id"]!=job["batch_id"] or manifest["repositories"]!=job["rows"]:raise ValueError("Pending archive identity mismatch")
+    if manifest["batch_id"]!=job["batch_id"] or manifest["repositories"]!=job["rows"] or manifest["protocol"]!=protocol:raise ValueError("Pending archive identity mismatch")
     for part in manifest["parts"]:
         p=folder/part["name"]
         if p.stat().st_size!=part["bytes"] or digest(p)!=part["sha256"]:raise ValueError("Staged archive corrupted")
