@@ -1,0 +1,41 @@
+{
+  "schema": "reviewed-navigation-controller-handover-v1",
+  "source_controller_run": 48703942267,
+  "source_evaluation_run": 48708089757,
+  "source_evaluation_head": "b7acc0bd55d7de73dbee0d066bd7029d64a025c8",
+  "reason": "Two receipt FileNotFoundError failures; resume frozen batch 9 from retained raw/index artifacts, exhaust remaining current pool, stop for screening review before a new discovery wave.",
+  "state": {
+    "schema": "full-expansion-controller-v1",
+    "execution_policy": "exhaust_pool_until_goal",
+    "phase": "EVALUATION",
+    "screening_run": 47875997550,
+    "baseline_run": 48696194565,
+    "gate_run": 48018547869,
+    "batch_number": 9,
+    "wave": 1,
+    "active_run": 48708089757,
+    "resumes": 0,
+    "selected": 400,
+    "remaining_repositories": 529,
+    "preparation_run": 48707741422,
+    "last_batch": {
+      "decision": "HOLD",
+      "repositories": 100,
+      "raw": 13,
+      "mean_raw": 0.13,
+      "evaluated": 13,
+      "quarantined": 0,
+      "selected": 4,
+      "global_selected": 400,
+      "goal_reached": false
+    },
+    "active_head": "b7acc0bd55d7de73dbee0d066bd7029d64a025c8",
+    "stop_after_current_pool": true,
+    "reviewed_failure_resume": {
+      "run_id": 48708089757,
+      "head_sha": "b7acc0bd55d7de73dbee0d066bd7029d64a025c8",
+      "preparation_run": 48707741422,
+      "baseline_run": 48696194565
+    }
+  }
+}
