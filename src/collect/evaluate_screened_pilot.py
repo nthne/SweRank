@@ -24,7 +24,12 @@ def reuse_receipt(raw, output):
     raw = Path(raw); items = []
     for marker in sorted(raw.glob("repos/*/screening_handoff.json")):
         root = marker.parent; frozen = read(marker)
-        state = read(root/"collection_progress.json")
+        # A bounded chunk may stop before the repository is visited.
+        checkpoint = next((root/name for name in ("collection.json", "collection_progress.json")
+                           if (root/name).is_file()), None)
+        state = read(checkpoint) if checkpoint is not None else {"rows": []}
+        if not isinstance(state.get("rows"), list):
+            raise ValueError("Malformed collection checkpoint: " + str(checkpoint))
         rows = list(selected_rows(state["rows"]))
         counters = read(root/"pilot_api_attempts.json") if (root/"pilot_api_attempts.json").exists() else {}
         timings = [read(p) for p in root.glob("issues/*/evaluation_runtime.json")]
@@ -32,7 +37,9 @@ def reuse_receipt(raw, output):
         retained = {r["instance_id"] for r in state["rows"]}
         items.append({"repo_id": frozen["repo_id"], "schema": frozen["schema"],
                       "input_digest": frozen["input_digest"], "confirmed_from_cache": len(prior),
-                      "cached_rows_retained": prior <= retained,
+                      "cached_rows_retained": checkpoint is not None and prior <= retained,
+                      "receipt_state": "verified_checkpoint" if checkpoint is not None else "checkpoint_missing",
+                      "checkpoint_source": checkpoint.name if checkpoint is not None else None,
                       "canonical_from_cache": sum(r["instance_id"] in prior for r in rows),
                       "incremental_raw": sum(r["instance_id"] not in prior for r in rows),
                       "pilot_http_attempts": counters.get("http_attempts_total", 0),

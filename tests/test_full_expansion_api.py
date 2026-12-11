@@ -42,3 +42,25 @@ class FullExpansionAPITests(unittest.TestCase):
                                              {"total_count": 2, "artifacts": tail}])
                 with self.assertRaisesRegex(ValueError, "pagination"):
                     github.artifacts(123)
+
+    def test_reviewed_failure_resume_reuses_artifacts_once(self):
+        from navigation_resume import write
+        with tempfile.TemporaryDirectory() as d:
+            root=Path(d); old="b7acc0bd55d7de73dbee0d066bd7029d64a025c8"
+            write(root/"summary.json",{"status":"PARTIAL","missing_shards":[],"integrity_errors":0,"benchmark_overlap":0,"selected_unique_issues":414,"backlog_pending":9})
+            approval={"run_id":48708089757,"head_sha":old,"preparation_run":48707741422,"baseline_run":48696194565}
+            state={**initial_state(),"phase":"EVALUATION","active_run":48708089757,"active_head":old,"preparation_run":48707741422,"baseline_run":48696194565,"reviewed_failure_resume":approval}
+            assets=[{"name":f"master-{kind}-{n}","expired":False,"digest":"sha256:test"} for kind in ("shard","index") for n in range(20)]
+            gh=SimpleNamespace(head="c"*40,run=Mock(return_value={"path":".github/workflows/master-navigation-v2.yml","head_sha":old,"status":"completed","conclusion":"failure"}),download=Mock(return_value=root),artifacts=Mock(return_value=assets),dispatch=Mock(return_value=123))
+            result=advance(state,gh,root)
+            self.assertEqual(result["active_run"],123)
+            self.assertNotIn("reviewed_failure_resume",result)
+            self.assertEqual(gh.dispatch.call_args.kwargs["primary_run"],48708089757)
+            self.assertEqual(gh.dispatch.call_args.kwargs["input_run"],48707741422)
+            gh.dispatch.reset_mock()
+            gh.artifacts.return_value=assets[:-1]
+            with self.assertRaisesRegex(ValueError,"lacks all"):
+                advance(state,gh,root)
+            self.assertFalse(gh.dispatch.called)
+            with self.assertRaisesRegex(ValueError,"failed"):
+                advance({k:v for k,v in state.items() if k!="reviewed_failure_resume"},gh,root)

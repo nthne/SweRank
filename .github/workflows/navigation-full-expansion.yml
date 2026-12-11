@@ -2,7 +2,7 @@ name: Continue expansion until 1000 selected
 on:
   push:
     branches: [main]
-    paths: ['manifests/navigation-graph-scope-repair-20261211/controller-handover.json']
+    paths: ['manifests/navigation-batch9-repair-20261211/controller-handover.json']
   workflow_dispatch:
     inputs:
       state:
@@ -33,16 +33,18 @@ jobs:
           python - <<'PY'
           import json, os, re
           from pathlib import Path
-          handover=json.loads(Path('manifests/navigation-graph-scope-repair-20261211/controller-handover.json').read_text())
+          handover=json.loads(Path('manifests/navigation-batch9-repair-20261211/controller-handover.json').read_text())
           state=handover['state']
           assert os.environ['GITHUB_REPOSITORY']=='nthne/SweRank' and os.environ['GITHUB_REF']=='refs/heads/main'
           assert handover['schema']=='reviewed-navigation-controller-handover-v1'
           assert state['schema']=='full-expansion-controller-v1' and state['phase']=='EVALUATION'
           assert state['execution_policy']=='exhaust_pool_until_goal'
-          assert state['active_run']==handover['source_evaluation_run']==48605935725
-          assert state['active_head']==handover['source_evaluation_head']=='a378aaf067b894b04cf330b5383df26b93f0ff55'
+          assert state['active_run']==handover['source_evaluation_run']==48708089757
+          assert state['active_head']==handover['source_evaluation_head']=='b7acc0bd55d7de73dbee0d066bd7029d64a025c8'
           assert re.fullmatch('[a-f0-9]{40}',state['active_head'])
-          assert state['preparation_run']==48280906140 and state['baseline_run']==48279574189
+          assert state['preparation_run']==48707741422 and state['baseline_run']==48696194565
+          assert state['batch_number']==9 and state['selected']==400 and state['remaining_repositories']==529
+          assert state['stop_after_current_pool'] is True
           with open(os.environ['GITHUB_ENV'],'a',encoding='utf8') as stream:
               stream.write('CONTROLLER_STATE='+json.dumps(state,separators=(',',':'))+'\n')
           PY
@@ -68,5 +70,6 @@ jobs:
             controller/attention.json
             controller/successor.json
             controller/batch-*-validation.json
+            controller/screening-yield-audit.json
           if-no-files-found: warn
           retention-days: 90

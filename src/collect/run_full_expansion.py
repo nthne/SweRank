@@ -17,6 +17,7 @@ from navigation_resume import read, write
 from prepare_screened_expansion import check_batch, goal_complete, processed_ids, validate_report
 from prepare_screened_pilot import validate_screening_checkpoint
 from screening_common import sha
+from screening_yield_audit import audit_screening
 
 REPO = "nthne/SweRank"
 WORKFLOW = "navigation-full-expansion.yml"
@@ -123,7 +124,10 @@ def advance(state, github, root):
         available = available_repositories(ranked, processed_ids(baseline, rows.values()), old_names,
                                            Exclusions([read(frozen/"exclusions.json")]), EXHAUST)
         state.update(selected=summary["selected_unique_issues"], remaining_repositories=len(available))
+        write(Path(root)/"screening-yield-audit.json", audit_screening(ranked, baseline, rows, available))
         if not available:
+            if state.get("stop_after_current_pool"):
+                return {**state, "phase": "POOL_EXHAUSTED", "active_run": 0}
             wave = state["wave"]+1
             active = github.dispatch("navigation-discover.yml", backlog_run=state["baseline_run"],
                                      batch_id=f"expansion-auto-{wave:03d}", count=1000,
@@ -134,7 +138,7 @@ def advance(state, github, root):
                                  batch_number=state["batch_number"], count=min(100, len(available)),
                                  execution_policy=EXHAUST)
         return {**state, "phase": "PREPARATION", "active_run": active, "resumes": 0,"active_head":github.head}
-    if phase == "COMPLETE":
+    if phase in ("COMPLETE", "POOL_EXHAUSTED"):
         return state
     run = github.run(state["active_run"])
     active_head=state.get("active_head",github.head)
@@ -147,7 +151,29 @@ def advance(state, github, root):
     if run["status"] != "completed":
         return state
     if run["conclusion"] != "success":
-        raise ValueError(f"{phase} run {state['active_run']} failed; retained checkpoints require inspection")
+        # One-shot reviewed recovery, not an automatic retry of arbitrary failures.
+        approval = state.get("reviewed_failure_resume")
+        if (phase != "EVALUATION" or run["conclusion"] != "failure"
+                or approval != {"run_id": 48708089757, "head_sha": "b7acc0bd55d7de73dbee0d066bd7029d64a025c8",
+                                "preparation_run": 48707741422, "baseline_run": 48696194565}
+                or state["active_run"] != approval["run_id"] or active_head != approval["head_sha"]
+                or state["preparation_run"] != approval["preparation_run"] or state["baseline_run"] != approval["baseline_run"]):
+            raise ValueError(f"{phase} run {state['active_run']} failed; retained checkpoints require inspection")
+        report = github.download(state["active_run"], "master-quality-report", root)
+        summary = read(report/"summary.json")
+        if (summary["status"] != "PARTIAL" or summary["missing_shards"] or summary["integrity_errors"]
+                or summary["benchmark_overlap"] or summary["selected_unique_issues"] != 414
+                or summary["backlog_pending"] != 9):
+            raise ValueError("Reviewed failed-run report changed; inspect before resume")
+        artifacts = github.artifacts(state["active_run"])
+        live = {a["name"] for a in artifacts if not a["expired"] and a.get("digest", "").startswith("sha256:")}
+        required = {f"master-shard-{n}" for n in range(20)} | {f"master-index-{n}" for n in range(20)}
+        if not required <= live:
+            raise ValueError("Reviewed resume lacks all immutable shard/index artifacts")
+        active = github.dispatch("master-navigation-v2.yml", mode="expansion", input_run=state["preparation_run"],
+                                 primary_run=state["active_run"], index_run=state["active_run"], pilot_manifest="")
+        state.pop("reviewed_failure_resume")
+        return {**state, "active_run": active, "resumes": state["resumes"]+1, "active_head": github.head}
     if phase == "PREPARATION":
         preparation = state["active_run"]
         frozen = github.download(preparation, "master-input", root)
@@ -201,7 +227,7 @@ def main():
             state = advance(state, github, root)
             write(root/"state.json", state)
             print(json.dumps(state), flush=True)
-            if state["phase"] == "COMPLETE":
+            if state["phase"] in ("COMPLETE", "POOL_EXHAUSTED"):
                 return
             time.sleep(55)
         successor = github.dispatch(WORKFLOW, state=json.dumps(state, separators=(",", ":")))
