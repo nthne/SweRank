@@ -43,6 +43,13 @@ class Remote:
         if self.lookup("/git/ref/heads/"+BRANCH) is None:
             sha=self.call("GET","/git/ref/heads/main")["object"]["sha"]
             self.call("POST","/git/refs",json={"ref":"refs/heads/"+BRANCH,"sha":sha})
+    def put_json(self, key, value):
+        content=json.dumps(value,sort_keys=True,ensure_ascii=False,indent=2).encode("utf8")
+        old=self.lookup("/contents/"+key+"?ref="+BRANCH)
+        if old is None:
+            self.call("PUT","/contents/"+key,json={"message":"Store streaming crawl metadata", "content":base64.b64encode(content).decode(),"branch":BRANCH})
+        remote=self.call("GET","/contents/"+key+"?ref="+BRANCH)
+        if base64.b64decode(remote["content"])!=content:raise ValueError("Remote metadata mismatch")
     def verify_asset(self, asset, local):
         if asset["state"]!="uploaded" or asset["size"]!=local.stat().st_size:
             raise ValueError("Asset not fully uploaded: "+local.name)
@@ -208,8 +215,8 @@ def cleanup(runtime, ledger):
 def offload(runtime, expected, protocol, force=False):
     runtime=Path(runtime); ledger_path=runtime/"offload_ledger.json"
     ledger=json.loads(ledger_path.read_text(encoding="utf8")) if ledger_path.exists() else {"repos":{},"batches":[]}
-    cleanup(runtime,ledger)
     pending=runtime/"offload_pending.json"
+    if not pending.exists():cleanup(runtime,ledger)
     if pending.exists():
         job=json.loads(pending.read_text(encoding="utf8"));folder=runtime/"offloads"/job["batch_id"]
         if not (folder/"archive.json").exists():
@@ -224,6 +231,7 @@ def offload(runtime, expected, protocol, force=False):
         chosen=[];n=0
         budget=min(10*GIB,max(0,shutil.disk_usage(runtime).free-3*GIB))
         for row in rows:
+            if len(chosen)>=100:break
             size=sum(p.stat().st_size for p in files_for(runtime,[row]))
             if n+size>budget:continue
             chosen.append(row);n+=size

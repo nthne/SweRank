@@ -541,13 +541,13 @@ def main():
     else:archived=set()
     with tempfile.TemporaryDirectory() as tmp:
         for repo_index,repo in enumerate(repos[a.shard_index::a.shard_count],1):
+            if repo in archived:continue
             if streaming:
                 # All previous repository file handles are closed at this boundary.
                 for scratch in Path(tmp).iterdir():
                     if scratch.is_symlink() or not scratch.is_dir():scratch.unlink()
                     else:shutil.rmtree(scratch)
                 if boundary(dest, repo_index, repo):return
-            if repo in archived:continue
             if a.max_new_issues and new_issues>=a.max_new_issues:
                 dump(dest/"shard_smoke.json",{"status":"bounded_smoke","new_issues":new_issues});return
             if repo in excluded:continue

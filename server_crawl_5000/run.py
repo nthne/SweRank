@@ -111,7 +111,7 @@ def stop_process(process):
         process.wait()
 
 
-def execute(command, runtime, seconds=None):
+def execute(command, runtime, seconds=None, min_free=None):
     """Keep the VS Code terminal and persistent log updated while bounding each attempt."""
     runtime = Path(runtime)
     runtime.mkdir(parents=True, exist_ok=True)
@@ -136,7 +136,19 @@ def execute(command, runtime, seconds=None):
     reader = threading.Thread(target=relay, daemon=True)
     reader.start()
     try:
-        code = process.wait(timeout=seconds)
+        if min_free is None:
+            code = process.wait(timeout=seconds)
+        else:
+            deadline = None if seconds is None else time.monotonic()+seconds
+            while True:
+                if process.poll() is not None:
+                    code = process.returncode; break
+                if shutil.disk_usage(runtime).free < min_free:
+                    print(f"[{now()}] DISK HARD STOP; retaining checkpoint", flush=True)
+                    stop_process(process); code = 125; break
+                if deadline is not None and time.monotonic() >= deadline:
+                    raise subprocess.TimeoutExpired(command,seconds)
+                time.sleep(1)
     except subprocess.TimeoutExpired:
         print(f"[{now()}] Attempt time budget reached; retaining checkpoint", flush=True)
         stop_process(process)

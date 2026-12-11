@@ -28,9 +28,11 @@ class RateLimitDeferred(RuntimeError):
     """Temporary API restriction; do not mark a repo or PR as permanently rejected."""
 
 _last_request = 0.0
+_budget_interval = 0.0
+_budget_reset = 0.0
 
 def api(url, token, *, on_attempt=None):
-    global _last_request
+    global _last_request, _budget_interval, _budget_reset
     headers = {"Accept": "application/vnd.github+json", "User-Agent": "SweRank-groundtruth-audit"}
     if token:
         headers["Authorization"] = f"Bearer {token}"
@@ -38,12 +40,20 @@ def api(url, token, *, on_attempt=None):
     interval = float(os.getenv("SWERANK_API_INTERVAL", "0"))
     max_wait = float(os.getenv("SWERANK_API_MAX_WAIT", "3700"))
     for attempt in range(5):
-        time.sleep(max(0, interval - (time.monotonic() - _last_request)))
+        adaptive = _budget_interval if os.getenv("SWERANK_STREAMING") and time.time()<_budget_reset else 0.0
+        time.sleep(max(0, max(interval, adaptive) - (time.monotonic() - _last_request)))
         if on_attempt is not None:
             on_attempt(url)
         _last_request = time.monotonic()
         try:
             with urlopen(req, timeout=35) as response:
+                if os.getenv("SWERANK_STREAMING"):
+                    try:
+                        remaining=int(response.headers["X-RateLimit-Remaining"])
+                        _budget_reset=float(response.headers["X-RateLimit-Reset"])
+                        # Preserve a small budget for publication; spread requests over the reset window.
+                        _budget_interval=min(60.0,max(0.0,(_budget_reset-time.time())/max(1,remaining-100)))
+                    except (KeyError,TypeError,ValueError):pass
                 return json.load(response)
         except HTTPError as exc:
             body = exc.read(4096).decode("utf8", "replace")
