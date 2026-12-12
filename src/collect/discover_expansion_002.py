@@ -1,0 +1,63 @@
+"""Discovery-only isolated expansion. Never changes the previous baseline."""
+import csv
+import json
+from pathlib import Path
+from discover_navigation_batch import discover
+from navigation_exclusions import Exclusions, require_resolved
+
+def main():
+    root = Path("manifests/navigation-expansion-002")
+    m = json.loads((root / "exclusion_snapshot.json").read_text())
+    if m["status"] != "USER_CONFIRMED_LOCAL_SCOPE":
+        raise ValueError("Unconfirmed local inventory")
+    report = json.loads(Path("baseline/summary.json").read_text())
+    if report["status"] != "COMPLETE" or report["backlog_pending"] or report["missing_shards"] or report["integrity_errors"] or report["selected_unique_issues"] >= 1000:
+        raise ValueError("Invalid complete baseline")
+    names, ids = set(m["repo_names"]), set(m["repo_ids"])
+    current = Path("current-input")
+    assigned = current / "assigned_repositories.json"
+    if not assigned.is_file():
+        raise ValueError("Current assignment artifact missing")
+    rows = json.loads(assigned.read_text())
+    for row in rows:
+        ids.add(str(row["repo_id"]))
+        names.update(n.lower() for n in [row["repo"], *row.get("aliases", [])])
+    names.update(x.strip().lower() for x in (current/"candidates.txt").read_text().splitlines() if x.strip())
+    with open("baseline/inventory.csv", newline="", encoding="utf8") as f:
+        for row in csv.DictReader(f):
+            names.add(row["repo"].lower())
+            if row.get("repo_id"):
+                ids.add(str(row["repo_id"]))
+    # Separate name-only and ID-only entries to avoid inventing associations.
+    # discover() accepts arbitrary alias lists; use a real ID for the names row.
+    if not ids:
+        raise ValueError("Missing repository IDs")
+    anchor = min(names)
+    assignments = [{"repo_id": rid, "repo": anchor} for rid in sorted(ids)]
+    assignments[0]["aliases"] = sorted(names)
+    Path("global-assigned.json").write_text(json.dumps(assignments))
+    exclusions = current / "exclusions.json"
+    benchmark = json.loads(exclusions.read_text())
+    require_resolved(benchmark)
+    excluded = Exclusions([benchmark])
+    result = discover(exclusions, "baseline/inventory.csv", "discovery", count=1000, reserve=0,
+                      frozen=current/"candidates.txt", assigned="global-assigned.json")
+    out = Path("discovery")
+    found = json.loads((out/"candidate_metadata.json").read_text())
+    found_names = {r["repo"].lower() for r in found}
+    found_ids = {str(r["repo_id"]) for r in found}
+    audit = {"status": result["status"], "requested": 1000, "candidate_count": len(found),
+             "unique_names": len(found_names), "unique_ids": len(found_ids),
+             "existing_name_overlap": len(found_names & names), "existing_id_overlap": len(found_ids & ids),
+             "benchmark_overlap": sum(excluded.matches(r["repo_id"], r["repo"]) for r in found),
+             "prior_names": len(names), "prior_ids": len(ids), "baseline_run": 48780530891,
+             "assignment_run": 48825074372}
+    valid = (result["status"] == "COMPLETE" and len(found) == len(found_names) == len(found_ids) == 1000
+             and not any(audit[k] for k in ("existing_name_overlap","existing_id_overlap","benchmark_overlap")))
+    audit["status"] = "COMPLETE" if valid else "PARTIAL"
+    (out/"validation.json").write_text(json.dumps(audit, indent=2))
+    print(json.dumps(audit, indent=2))
+    if not valid:
+        raise ValueError("Discovery validation failed")
+if __name__ == "__main__":
+    main()

@@ -1,0 +1,63 @@
+name: Extend frozen expansion to 1400 repositories
+on:
+  push:
+    branches: [setup/expansion-002-1000]
+    paths: ['manifests/navigation-expansion-002/start-extension.json']
+  workflow_dispatch:
+permissions:
+  contents: read
+  actions: read
+concurrency:
+  group: navigation-expansion-002-extension
+  cancel-in-progress: false
+jobs:
+  discover:
+    runs-on: ubuntu-latest
+    timeout-minutes: 180
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - run: pip install numpy
+      - run: python -m compileall -q src/collect
+      - run: node --test tests/test_navigation_artifact_inventory.cjs
+      - run: python -m unittest discover -s tests -v
+      - uses: actions/download-artifact@v4
+        with:
+          name: master-quality-report
+          run-id: 48825601320
+          github-token: ${{ github.token }}
+          path: baseline
+      - uses: actions/download-artifact@v4
+        with:
+          name: master-input
+          run-id: 48825074372
+          github-token: ${{ github.token }}
+          path: current-input
+      - uses: actions/download-artifact@v4
+        with:
+          name: expansion-002-discovery-audit
+          run-id: 48934938777
+          github-token: ${{ github.token }}
+          path: seed
+      - name: Verify scope and discover without changing existing corpus
+        env:
+          GITHUB_TOKEN: ${{ secrets.SWERANK_CRAWL_TOKEN }}
+          SWERANK_API_INTERVAL: '4'
+          SWERANK_API_MAX_WAIT: '90'
+          PYTHONPATH: src/collect
+        run: python src/collect/extend_expansion_002.py
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: expansion-002-extension-audit
+          path: discovery/
+          retention-days: 90
+          if-no-files-found: warn
+      - uses: actions/upload-artifact@v4
+        with:
+          name: expansion-002-combined-1400
+          path: combined/
+          if-no-files-found: error
+          retention-days: 90
