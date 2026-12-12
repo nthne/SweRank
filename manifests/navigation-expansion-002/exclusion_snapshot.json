@@ -1,6 +1,6 @@
 {
   "schema": "expansion-exclusion-v1",
-  "status": "PROVISIONAL_LOCAL_REFRESH_REQUIRED",
+  "status": "USER_CONFIRMED_LOCAL_SCOPE",
   "source_commit": "33dc55b80db9afcb04cf5f34a882a14a52e00b49",
   "repo_names": [
     "0-8-4/miui-auto-tasks",
@@ -19608,9 +19608,10 @@
   ],
   "local_snapshot_at": "2026-12-10T06:47:26.855424+00:00",
   "required_before_freeze": [
-    "fresh local inventory",
-    "verify current workflow assignments against union"
+    "verify current workflow assignments against union",
+    "verify candidate names and IDs against union and benchmark exclusions"
   ],
   "requested_candidates": 1000,
-  "global_selected_goal": 1000
+  "global_selected_goal": 1000,
+  "local_confirmation": "User confirmed on 2026-12-12 that no additional local repository assignments exist outside GitHub."
 }
