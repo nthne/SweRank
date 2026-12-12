@@ -32,7 +32,8 @@ def main():
     # discover() accepts arbitrary alias lists; use a real ID for the names row.
     if not ids:
         raise ValueError("Missing repository IDs")
-    assignments = [{"repo_id": rid, "repo": next(iter(sorted(names))) } for rid in sorted(ids)]
+    anchor = min(names)
+    assignments = [{"repo_id": rid, "repo": anchor} for rid in sorted(ids)]
     assignments[0]["aliases"] = sorted(names)
     Path("global-assigned.json").write_text(json.dumps(assignments))
     exclusions = current / "exclusions.json"
