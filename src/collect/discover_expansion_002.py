@@ -51,7 +51,7 @@ def main():
              "existing_name_overlap": len(found_names & names), "existing_id_overlap": len(found_ids & ids),
              "benchmark_overlap": sum(excluded.matches(r["repo_id"], r["repo"]) for r in found),
              "prior_names": len(names), "prior_ids": len(ids), "baseline_run": 48780530891,
-             "assignment_run": 48825601320}
+             "assignment_run": 48825074372}
     valid = (result["status"] == "COMPLETE" and len(found) == len(found_names) == len(found_ids) == 1000
              and not any(audit[k] for k in ("existing_name_overlap","existing_id_overlap","benchmark_overlap")))
     audit["status"] = "COMPLETE" if valid else "PARTIAL"
