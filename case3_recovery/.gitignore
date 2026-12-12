@@ -1,0 +1,8 @@
+__pycache__/
+*.pyc
+.env
+case3_raw/
+case3_prepared/
+case3_review/
+*.sqlite
+*.sqlite-*
