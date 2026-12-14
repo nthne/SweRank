@@ -16,6 +16,11 @@ from navigation_resume import read, write
 from offload import Remote, offload, completed, raw_size, GIB, BRANCH
 
 LEGACY_SHA="b7acc0bd55d7de73dbee0d066bd7029d64a025c8"
+# The initial Windows CPU bundle used the collector from fe99e92. The only
+# collector change to LEGACY_SHA is the audited graph-scope target repair
+# (6a7d4ec): preserve old valid results; old excluded targets are diagnosed.
+LEGACY_INITIAL_SHA="fe99e9293466f420c4f790dc647ad8aac4c38b5d"
+LEGACY_BASELINES=(LEGACY_SHA, LEGACY_INITIAL_SHA)
 LEGACY_FILES=("src/collect/master_navigation_v2.py","src/collect/typed_call_graph.py")
 
 def source_hash(ref,path):
@@ -30,10 +35,23 @@ def make_protocol(config, runtime, device, torch_version, legacy_hashes=None):
     existing=runtime/"protocol.json"
     legacy=read(existing) if existing.exists() else None
     if legacy:
-        hashes=legacy_hashes or [source_hash(LEGACY_SHA,p) for p in LEGACY_FILES]
-        expected={**current,"collector_sha256":hashes[0],"graph_sha256":hashes[1]}
-        if legacy!=expected:
-            raise ValueError("Legacy checkpoint protocol differs from audited CPU baseline. No migration/deletion performed.")
+        # Match a complete audited pair; never mix a collector hash from one
+        # revision with a graph hash from another, or relax frozen input checks.
+        baselines = [(LEGACY_SHA, legacy_hashes)] if legacy_hashes is not None else [
+            (ref, [source_hash(ref,p) for p in LEGACY_FILES]) for ref in LEGACY_BASELINES]
+        matched = None
+        mismatches = []
+        for ref, hashes in baselines:
+            expected={**current,"collector_sha256":hashes[0],"graph_sha256":hashes[1]}
+            if legacy == expected:
+                matched = ref
+                break
+            mismatches.append(ref[:7]+": "+", ".join(
+                k for k in sorted(set(legacy)|set(expected)) if legacy.get(k)!=expected.get(k)))
+        if matched is None:
+            raise ValueError("Legacy checkpoint protocol differs from audited CPU baselines ("+
+                             "; ".join(mismatches)+"). No migration/deletion performed.")
+        print("LEGACY CPU BASELINE", matched, flush=True)
     elif any((runtime/"raw").glob("master-shard-*/repos/*")):
         raise ValueError("Existing raw data lacks the original protocol.json")
     return {"schema":"school-stream-v1","input":current,"legacy":legacy,
