@@ -1,0 +1,775 @@
+{
+  "archive_manifest": {
+    "batch_id": "crawl5000-20261214T152917557821Z",
+    "file_inventory_sha256": "6b1cfec3d2c3659b7337d29b42521d40e5aa56958eaa6f80435434c6716cb984",
+    "format": "concatenated gzip-compressed tar volumes",
+    "parts": [
+      {
+        "bytes": 66862759,
+        "name": "dataset.tar.gz.part00001",
+        "sha256": "a8dbe0e721c69f1c36c31ba8b27210cd41730c72500d9d1b4a4ee5fb65bdf026"
+      }
+    ],
+    "protocol": {
+      "embedding_device": "cuda",
+      "embedding_dtype": "float32",
+      "input": {
+        "candidates_sha256": "8910202548ab271de716df01cdf90eb5a429fc86487f5f7b9aa85fd457d1dd0a",
+        "collector_sha256": "269de150992ef4fa8e802e5a85ad934ee1bf931a8ad8d2b5abacb8fc1ae7e6b4",
+        "config": {
+          "archive_part_mib": 48,
+          "branch": "main",
+          "candidate_count": 5000,
+          "embedding_max_tokens": 2048,
+          "max_functions": 15000,
+          "max_issues_per_repo": 10,
+          "max_prs": 200,
+          "max_size_kb": 150000,
+          "min_stars": 100,
+          "model_revision": "745d2a06103a66d3cfa600aa52fc0d3523010daa",
+          "path_safety_limit": 0,
+          "pr_pages": 20,
+          "raw_depth": 8,
+          "remote": "origin",
+          "repository": "nthne/SweRank",
+          "shard_count": 20
+        },
+        "exclusions_sha256": "61f246da4c9dee124ab47dde4850a849f0b88c3a911237b2a346582d07fd1fe8",
+        "graph_sha256": "2c80937e2cb6bef3629498a63b0433c75e009112088eec716b7eec46d0030424"
+      },
+      "legacy": {
+        "candidates_sha256": "8910202548ab271de716df01cdf90eb5a429fc86487f5f7b9aa85fd457d1dd0a",
+        "collector_sha256": "7650446ec922c5242ad31de67417ba8810c75a2d7947841446007a3b1118bc10",
+        "config": {
+          "archive_part_mib": 48,
+          "branch": "main",
+          "candidate_count": 5000,
+          "embedding_max_tokens": 2048,
+          "max_functions": 15000,
+          "max_issues_per_repo": 10,
+          "max_prs": 200,
+          "max_size_kb": 150000,
+          "min_stars": 100,
+          "model_revision": "745d2a06103a66d3cfa600aa52fc0d3523010daa",
+          "path_safety_limit": 0,
+          "pr_pages": 20,
+          "raw_depth": 8,
+          "remote": "origin",
+          "repository": "nthne/SweRank",
+          "shard_count": 20
+        },
+        "exclusions_sha256": "61f246da4c9dee124ab47dde4850a849f0b88c3a911237b2a346582d07fd1fe8",
+        "graph_sha256": "2c80937e2cb6bef3629498a63b0433c75e009112088eec716b7eec46d0030424"
+      },
+      "legacy_results": "validated existing CPU results preserved; new results tagged by device",
+      "navigation_graph_sha256": "3ac07608a85c1a44d0e0218884c735ec50a027e482ce0512a046f1880a08c6c5",
+      "schema": "school-stream-v1",
+      "source_commit": "8568f8a832384747490173c9689a616d56722d24",
+      "tf32": false,
+      "torch_version": "2.7.1+cu128"
+    },
+    "repositories": [
+      {
+        "id": "311594993",
+        "name": "slashback100/presence_simulation",
+        "path": "raw/master-shard-0/repos/slashback100__presence_simulation",
+        "stats": {
+          "canonical": 1,
+          "cases": {
+            "case1_direct": 4,
+            "case3_no_topk_path": 1
+          },
+          "evaluated": 5,
+          "issues": 5,
+          "multihop": 1,
+          "quarantined": 0
+        }
+      },
+      {
+        "id": "647754741",
+        "name": "snwfdhmp/awesome-gpt-prompt-engineering",
+        "path": "raw/master-shard-0/repos/snwfdhmp__awesome-gpt-prompt-engineering",
+        "stats": {
+          "canonical": 0,
+          "cases": {},
+          "evaluated": 0,
+          "issues": 0,
+          "multihop": 0,
+          "quarantined": 0
+        }
+      },
+      {
+        "id": "1151382759",
+        "name": "soul-ailab/soulx-singer",
+        "path": "raw/master-shard-0/repos/soul-ailab__soulx-singer",
+        "stats": {
+          "canonical": 0,
+          "cases": {},
+          "evaluated": 0,
+          "issues": 0,
+          "multihop": 0,
+          "quarantined": 0
+        }
+      },
+      {
+        "id": "133865365",
+        "name": "spiderlabs/hosthunter",
+        "path": "raw/master-shard-0/repos/spiderlabs__hosthunter",
+        "stats": {
+          "canonical": 0,
+          "cases": {},
+          "evaluated": 0,
+          "issues": 0,
+          "multihop": 0,
+          "quarantined": 0
+        }
+      },
+      {
+        "id": "155890755",
+        "name": "ssine/pptx2md",
+        "path": "raw/master-shard-0/repos/ssine__pptx2md",
+        "stats": {
+          "canonical": 0,
+          "cases": {
+            "case1_direct": 1
+          },
+          "evaluated": 1,
+          "issues": 1,
+          "multihop": 0,
+          "quarantined": 0
+        }
+      },
+      {
+        "id": "138786192",
+        "name": "stardist/stardist",
+        "path": "raw/master-shard-0/repos/stardist__stardist",
+        "stats": {
+          "canonical": 0,
+          "cases": {},
+          "evaluated": 0,
+          "issues": 0,
+          "multihop": 0,
+          "quarantined": 0
+        }
+      },
+      {
+        "id": "121850891",
+        "name": "stormshadow07/hacktheworld",
+        "path": "raw/master-shard-0/repos/stormshadow07__hacktheworld",
+        "stats": {
+          "canonical": 0,
+          "cases": {},
+          "evaluated": 0,
+          "issues": 0,
+          "multihop": 0,
+          "quarantined": 0
+        }
+      },
+      {
+        "id": "401850253",
+        "name": "substrait-io/substrait",
+        "path": "raw/master-shard-0/repos/substrait-io__substrait",
+        "stats": {
+          "canonical": 0,
+          "cases": {},
+          "evaluated": 0,
+          "issues": 0,
+          "multihop": 0,
+          "quarantined": 0
+        }
+      },
+      {
+        "id": "1060712801",
+        "name": "surajverma/homehub",
+        "path": "raw/master-shard-0/repos/surajverma__homehub",
+        "stats": {
+          "canonical": 0,
+          "cases": {},
+          "evaluated": 0,
+          "issues": 0,
+          "multihop": 0,
+          "quarantined": 0
+        }
+      },
+      {
+        "id": "1097508846",
+        "name": "sybil-solutions/ai-data-extraction",
+        "path": "raw/master-shard-0/repos/sybil-solutions__ai-data-extraction",
+        "stats": {
+          "canonical": 0,
+          "cases": {},
+          "evaluated": 0,
+          "issues": 0,
+          "multihop": 0,
+          "quarantined": 0
+        }
+      },
+      {
+        "id": "881100462",
+        "name": "taco-group/openemma",
+        "path": "raw/master-shard-0/repos/taco-group__openemma",
+        "stats": {
+          "canonical": 0,
+          "cases": {},
+          "evaluated": 0,
+          "issues": 0,
+          "multihop": 0,
+          "quarantined": 0
+        }
+      },
+      {
+        "id": "1148720918",
+        "name": "tate233/todolist",
+        "path": "raw/master-shard-0/repos/tate233__todolist",
+        "stats": {
+          "canonical": 0,
+          "cases": {},
+          "evaluated": 0,
+          "issues": 0,
+          "multihop": 0,
+          "quarantined": 0
+        }
+      },
+      {
+        "id": "1249550191",
+        "name": "tejas-ta/predikit",
+        "path": "raw/master-shard-0/repos/tejas-ta__predikit",
+        "stats": {
+          "canonical": 0,
+          "cases": {},
+          "evaluated": 0,
+          "issues": 0,
+          "multihop": 0,
+          "quarantined": 0
+        }
+      },
+      {
+        "id": "369133108",
+        "name": "tencent/tface",
+        "path": "raw/master-shard-0/repos/tencent__tface",
+        "stats": {
+          "canonical": 0,
+          "cases": {},
+          "evaluated": 0,
+          "issues": 0,
+          "multihop": 0,
+          "quarantined": 0
+        }
+      },
+      {
+        "id": "104761258",
+        "name": "terricain/aioboto3",
+        "path": "raw/master-shard-0/repos/terricain__aioboto3",
+        "stats": {
+          "canonical": 0,
+          "cases": {
+            "case1_direct": 1
+          },
+          "evaluated": 1,
+          "issues": 1,
+          "multihop": 0,
+          "quarantined": 0
+        }
+      },
+      {
+        "id": "1048700595",
+        "name": "thecmdguy/ducky",
+        "path": "raw/master-shard-0/repos/thecmdguy__ducky",
+        "stats": {
+          "canonical": 0,
+          "cases": {},
+          "evaluated": 0,
+          "issues": 0,
+          "multihop": 0,
+          "quarantined": 0
+        }
+      },
+      {
+        "id": "912200550",
+        "name": "thomasrinsma/pdftris",
+        "path": "raw/master-shard-0/repos/thomasrinsma__pdftris",
+        "stats": {
+          "canonical": 0,
+          "cases": {},
+          "evaluated": 0,
+          "issues": 0,
+          "multihop": 0,
+          "quarantined": 0
+        }
+      },
+      {
+        "id": "187157445",
+        "name": "thunlp/ernie",
+        "path": "raw/master-shard-0/repos/thunlp__ernie",
+        "stats": {
+          "canonical": 0,
+          "cases": {},
+          "evaluated": 0,
+          "issues": 0,
+          "multihop": 0,
+          "quarantined": 0
+        }
+      },
+      {
+        "id": "754066467",
+        "name": "time-series-foundation-models/lag-llama",
+        "path": "raw/master-shard-0/repos/time-series-foundation-models__lag-llama",
+        "stats": {
+          "canonical": 0,
+          "cases": {},
+          "evaluated": 0,
+          "issues": 0,
+          "multihop": 0,
+          "quarantined": 0
+        }
+      },
+      {
+        "id": "617112",
+        "name": "tlsfuzzer/python-ecdsa",
+        "path": "raw/master-shard-0/repos/tlsfuzzer__python-ecdsa",
+        "stats": {
+          "canonical": 1,
+          "cases": {
+            "case1_direct": 3
+          },
+          "evaluated": 3,
+          "issues": 3,
+          "multihop": 0,
+          "quarantined": 0
+        }
+      },
+      {
+        "id": "418399149",
+        "name": "toni-sm/skrl",
+        "path": "raw/master-shard-0/repos/toni-sm__skrl",
+        "stats": {
+          "canonical": 0,
+          "cases": {
+            "case1_direct": 1
+          },
+          "evaluated": 1,
+          "issues": 1,
+          "multihop": 0,
+          "quarantined": 0
+        }
+      },
+      {
+        "id": "167606347",
+        "name": "touchlab/xcode-kotlin",
+        "path": "raw/master-shard-0/repos/touchlab__xcode-kotlin",
+        "stats": {
+          "canonical": 0,
+          "cases": {},
+          "evaluated": 0,
+          "issues": 0,
+          "multihop": 0,
+          "quarantined": 0
+        }
+      },
+      {
+        "id": "112622945",
+        "name": "trilarion/opensourcegames",
+        "path": "raw/master-shard-0/repos/trilarion__opensourcegames",
+        "stats": {
+          "canonical": 0,
+          "cases": {},
+          "evaluated": 0,
+          "issues": 0,
+          "multihop": 0,
+          "quarantined": 0
+        }
+      },
+      {
+        "id": "48647797",
+        "name": "twisted/towncrier",
+        "path": "raw/master-shard-0/repos/twisted__towncrier",
+        "stats": {
+          "canonical": 2,
+          "cases": {
+            "case1_direct": 9,
+            "case3_no_topk_path": 1
+          },
+          "evaluated": 10,
+          "issues": 10,
+          "multihop": 0,
+          "quarantined": 0
+        }
+      },
+      {
+        "id": "1258862322",
+        "name": "ufy2024/auc",
+        "path": "raw/master-shard-0/repos/ufy2024__auc",
+        "stats": {
+          "canonical": 0,
+          "cases": {},
+          "evaluated": 0,
+          "issues": 0,
+          "multihop": 0,
+          "quarantined": 0
+        }
+      },
+      {
+        "id": "163547548",
+        "name": "uniswap-python/uniswap-python",
+        "path": "raw/master-shard-0/repos/uniswap-python__uniswap-python",
+        "stats": {
+          "canonical": 0,
+          "cases": {
+            "case1_direct": 1
+          },
+          "evaluated": 1,
+          "issues": 1,
+          "multihop": 0,
+          "quarantined": 0
+        }
+      },
+      {
+        "id": "487137755",
+        "name": "useragents/zefoy-tiktok-automator",
+        "path": "raw/master-shard-0/repos/useragents__zefoy-tiktok-automator",
+        "stats": {
+          "canonical": 0,
+          "cases": {},
+          "evaluated": 0,
+          "issues": 0,
+          "multihop": 0,
+          "quarantined": 0
+        }
+      },
+      {
+        "id": "87763364",
+        "name": "vanhuyz/cyclegan-tensorflow",
+        "path": "raw/master-shard-0/repos/vanhuyz__cyclegan-tensorflow",
+        "stats": {
+          "canonical": 0,
+          "cases": {
+            "case1_direct": 1
+          },
+          "evaluated": 1,
+          "issues": 1,
+          "multihop": 0,
+          "quarantined": 0
+        }
+      },
+      {
+        "id": "20112114",
+        "name": "vespa314/bilibili-api",
+        "path": "raw/master-shard-0/repos/vespa314__bilibili-api",
+        "stats": {
+          "canonical": 0,
+          "cases": {},
+          "evaluated": 0,
+          "issues": 0,
+          "multihop": 0,
+          "quarantined": 0
+        }
+      },
+      {
+        "id": "415020649",
+        "name": "vincentqyw/cv-arxiv-daily",
+        "path": "raw/master-shard-0/repos/vincentqyw__cv-arxiv-daily",
+        "stats": {
+          "canonical": 0,
+          "cases": {},
+          "evaluated": 0,
+          "issues": 0,
+          "multihop": 0,
+          "quarantined": 0
+        }
+      },
+      {
+        "id": "705549533",
+        "name": "vivo-ai-lab/bluelm",
+        "path": "raw/master-shard-0/repos/vivo-ai-lab__bluelm",
+        "stats": {
+          "canonical": 0,
+          "cases": {},
+          "evaluated": 0,
+          "issues": 0,
+          "multihop": 0,
+          "quarantined": 0
+        }
+      },
+      {
+        "id": "1207963651",
+        "name": "vonholtencodes/slowbooks-pro-2026",
+        "path": "raw/master-shard-0/repos/vonholtencodes__slowbooks-pro-2026",
+        "stats": {
+          "canonical": 0,
+          "cases": {
+            "case1_direct": 4
+          },
+          "evaluated": 4,
+          "issues": 4,
+          "multihop": 0,
+          "quarantined": 0
+        }
+      },
+      {
+        "id": "1052381774",
+        "name": "wang-rui/phishguard-scaffold",
+        "path": "raw/master-shard-0/repos/wang-rui__phishguard-scaffold",
+        "stats": {
+          "canonical": 0,
+          "cases": {},
+          "evaluated": 0,
+          "issues": 0,
+          "multihop": 0,
+          "quarantined": 0
+        }
+      },
+      {
+        "id": "699546050",
+        "name": "waymo-research/waymax",
+        "path": "raw/master-shard-0/repos/waymo-research__waymax",
+        "stats": {
+          "canonical": 0,
+          "cases": {},
+          "evaluated": 0,
+          "issues": 0,
+          "multihop": 0,
+          "quarantined": 0
+        }
+      },
+      {
+        "id": "263868388",
+        "name": "wenmuzhou/pytorchocr",
+        "path": "raw/master-shard-0/repos/wenmuzhou__pytorchocr",
+        "stats": {
+          "canonical": 0,
+          "cases": {},
+          "evaluated": 0,
+          "issues": 0,
+          "multihop": 0,
+          "quarantined": 0
+        }
+      },
+      {
+        "id": "1226362693",
+        "name": "wilbowes/echomuse",
+        "path": "raw/master-shard-0/repos/wilbowes__echomuse",
+        "stats": {
+          "canonical": 4,
+          "cases": {
+            "case1_direct": 5,
+            "case2_forward": 1
+          },
+          "evaluated": 6,
+          "issues": 6,
+          "multihop": 1,
+          "quarantined": 0
+        }
+      },
+      {
+        "id": "1371218594",
+        "name": "witnesstodark/mr-mak-workspace",
+        "path": "raw/master-shard-0/repos/witnesstodark__mr-mak-workspace",
+        "stats": {
+          "canonical": 0,
+          "cases": {},
+          "evaluated": 0,
+          "issues": 0,
+          "multihop": 0,
+          "quarantined": 0
+        }
+      },
+      {
+        "id": "7246788",
+        "name": "wummel/linkchecker",
+        "path": "raw/master-shard-0/repos/wummel__linkchecker",
+        "stats": {
+          "canonical": 0,
+          "cases": {
+            "case3_no_topk_path": 1
+          },
+          "evaluated": 1,
+          "issues": 1,
+          "multihop": 0,
+          "quarantined": 0
+        }
+      },
+      {
+        "id": "282085598",
+        "name": "xenova/chat-downloader",
+        "path": "raw/master-shard-0/repos/xenova__chat-downloader",
+        "stats": {
+          "canonical": 0,
+          "cases": {},
+          "evaluated": 0,
+          "issues": 0,
+          "multihop": 0,
+          "quarantined": 0
+        }
+      },
+      {
+        "id": "903985246",
+        "name": "xiaoxiunique/x-kit",
+        "path": "raw/master-shard-0/repos/xiaoxiunique__x-kit",
+        "stats": {
+          "canonical": 0,
+          "cases": {},
+          "evaluated": 0,
+          "issues": 0,
+          "multihop": 0,
+          "quarantined": 0
+        }
+      },
+      {
+        "id": "28452602",
+        "name": "xpirt/sdat2img",
+        "path": "raw/master-shard-0/repos/xpirt__sdat2img",
+        "stats": {
+          "canonical": 0,
+          "cases": {},
+          "evaluated": 0,
+          "issues": 0,
+          "multihop": 0,
+          "quarantined": 0
+        }
+      },
+      {
+        "id": "50283333",
+        "name": "yam-cn/pyalgotrade-cn",
+        "path": "raw/master-shard-0/repos/yam-cn__pyalgotrade-cn",
+        "stats": {
+          "canonical": 0,
+          "cases": {},
+          "evaluated": 0,
+          "issues": 0,
+          "multihop": 0,
+          "quarantined": 0
+        }
+      },
+      {
+        "id": "380299157",
+        "name": "yehli/xmodaler",
+        "path": "raw/master-shard-0/repos/yehli__xmodaler",
+        "stats": {
+          "canonical": 0,
+          "cases": {},
+          "evaluated": 0,
+          "issues": 0,
+          "multihop": 0,
+          "quarantined": 0
+        }
+      },
+      {
+        "id": "99926712",
+        "name": "yjxiong/tsn-pytorch",
+        "path": "raw/master-shard-0/repos/yjxiong__tsn-pytorch",
+        "stats": {
+          "canonical": 0,
+          "cases": {},
+          "evaluated": 0,
+          "issues": 0,
+          "multihop": 0,
+          "quarantined": 0
+        }
+      },
+      {
+        "id": "364211069",
+        "name": "yqchilde/jdmembercloseaccount",
+        "path": "raw/master-shard-0/repos/yqchilde__jdmembercloseaccount",
+        "stats": {
+          "canonical": 0,
+          "cases": {},
+          "evaluated": 0,
+          "issues": 0,
+          "multihop": 0,
+          "quarantined": 0
+        }
+      },
+      {
+        "id": "574759593",
+        "name": "yym68686/chatgpt-telegram-bot",
+        "path": "raw/master-shard-0/repos/yym68686__chatgpt-telegram-bot",
+        "stats": {
+          "canonical": 0,
+          "cases": {},
+          "evaluated": 0,
+          "issues": 0,
+          "multihop": 0,
+          "quarantined": 0
+        }
+      },
+      {
+        "id": "1075728498",
+        "name": "zeenie-ai/opencompany",
+        "path": "raw/master-shard-0/repos/zeenie-ai__opencompany",
+        "stats": {
+          "canonical": 0,
+          "cases": {},
+          "evaluated": 0,
+          "issues": 0,
+          "multihop": 0,
+          "quarantined": 0
+        }
+      },
+      {
+        "id": "373423349",
+        "name": "zhendongwang6/uformer",
+        "path": "raw/master-shard-0/repos/zhendongwang6__uformer",
+        "stats": {
+          "canonical": 0,
+          "cases": {},
+          "evaluated": 0,
+          "issues": 0,
+          "multihop": 0,
+          "quarantined": 0
+        }
+      },
+      {
+        "id": "727128882",
+        "name": "zhyever/patchfusion",
+        "path": "raw/master-shard-0/repos/zhyever__patchfusion",
+        "stats": {
+          "canonical": 0,
+          "cases": {},
+          "evaluated": 0,
+          "issues": 0,
+          "multihop": 0,
+          "quarantined": 0
+        }
+      },
+      {
+        "id": "999974788",
+        "name": "zjunlp/lightmem",
+        "path": "raw/master-shard-0/repos/zjunlp__lightmem",
+        "stats": {
+          "canonical": 0,
+          "cases": {},
+          "evaluated": 0,
+          "issues": 0,
+          "multihop": 0,
+          "quarantined": 0
+        }
+      }
+    ],
+    "source_bytes": 180298065,
+    "source_files": 488
+  },
+  "assets": [
+    {
+      "asset_id": 880345891,
+      "bytes": 66862759,
+      "name": "dataset.tar.gz.part00001",
+      "sha256": "a8dbe0e721c69f1c36c31ba8b27210cd41730c72500d9d1b4a4ee5fb65bdf026"
+    },
+    {
+      "asset_id": 880349512,
+      "bytes": 110457,
+      "name": "file_inventory.json",
+      "sha256": "6b1cfec3d2c3659b7337d29b42521d40e5aa56958eaa6f80435434c6716cb984"
+    },
+    {
+      "asset_id": 880349600,
+      "bytes": 18613,
+      "name": "archive.json",
+      "sha256": "4d173e94ec16bff7ca5e2c13af98bbf1682c9ee89a47a3b58239f97dae3b70a1"
+    }
+  ],
+  "batch_id": "crawl5000-20261214T152917557821Z",
+  "release_id": 481865442,
+  "release_url": "https://github.com/nthne/SweRank/releases/tag/crawl5000-20261214T152917557821Z",
+  "status": "READY"
+}
