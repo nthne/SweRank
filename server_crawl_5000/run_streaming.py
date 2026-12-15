@@ -61,13 +61,50 @@ def make_protocol(config, runtime, device, torch_version, legacy_hashes=None):
             "legacy_results":"validated existing CPU results preserved; new results tagged by device",
             "source_commit":git(ROOT,"rev-parse","HEAD",capture=True)}
 
+# Keep the original archive protocol for the narrowly scoped cleanup upgrade:
+# previously published and pending batches require exact protocol equality.
+CLEANUP_PREDECESSOR="8568f8a832384747490173c9689a616d56722d24"
+CLEANUP_FILES={
+    "src/collect/school_stream_control.py",
+    "src/collect/master_navigation_v2.py",
+    "server_crawl_5000/run.py",
+    "server_crawl_5000/run_streaming.py",
+    "tests/test_school_stream_cleanup.py",
+}
+
+def cleanup_upgrade_compatible(old, current):
+    if old.get("source_commit") != CLEANUP_PREDECESSOR:
+        return False
+    head=current["source_commit"]
+    if head==CLEANUP_PREDECESSOR or git(ROOT,"rev-parse",head+"^",capture=True)!=CLEANUP_PREDECESSOR:
+        return False
+    changed=set(git(ROOT,"diff","--name-only",CLEANUP_PREDECESSOR,head,capture=True).splitlines())
+    if changed != CLEANUP_FILES:
+        return False
+    if subprocess.run(["git","diff","--quiet","HEAD","--",*sorted(CLEANUP_FILES)],cwd=ROOT).returncode:
+        return False
+    expected={**current,"source_commit":CLEANUP_PREDECESSOR,
+              "input":{**current["input"],"collector_sha256":source_hash(CLEANUP_PREDECESSOR,LEGACY_FILES[0])}}
+    return old==expected
+
 def adopt(runtime, protocol, check=False):
     marker=runtime/"streaming_protocol.json"
     if marker.exists():
-        if read(marker)!=protocol:raise ValueError("Streaming protocol changed; restore original code/device before resume")
+        old=read(marker)
+        if old!=protocol:
+            if not cleanup_upgrade_compatible(old,protocol):
+                raise ValueError("Streaming protocol changed; restore original code/device before resume")
+            record={"kind":"windows_readonly_scratch_cleanup","archive_protocol_commit":old["source_commit"],
+                    "execution_commit":protocol["source_commit"],
+                    "execution_collector_sha256":protocol["input"]["collector_sha256"]}
+            if not check:
+                write(runtime/"streaming_maintenance.json",record)
+            print("STREAMING MAINTENANCE COMPATIBLE",record["execution_commit"],flush=True)
+            return old
     elif not check:
         write(marker,protocol)
         print("CHECKPOINT MIGRATION", "legacy CPU retained" if protocol["legacy"] else "new run",flush=True)
+    return protocol
 
 def ledger(runtime):
     p=runtime/"offload_ledger.json"
@@ -166,7 +203,7 @@ def main(argv=None):
         from sample_sweloc import api
         budget=api("/rate_limit",os.environ["GITHUB_TOKEN"])
         print("CORE API REMAINING",budget["resources"]["core"]["remaining"],flush=True)
-        adopt(runtime,protocol,args.check_only)
+        protocol=adopt(runtime,protocol,args.check_only)
         if args.check_only:
             print("PREFLIGHT PASS; no crawl or local deletion",flush=True);return 0
         state_path=runtime/"stream_state.json"
@@ -209,6 +246,8 @@ def main(argv=None):
         index={"schema":"school-stream-v1","run_id":state["run_id"],"protocol":protocol,
                "status":result,"shards":[{"index":i,"config":read(runtime/"raw"/f"master-shard-{i}"/"config.json"),
                    "complete":(runtime/"raw"/f"master-shard-{i}"/"shard_complete.json").exists()} for i in range(config["shard_count"])]}
+        maintenance=runtime/"streaming_maintenance.json"
+        if maintenance.exists():index["maintenance"]=read(maintenance)
         # Immutable index for each finalization (including PARTIAL).
         name=state["run_id"]+"-"+time.strftime("%Y%m%dT%H%M%SZ",time.gmtime())
         remote.put_json("server_crawl_5000/indexes/"+name+".json",index)

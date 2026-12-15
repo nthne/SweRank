@@ -24,6 +24,7 @@ from navigation_exclusions import Exclusions, require_resolved
 from navigation_resume import candidates, read, write
 from sample_sweloc import api
 from sync_results import package, publish, git, remote_matches
+from school_stream_control import remove_scratch
 
 
 def now():
@@ -163,7 +164,7 @@ def execute(command, runtime, seconds=None, min_free=None):
         if attempt_tmp.resolve().parent != temporary_root.resolve():
             raise ValueError("Refusing to remove a temporary directory outside the runner temp root")
         try:
-            shutil.rmtree(attempt_tmp)
+            remove_scratch(attempt_tmp)
         except OSError:
             print(f"Temporary files are still locked; kept at {attempt_tmp}", flush=True)
     return code

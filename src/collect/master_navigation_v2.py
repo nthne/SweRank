@@ -535,8 +535,7 @@ def main():
     model=None;new_issues=0
     streaming = bool(os.getenv("SWERANK_STREAMING"))
     if streaming:
-        import shutil
-        from school_stream_control import boundary, archived_names
+        from school_stream_control import boundary, archived_names, remove_scratch
         archived=archived_names()
     else:archived=set()
     with tempfile.TemporaryDirectory() as tmp:
@@ -545,8 +544,7 @@ def main():
             if streaming:
                 # All previous repository file handles are closed at this boundary.
                 for scratch in Path(tmp).iterdir():
-                    if scratch.is_symlink() or not scratch.is_dir():scratch.unlink()
-                    else:shutil.rmtree(scratch)
+                    remove_scratch(scratch)
                 if boundary(dest, repo_index, repo):return
             if a.max_new_issues and new_issues>=a.max_new_issues:
                 dump(dest/"shard_smoke.json",{"status":"bounded_smoke","new_issues":new_issues});return
