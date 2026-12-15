@@ -9,6 +9,7 @@ import re
 import shutil
 import subprocess
 import tarfile
+import tempfile
 import time
 from pathlib import Path, PurePosixPath
 
@@ -26,11 +27,32 @@ def digest(path):
 
 
 def save(path, value):
+    """Atomically persist JSON, retrying transient Windows sharing violations.
+
+    Never unlink/truncate the previous receipt to work around a locked target.
+    A unique sibling temp also avoids a stale fixed-name .tmp after interruption.
+    """
     path = Path(path)
     path.parent.mkdir(parents=True, exist_ok=True)
-    temporary = path.with_suffix(path.suffix + ".tmp")
-    temporary.write_bytes(json.dumps(value, ensure_ascii=False, indent=2).encode("utf8"))
-    temporary.replace(path)
+    payload = json.dumps(value, ensure_ascii=False, indent=2).encode("utf8")
+    with tempfile.NamedTemporaryFile(mode="wb", dir=path.parent,
+                                     prefix=path.name+".", suffix=".tmp",
+                                     delete=False) as temporary:
+        temporary.write(payload)
+        temporary.flush()
+        os.fsync(temporary.fileno())
+        staged = Path(temporary.name)
+    for attempt in range(10):
+        try:
+            os.replace(staged, path)
+            return
+        except PermissionError as exc:
+            if attempt == 9:
+                raise PermissionError(
+                    f"Atomic JSON replace failed for {path}; previous file and staged receipt retained at {staged}"
+                ) from exc
+            print(f"JSON REPLACE RETRY {attempt+1}/9 {path.name}", flush=True)
+            time.sleep(min(2 ** attempt, 8))
 
 
 class PartWriter:

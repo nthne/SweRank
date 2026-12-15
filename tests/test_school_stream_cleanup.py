@@ -1,5 +1,7 @@
 """Regression tests for scratch cleanup and preservation of archive protocol."""
 import stat
+import os
+import json
 import sys
 import tempfile
 import unittest
@@ -12,6 +14,7 @@ sys.path.insert(0,str(ROOT/"server_crawl_5000"))
 from school_stream_control import remove_scratch
 from navigation_resume import read, write
 from run_streaming import adopt
+from sync_results import save
 
 class CleanupTests(unittest.TestCase):
     def test_readonly_git_pack(self):
@@ -60,6 +63,39 @@ class CleanupTests(unittest.TestCase):
             with patch("run_streaming.cleanup_upgrade_compatible",return_value=False):
                 with self.assertRaises(ValueError):
                     adopt(root,current)
+
+class AtomicReceiptTests(unittest.TestCase):
+    def test_replace_retries_without_touching_old_receipt(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            path=Path(tmp)/"offload_ledger.json"
+            path.write_text('{"old":true}',encoding="utf8")
+            stale=path.with_suffix(".json.tmp")
+            stale.write_text("stale",encoding="utf8")
+            real=os.replace
+            calls=[]
+            def flaky(source,dest):
+                calls.append(source)
+                self.assertEqual(json.loads(path.read_text()),{"old":True})
+                if len(calls)<3:
+                    raise PermissionError("sharing violation")
+                return real(source,dest)
+            with patch("sync_results.os.replace",side_effect=flaky), patch("sync_results.time.sleep"):
+                save(path,{"new":True})
+            self.assertEqual(len(calls),3)
+            self.assertEqual(read(path),{"new":True})
+            self.assertEqual(stale.read_text(),"stale")
+
+    def test_locked_destination_keeps_previous_and_staged_receipt(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            path=Path(tmp)/"offload_ledger.json"
+            path.write_text('{"old":true}',encoding="utf8")
+            with patch("sync_results.os.replace",side_effect=PermissionError("locked")), patch("sync_results.time.sleep"):
+                with self.assertRaises(PermissionError):
+                    save(path,{"new":True})
+            self.assertEqual(read(path),{"old":True})
+            staged=list(path.parent.glob(path.name+".*.tmp"))
+            self.assertEqual(len(staged),1)
+            self.assertEqual(read(staged[0]),{"new":True})
 
 if __name__=="__main__":
     unittest.main()

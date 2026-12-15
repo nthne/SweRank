@@ -12,7 +12,8 @@ from pathlib import Path
 
 from run import (HERE, ROOT, validate_batch, exclusive_run, execute, collector_command,
                  now, text_digest, git, remote_matches, load_local_env, progress_signature)
-from navigation_resume import read, write
+from navigation_resume import read
+from sync_results import save as write
 from offload import Remote, offload, completed, raw_size, GIB, BRANCH
 
 LEGACY_SHA="b7acc0bd55d7de73dbee0d066bd7029d64a025c8"
@@ -72,19 +73,37 @@ CLEANUP_FILES={
     "tests/test_school_stream_cleanup.py",
 }
 
+# The next maintenance commit only changes atomic JSON writes and their tests.
+# Keep both original 8568f8a archives and archives started at 99a1ddb readable.
+LEDGER_PREDECESSOR="99a1ddb5b6ba1c28867e8bc50d7f558e6ebd5bbc"
+LEDGER_FILES={
+    "server_crawl_5000/sync_results.py",
+    "server_crawl_5000/run_streaming.py",
+    "tests/test_school_stream_cleanup.py",
+}
+
 def cleanup_upgrade_compatible(old, current):
-    if old.get("source_commit") != CLEANUP_PREDECESSOR:
-        return False
+    origin=old.get("source_commit")
     head=current["source_commit"]
-    if head==CLEANUP_PREDECESSOR or git(ROOT,"rev-parse",head+"^",capture=True)!=CLEANUP_PREDECESSOR:
+    if origin not in (CLEANUP_PREDECESSOR, LEDGER_PREDECESSOR) or head==origin:
         return False
-    changed=set(git(ROOT,"diff","--name-only",CLEANUP_PREDECESSOR,head,capture=True).splitlines())
-    if changed != CLEANUP_FILES:
+    parent=git(ROOT,"rev-parse",head+"^",capture=True)
+    if parent==CLEANUP_PREDECESSOR:
+        if origin!=CLEANUP_PREDECESSOR:
+            return False
+        allowed=CLEANUP_FILES
+    elif parent==LEDGER_PREDECESSOR:
+        allowed=LEDGER_FILES
+    else:
         return False
-    if subprocess.run(["git","diff","--quiet","HEAD","--",*sorted(CLEANUP_FILES)],cwd=ROOT).returncode:
+    changed=set(git(ROOT,"diff","--name-only",parent,head,capture=True).splitlines())
+    if changed != allowed:
         return False
-    expected={**current,"source_commit":CLEANUP_PREDECESSOR,
-              "input":{**current["input"],"collector_sha256":source_hash(CLEANUP_PREDECESSOR,LEGACY_FILES[0])}}
+    # Do not accept uncommitted changes to tracked code or input.
+    if subprocess.run(["git","diff","--quiet","HEAD","--"],cwd=ROOT).returncode:
+        return False
+    expected={**current,"source_commit":origin,
+              "input":{**current["input"],"collector_sha256":source_hash(origin,LEGACY_FILES[0])}}
     return old==expected
 
 def adopt(runtime, protocol, check=False):
@@ -94,7 +113,7 @@ def adopt(runtime, protocol, check=False):
         if old!=protocol:
             if not cleanup_upgrade_compatible(old,protocol):
                 raise ValueError("Streaming protocol changed; restore original code/device before resume")
-            record={"kind":"windows_readonly_scratch_cleanup","archive_protocol_commit":old["source_commit"],
+            record={"kind":"windows_scratch_cleanup_and_atomic_receipts","archive_protocol_commit":old["source_commit"],
                     "execution_commit":protocol["source_commit"],
                     "execution_collector_sha256":protocol["input"]["collector_sha256"]}
             if not check:
