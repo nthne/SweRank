@@ -1,12 +1,12 @@
 {
   "mode": "prs",
-  "source_run": "0",
+  "source_run": "48982182576",
   "baseline_run": "48825601320",
   "session": "screening-expansion-002",
-  "linked_budget": "0",
+  "linked_budget": "30",
   "pr_pages": "1",
-  "max_requests": "900",
-  "max_seconds": "4200",
+  "max_requests": "10000",
+  "max_seconds": "7200",
   "shards": [
     0,
     1,
@@ -28,5 +28,6 @@
     17,
     18,
     19
-  ]
+  ],
+  "only_manifest": "manifests/navigation-screening-operations/expansion-002-exact-507.txt"
 }

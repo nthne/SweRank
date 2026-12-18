@@ -1,0 +1,10 @@
+{
+  "source_run": 48982182576,
+  "source_artifact": 16621932369,
+  "selection": "status=INSUFFICIENT_EVIDENCE; stop_reason=linked_budget; observed_linked_prs>0; linked_prs_checked=0",
+  "repository_count": 507,
+  "observed_linked_prs": 3301,
+  "bounded_prs": 3095,
+  "linked_budget": 30,
+  "pr_pages": 1
+}
