@@ -84,8 +84,13 @@ class Remote:
         verified=[]
         for path in paths:
             a=existing.get(path.name)
-            if a and a["state"]=="starter" and a["size"]==0:
-                # Remove only an empty failed upload belonging to this batch.
+            if a and a["state"]=="starter":
+                # An interrupted upload can report the intended size, not zero.
+                # Never mutate a published batch or an asset marked uploaded.
+                key="server_crawl_5000/batches/"+tag+".json"
+                if self.lookup("/contents/"+key+"?ref="+BRANCH) is not None:
+                    raise ValueError("Incomplete asset in published batch; refusing replacement: "+path.name)
+                print("RETRY INCOMPLETE UPLOAD",tag,path.name,a["size"],flush=True)
                 r=self.session.delete(self.root+"/releases/assets/"+str(a["id"]),timeout=60)
                 r.raise_for_status();a=None
             if a is None:

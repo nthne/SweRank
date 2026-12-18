@@ -82,10 +82,18 @@ LEDGER_FILES={
     "tests/test_school_stream_cleanup.py",
 }
 
+# A later interrupted-upload repair changes only upload recovery, not crawl results.
+UPLOAD_PREDECESSOR="7b1375e491b97e613668653f84efb798ce5fe5e9"
+UPLOAD_FILES={
+    "server_crawl_5000/offload.py",
+    "server_crawl_5000/run_streaming.py",
+    "tests/test_school_stream_cleanup.py",
+}
+
 def cleanup_upgrade_compatible(old, current):
     origin=old.get("source_commit")
     head=current["source_commit"]
-    if origin not in (CLEANUP_PREDECESSOR, LEDGER_PREDECESSOR) or head==origin:
+    if origin not in (CLEANUP_PREDECESSOR, LEDGER_PREDECESSOR, UPLOAD_PREDECESSOR) or head==origin:
         return False
     parent=git(ROOT,"rev-parse",head+"^",capture=True)
     if parent==CLEANUP_PREDECESSOR:
@@ -93,7 +101,11 @@ def cleanup_upgrade_compatible(old, current):
             return False
         allowed=CLEANUP_FILES
     elif parent==LEDGER_PREDECESSOR:
+        if origin not in (CLEANUP_PREDECESSOR, LEDGER_PREDECESSOR):
+            return False
         allowed=LEDGER_FILES
+    elif parent==UPLOAD_PREDECESSOR:
+        allowed=UPLOAD_FILES
     else:
         return False
     changed=set(git(ROOT,"diff","--name-only",parent,head,capture=True).splitlines())
@@ -113,7 +125,7 @@ def adopt(runtime, protocol, check=False):
         if old!=protocol:
             if not cleanup_upgrade_compatible(old,protocol):
                 raise ValueError("Streaming protocol changed; restore original code/device before resume")
-            record={"kind":"windows_scratch_cleanup_and_atomic_receipts","archive_protocol_commit":old["source_commit"],
+            record={"kind":"windows_cleanup_atomic_receipts_and_upload_recovery","archive_protocol_commit":old["source_commit"],
                     "execution_commit":protocol["source_commit"],
                     "execution_collector_sha256":protocol["input"]["collector_sha256"]}
             if not check:
