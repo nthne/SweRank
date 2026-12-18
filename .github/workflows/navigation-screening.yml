@@ -188,7 +188,9 @@ jobs:
           if [ -f screening-input/exclusions.json ]; then EXTRA=screening-input/exclusions.json; fi
           MORE=()
           if [ -f baseline-input/exclusions.json ]; then MORE=(--extra baseline-input/exclusions.json); fi
-          python src/collect/build_benchmark_exclusions.py --revisions screening-revisions.json --extra "$EXTRA" "${MORE[@]}" --resolve-identities --output exclusions.current.json
+          KNOWN=()
+          if [ -f screening-input/exclusions.json ]; then KNOWN=(--known-identities screening-input/exclusions.json); fi
+          python src/collect/build_benchmark_exclusions.py --revisions screening-revisions.json --extra "$EXTRA" "${MORE[@]}" "${KNOWN[@]}" --resolve-identities --output exclusions.current.json
           python - <<'PY'
           import json
           from pathlib import Path
