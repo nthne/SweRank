@@ -65,6 +65,23 @@ class Remote:
                 for block in r.iter_content(MIB):h.update(block)
             if "sha256:"+h.hexdigest()!=expected:raise ValueError("Downloaded asset SHA256 mismatch")
     def publish(self, folder, manifest):
+        """Retry transient transport failures by re-discovering durable remote state.
+
+        A failed POST may have committed the asset or manifest before the response
+        was lost. Never blindly retry a request body; resume the verified batch.
+        """
+        for attempt in range(5):
+            try:
+                return self._publish_once(folder,manifest)
+            except (requests.exceptions.ConnectionError, requests.exceptions.Timeout,
+                    requests.exceptions.ChunkedEncodingError) as exc:
+                if attempt==4:raise
+                delay=min(15*(2**attempt),120)
+                print("UPLOAD NETWORK RETRY",manifest["batch_id"],
+                      f"{attempt+1}/4",type(exc).__name__,f"waiting {delay}s",flush=True)
+                time.sleep(delay)
+
+    def _publish_once(self, folder, manifest):
         tag=manifest["batch_id"]
         release=self.lookup("/releases/tags/"+tag)
         if release is None:

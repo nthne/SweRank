@@ -1,6 +1,7 @@
 """Regression tests for scratch cleanup and preservation of archive protocol."""
 import stat
 import base64
+import requests
 import os
 import json
 import sys
@@ -15,7 +16,7 @@ sys.path.insert(0,str(ROOT/"server_crawl_5000"))
 from school_stream_control import remove_scratch
 from navigation_resume import read, write
 from run_streaming import (adopt, cleanup_upgrade_compatible, CLEANUP_PREDECESSOR,
-                           LEDGER_PREDECESSOR, UPLOAD_PREDECESSOR, UPLOAD_FILES)
+                           LEDGER_PREDECESSOR, UPLOAD_PREDECESSOR, UPLOAD_FILES, NETWORK_PREDECESSOR)
 from sync_results import digest, save
 from offload import Remote, BRANCH
 
@@ -110,6 +111,15 @@ class UploadMaintenanceTests(unittest.TestCase):
                  patch("run_streaming.source_hash",return_value="oldhash"):
                 self.assertTrue(cleanup_upgrade_compatible(old,current))
 
+    def test_network_fix_preserves_all_prior_frozen_protocols(self):
+        current={"source_commit":"new","input":{"collector_sha256":"newhash"}}
+        for origin in (CLEANUP_PREDECESSOR,LEDGER_PREDECESSOR,UPLOAD_PREDECESSOR,NETWORK_PREDECESSOR):
+            old={"source_commit":origin,"input":{"collector_sha256":"oldhash"}}
+            with patch("run_streaming.git",side_effect=[NETWORK_PREDECESSOR,"\n".join(sorted(UPLOAD_FILES))]), \
+                 patch("run_streaming.subprocess.run",return_value=Mock(returncode=0)), \
+                 patch("run_streaming.source_hash",return_value="oldhash"):
+                self.assertTrue(cleanup_upgrade_compatible(old,current))
+
     def test_upload_fix_rejects_unrelated_changes(self):
         old={"source_commit":CLEANUP_PREDECESSOR,"input":{"collector_sha256":"oldhash"}}
         current={"source_commit":"new","input":{"collector_sha256":"newhash"}}
@@ -188,6 +198,73 @@ class InterruptedUploadTests(unittest.TestCase):
                 remote.publish(folder,manifest)
             remote.session.delete.assert_not_called()
             self.assertTrue(part.exists())
+
+    def test_lost_upload_response_reuses_verified_asset(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            remote,folder,manifest,part,metadata=self.publish_fixture(tmp)
+            original=remote.call.side_effect
+            uploads=[]
+            def drop_response(method,path,**kw):
+                if method=="POST" and path.startswith("https://uploads.github.com/"):
+                    uploads.append(kw["params"]["name"])
+                    result=original(method,path,**kw)
+                    if len(uploads)==1:
+                        raise requests.exceptions.SSLError("EOF after committed asset")
+                    return result
+                return original(method,path,**kw)
+            remote.call.side_effect=drop_response
+            with patch("offload.time.sleep") as sleep:
+                record=remote.publish(folder,manifest)
+            self.assertEqual(record["status"],"READY")
+            self.assertEqual(uploads.count(part.name),1)
+            self.assertEqual(record["assets"][0]["sha256"],digest(part))
+            remote.session.delete.assert_called_once()
+            sleep.assert_called_once_with(15)
+
+    def test_ssl_failure_leaving_starter_retries_incomplete_part(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            remote,folder,manifest,part,metadata=self.publish_fixture(tmp)
+            original=remote.call.side_effect
+            uploads=[]
+            def drop_mid_upload(method,path,**kw):
+                if method=="POST" and path.startswith("https://uploads.github.com/"):
+                    uploads.append(kw["params"]["name"])
+                    result=original(method,path,**kw)
+                    if len(uploads)==1:
+                        result.update(id=99,state="starter",size=134217728,digest=None)
+                        raise requests.exceptions.SSLError("EOF mid-upload")
+                    return result
+                return original(method,path,**kw)
+            remote.call.side_effect=drop_mid_upload
+            with patch("offload.time.sleep") as sleep:
+                record=remote.publish(folder,manifest)
+            self.assertEqual(record["status"],"READY")
+            self.assertEqual(uploads.count(part.name),2)
+            self.assertEqual(remote.session.delete.call_count,2)
+            self.assertEqual(record["assets"][0]["sha256"],digest(part))
+            sleep.assert_called_once_with(15)
+
+    def test_persistent_network_failure_is_bounded(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            remote,folder,manifest,part,metadata=self.publish_fixture(tmp)
+            remote.lookup.side_effect=requests.exceptions.SSLError("persistent outage")
+            with patch("offload.time.sleep") as sleep:
+                with self.assertRaises(requests.exceptions.SSLError):
+                    remote.publish(folder,manifest)
+            self.assertEqual(remote.lookup.call_count,5)
+            self.assertEqual([c.args[0] for c in sleep.call_args_list],[15,30,60,120])
+            remote.session.delete.assert_not_called()
+            self.assertTrue(part.exists())
+            self.assertEqual(metadata,{})
+
+    def test_integrity_failure_is_not_retried(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            remote,folder,manifest,part,metadata=self.publish_fixture(tmp,state="uploaded")
+            with patch("offload.time.sleep") as sleep:
+                with self.assertRaisesRegex(ValueError,"Asset not fully uploaded"):
+                    remote.publish(folder,manifest)
+            sleep.assert_not_called()
+            remote.session.delete.assert_not_called()
 
 if __name__=="__main__":
     unittest.main()
