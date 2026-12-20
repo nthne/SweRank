@@ -1,0 +1,113 @@
+{
+  "archive_manifest": {
+    "batch_id": "crawl5000-20261220T194627010010Z",
+    "file_inventory_sha256": "1fc5620d133f006f3a5ed1bba58fc80ec7914a7845ae3fe31467081a8e49a039",
+    "format": "concatenated gzip-compressed tar volumes",
+    "parts": [
+      {
+        "bytes": 2071,
+        "name": "dataset.tar.gz.part00001",
+        "sha256": "63dd608b8d61e7314317664f38eb23ba2fed534f28b9ac06ea89042d3e64bd90"
+      }
+    ],
+    "protocol": {
+      "embedding_device": "cuda",
+      "embedding_dtype": "float32",
+      "input": {
+        "candidates_sha256": "8910202548ab271de716df01cdf90eb5a429fc86487f5f7b9aa85fd457d1dd0a",
+        "collector_sha256": "269de150992ef4fa8e802e5a85ad934ee1bf931a8ad8d2b5abacb8fc1ae7e6b4",
+        "config": {
+          "archive_part_mib": 48,
+          "branch": "main",
+          "candidate_count": 5000,
+          "embedding_max_tokens": 2048,
+          "max_functions": 15000,
+          "max_issues_per_repo": 10,
+          "max_prs": 200,
+          "max_size_kb": 150000,
+          "min_stars": 100,
+          "model_revision": "745d2a06103a66d3cfa600aa52fc0d3523010daa",
+          "path_safety_limit": 0,
+          "pr_pages": 20,
+          "raw_depth": 8,
+          "remote": "origin",
+          "repository": "nthne/SweRank",
+          "shard_count": 20
+        },
+        "exclusions_sha256": "61f246da4c9dee124ab47dde4850a849f0b88c3a911237b2a346582d07fd1fe8",
+        "graph_sha256": "2c80937e2cb6bef3629498a63b0433c75e009112088eec716b7eec46d0030424"
+      },
+      "legacy": {
+        "candidates_sha256": "8910202548ab271de716df01cdf90eb5a429fc86487f5f7b9aa85fd457d1dd0a",
+        "collector_sha256": "7650446ec922c5242ad31de67417ba8810c75a2d7947841446007a3b1118bc10",
+        "config": {
+          "archive_part_mib": 48,
+          "branch": "main",
+          "candidate_count": 5000,
+          "embedding_max_tokens": 2048,
+          "max_functions": 15000,
+          "max_issues_per_repo": 10,
+          "max_prs": 200,
+          "max_size_kb": 150000,
+          "min_stars": 100,
+          "model_revision": "745d2a06103a66d3cfa600aa52fc0d3523010daa",
+          "path_safety_limit": 0,
+          "pr_pages": 20,
+          "raw_depth": 8,
+          "remote": "origin",
+          "repository": "nthne/SweRank",
+          "shard_count": 20
+        },
+        "exclusions_sha256": "61f246da4c9dee124ab47dde4850a849f0b88c3a911237b2a346582d07fd1fe8",
+        "graph_sha256": "2c80937e2cb6bef3629498a63b0433c75e009112088eec716b7eec46d0030424"
+      },
+      "legacy_results": "validated existing CPU results preserved; new results tagged by device",
+      "navigation_graph_sha256": "3ac07608a85c1a44d0e0218884c735ec50a027e482ce0512a046f1880a08c6c5",
+      "schema": "school-stream-v1",
+      "source_commit": "8568f8a832384747490173c9689a616d56722d24",
+      "tf32": false,
+      "torch_version": "2.7.1+cu128"
+    },
+    "repositories": [
+      {
+        "id": "1262408371",
+        "name": "throwaway96/slopbro",
+        "path": "raw/master-shard-4/repos/throwaway96__slopbro",
+        "stats": {
+          "canonical": 0,
+          "cases": {},
+          "evaluated": 0,
+          "issues": 0,
+          "multihop": 0,
+          "quarantined": 0
+        }
+      }
+    ],
+    "source_bytes": 6676,
+    "source_files": 3
+  },
+  "assets": [
+    {
+      "asset_id": 912277313,
+      "bytes": 2071,
+      "name": "dataset.tar.gz.part00001",
+      "sha256": "63dd608b8d61e7314317664f38eb23ba2fed534f28b9ac06ea89042d3e64bd90"
+    },
+    {
+      "asset_id": 912277354,
+      "bytes": 556,
+      "name": "file_inventory.json",
+      "sha256": "1fc5620d133f006f3a5ed1bba58fc80ec7914a7845ae3fe31467081a8e49a039"
+    },
+    {
+      "asset_id": 912277399,
+      "bytes": 3070,
+      "name": "archive.json",
+      "sha256": "d31fd550ad12ee1e04525113608a352b952fb4c768e38cc9b514d374f67165a2"
+    }
+  ],
+  "batch_id": "crawl5000-20261220T194627010010Z",
+  "release_id": 490347580,
+  "release_url": "https://github.com/nthne/SweRank/releases/tag/crawl5000-20261220T194627010010Z",
+  "status": "READY"
+}
