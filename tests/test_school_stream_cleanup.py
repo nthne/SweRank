@@ -8,6 +8,7 @@ import sys
 import tempfile
 import unittest
 from pathlib import Path
+from types import SimpleNamespace
 from unittest.mock import Mock, patch
 
 ROOT=Path(__file__).resolve().parents[1]
@@ -16,9 +17,11 @@ sys.path.insert(0,str(ROOT/"server_crawl_5000"))
 from school_stream_control import remove_scratch
 from navigation_resume import read, write
 from run_streaming import (adopt, cleanup_upgrade_compatible, CLEANUP_PREDECESSOR,
-                           LEDGER_PREDECESSOR, UPLOAD_PREDECESSOR, UPLOAD_FILES, NETWORK_PREDECESSOR)
+                           LEDGER_PREDECESSOR, UPLOAD_PREDECESSOR, UPLOAD_FILES, NETWORK_PREDECESSOR,
+                           PR_GATE_PREDECESSOR, PR_GATE_FILES)
 from sync_results import digest, save
-from offload import Remote, BRANCH
+from offload import Remote, BRANCH, completed
+from master_navigation_v2 import repo_collect
 
 class CleanupTests(unittest.TestCase):
     def test_readonly_git_pack(self):
@@ -265,6 +268,77 @@ class InterruptedUploadTests(unittest.TestCase):
                     remote.publish(folder,manifest)
             sleep.assert_not_called()
             remote.session.delete.assert_not_called()
+
+class PullRequestGateTests(unittest.TestCase):
+    def metadata(self, **kwargs):
+        return dict(id=123,full_name="owner/repo",language="Python",has_issues=True,
+                    size=10,stargazers_count=100,**kwargs)
+
+    def args(self):
+        return SimpleNamespace(min_stars=100,max_size_kb=150000,pr_pages=20,
+                               max_prs=200,max_issues_per_repo=10)
+
+    def test_explicit_disabled_prs_get_audited_zero_issue_completion(self):
+        with tempfile.TemporaryDirectory() as tmp, patch.dict(os.environ,{"SWERANK_STREAMING":"1"}):
+            runtime=Path(tmp)
+            root=runtime/"raw/master-shard-4/repos/owner__repo"
+            page_reader=Mock(side_effect=AssertionError("PR endpoint must not be queried"))
+            rows,report=repo_collect("owner/repo",self.args(),set(),root,
+                                     metadata=self.metadata(has_pull_requests=False),
+                                     page_reader=page_reader,token="fixture")
+            self.assertEqual(rows,[])
+            self.assertEqual(report["status"],"pull_requests_disabled")
+            self.assertEqual(report["stop_reason"],"github_metadata_has_pull_requests_false")
+            self.assertFalse(report["all_history_complete"])
+            self.assertEqual(read(root/"repository.json")["has_pull_requests"],False)
+            page_reader.assert_not_called()
+            # The raw audit is retained by the normal offload flow, with zero issues.
+            write(root/"collection.json",{"rows":rows,"report":report})
+            write(root/"complete.json",{**report,"issue_errors":0})
+            out=completed(runtime,{"repos":{}},{"owner/repo":"123"})
+            self.assertEqual(len(out),1)
+            self.assertEqual(out[0]["stats"]["issues"],0)
+            self.assertEqual(out[0]["stats"]["evaluated"],0)
+
+    def test_missing_pr_flag_does_not_skip(self):
+        with tempfile.TemporaryDirectory() as tmp, patch.dict(os.environ,{"SWERANK_STREAMING":"1"}):
+            page_reader=Mock(return_value=[])
+            rows,report=repo_collect("owner/repo",self.args(),set(),Path(tmp),
+                                     metadata=self.metadata(),page_reader=page_reader,token="fixture")
+            self.assertEqual(rows,[])
+            self.assertEqual(report["status"],"no_single_root_issue")
+            page_reader.assert_called_once()
+
+    def test_existing_partial_checkpoint_is_not_discarded(self):
+        with tempfile.TemporaryDirectory() as tmp, patch.dict(os.environ,{"SWERANK_STREAMING":"1"}):
+            root=Path(tmp)
+            previous={"rows":[],"prs_inspected":3,"processed_prs":[1,2,3]}
+            write(root/"collection_progress.json",previous)
+            page_reader=Mock(side_effect=RuntimeError("GitHub API 404"))
+            with self.assertRaisesRegex(RuntimeError,"GitHub API 404"):
+                repo_collect("owner/repo",self.args(),set(),root,
+                             metadata=self.metadata(has_pull_requests=False),
+                             page_reader=page_reader,token="fixture")
+            self.assertEqual(read(root/"collection_progress.json"),previous)
+            page_reader.assert_called_once()
+
+    def test_frozen_pr_input_is_not_skipped(self):
+        with tempfile.TemporaryDirectory() as tmp, patch.dict(os.environ,{"SWERANK_STREAMING":"1"}):
+            page_reader=Mock(side_effect=AssertionError("frozen input should not query PR list"))
+            rows,report=repo_collect("owner/repo",self.args(),set(),Path(tmp),
+                                     metadata=self.metadata(has_pull_requests=False),
+                                     pr_records=[],page_reader=page_reader,token="fixture")
+            self.assertEqual(report["status"],"no_single_root_issue")
+            page_reader.assert_not_called()
+
+    def test_pr_gate_retains_frozen_archive_protocol(self):
+        current={"source_commit":"new","input":{"collector_sha256":"newhash"}}
+        for origin in (CLEANUP_PREDECESSOR,LEDGER_PREDECESSOR,UPLOAD_PREDECESSOR,NETWORK_PREDECESSOR,PR_GATE_PREDECESSOR):
+            old={"source_commit":origin,"input":{"collector_sha256":"oldhash"}}
+            with patch("run_streaming.git",side_effect=[PR_GATE_PREDECESSOR,"\n".join(sorted(PR_GATE_FILES))]), \
+                 patch("run_streaming.subprocess.run",return_value=Mock(returncode=0)), \
+                 patch("run_streaming.source_hash",return_value="oldhash"):
+                self.assertTrue(cleanup_upgrade_compatible(old,current))
 
 if __name__=="__main__":
     unittest.main()

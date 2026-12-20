@@ -93,10 +93,18 @@ UPLOAD_FILES={
 # Transport retries use the same publication/checkpoint protocol.
 NETWORK_PREDECESSOR="ed134c0c8e053d377b4a2c33f9fa6cabf466c6e5"
 
+# Explicitly audit repositories with PRs disabled; preserve previously collected data.
+PR_GATE_PREDECESSOR="3026ae70e0e73f4018476959fd7f7b02768a532e"
+PR_GATE_FILES={
+    "src/collect/master_navigation_v2.py",
+    "server_crawl_5000/run_streaming.py",
+    "tests/test_school_stream_cleanup.py",
+}
+
 def cleanup_upgrade_compatible(old, current):
     origin=old.get("source_commit")
     head=current["source_commit"]
-    if origin not in (CLEANUP_PREDECESSOR, LEDGER_PREDECESSOR, UPLOAD_PREDECESSOR, NETWORK_PREDECESSOR) or head==origin:
+    if origin not in (CLEANUP_PREDECESSOR, LEDGER_PREDECESSOR, UPLOAD_PREDECESSOR, NETWORK_PREDECESSOR, PR_GATE_PREDECESSOR) or head==origin:
         return False
     parent=git(ROOT,"rev-parse",head+"^",capture=True)
     if parent==CLEANUP_PREDECESSOR:
@@ -112,7 +120,11 @@ def cleanup_upgrade_compatible(old, current):
             return False
         allowed=UPLOAD_FILES
     elif parent==NETWORK_PREDECESSOR:
+        if origin not in (CLEANUP_PREDECESSOR, LEDGER_PREDECESSOR, UPLOAD_PREDECESSOR, NETWORK_PREDECESSOR):
+            return False
         allowed=UPLOAD_FILES
+    elif parent==PR_GATE_PREDECESSOR:
+        allowed=PR_GATE_FILES
     else:
         return False
     changed=set(git(ROOT,"diff","--name-only",parent,head,capture=True).splitlines())
@@ -132,7 +144,7 @@ def adopt(runtime, protocol, check=False):
         if old!=protocol:
             if not cleanup_upgrade_compatible(old,protocol):
                 raise ValueError("Streaming protocol changed; restore original code/device before resume")
-            record={"kind":"windows_cleanup_receipts_upload_recovery_and_network_retry","archive_protocol_commit":old["source_commit"],
+            record={"kind":"windows_cleanup_receipts_upload_recovery_network_retry_and_pr_gate","archive_protocol_commit":old["source_commit"],
                     "execution_commit":protocol["source_commit"],
                     "execution_collector_sha256":protocol["input"]["collector_sha256"]}
             if not check:

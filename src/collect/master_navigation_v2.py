@@ -155,6 +155,17 @@ def repo_collect(repo,a,excluded,root,*,request=None,page_reader=None,source_rea
     if meta.get("fork") or meta.get("archived") or meta.get("disabled") or meta.get("language")!="Python" or not meta.get("has_issues") or meta.get("stargazers_count",0)<a.min_stars or meta.get("size",0)>a.max_size_kb:
         return [],{"repo":repo,"status":"quality_gate","canonical_repo":full}
     dump(root/"repository.json",meta); checkpoint=root/"collection_progress.json"
+    # GitHub now permits disabling Pull Requests independently of Issues.
+    # Only a fresh, live streaming collection with explicit metadata evidence
+    # can be skipped; preserve partial audits/cached pages and frozen PR inputs.
+    if (os.getenv("SWERANK_STREAMING") and meta.get("has_pull_requests") is False
+            and screened_client is None and pr_records is None
+            and not any((root/name).exists() for name in
+                        ("collection_progress.json","pr_audit.jsonl","pr_pages","issues","snapshots","screening_handoff.json"))):
+        print("REPO SKIPPED",full,"pull_requests_disabled",flush=True)
+        return [],{"repo":full,"canonical_repo":full,"status":"pull_requests_disabled",
+                   "stop_reason":"github_metadata_has_pull_requests_false",
+                   "prs_inspected":0,"issues":0,"all_history_complete":False}
     previous=load(checkpoint) if checkpoint.exists() else {}
     rows=previous.get("rows",[]);counts=Counter(previous.get("rejections",{}));inspected=previous.get("prs_inspected",0)
     done=set(previous.get("processed_prs",[]))
