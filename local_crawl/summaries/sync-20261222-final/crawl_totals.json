@@ -1,0 +1,41 @@
+{
+  "updated_at_utc": "2026-12-22T19:31:29.974082+00:00",
+  "status": "COMPLETE",
+  "release_batches_restored": 29,
+  "server_repositories": 2241,
+  "native_case1": 548,
+  "native_case2": 339,
+  "native_selected": 887,
+  "github_primary_native": 439,
+  "local_native": 203,
+  "server_release_native": 245,
+  "case3_known": 1104,
+  "case3_llm_selected": 318,
+  "case3_production_after_exclusions": 283,
+  "case3_teacher_only_after_exclusions": 32,
+  "case3_selected_hops": {
+    "1": 189,
+    "2": 82,
+    "3": 30,
+    "5": 11,
+    "4": 6
+  },
+  "qualified_unique_production": 1170,
+  "qualified_unique_including_teacher": 1202,
+  "source_pool_counts": {
+    "github_primary": 570,
+    "local": 203,
+    "server_releases": 318,
+    "local_or_historical": 79
+  },
+  "primary_raw_unique": 3550,
+  "primary_evaluated": 3538,
+  "local_raw_unique": 1685,
+  "local_evaluated": 1682,
+  "server_raw_unique": 1880,
+  "server_evaluated": 1876,
+  "duplicate_native_copies": [],
+  "case3_already_counted_as_native": [],
+  "verification_errors": [],
+  "scope": "Frozen 29 GitHub Release batches through 2026-12-22 plus latest primary report and completed local crawl. Unreviewed Case 3 issues are not counted as qualified. CPU/CUDA provenance is retained."
+}
