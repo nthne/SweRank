@@ -2,6 +2,7 @@
 import argparse
 from concurrent.futures import ThreadPoolExecutor
 import hashlib
+import http.client
 import io
 import json
 from pathlib import Path,PurePosixPath
@@ -26,7 +27,7 @@ def fetch(url,path,expected=None):
                 for block in iter(lambda:src.read(1024*1024),b''):dst.write(block)
             if expected and sha(temp)!=expected:raise ValueError('Download checksum mismatch')
             temp.replace(path);return path
-        except (OSError,ValueError):
+        except (OSError,ValueError,http.client.IncompleteRead):
             if attempt==4:raise RuntimeError('Download failed; cache is safe to resume') from None
             time.sleep(2**attempt)
 
