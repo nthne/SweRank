@@ -1,0 +1,5 @@
+*.py text eol=lf
+*.md text eol=lf
+*.json text eol=lf
+# Dataset checksums are byte-exact on Windows and Linux.
+final_data/** -text

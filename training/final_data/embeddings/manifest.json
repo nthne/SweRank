@@ -1,0 +1,18 @@
+{
+  "model": "Salesforce/SweRankEmbed-Small",
+  "revision": "745d2a06103a66d3cfa600aa52fc0d3523010daa",
+  "max_tokens": 2048,
+  "prompts": {
+    "query": "Represent this query for searching relevant code: "
+  },
+  "dimension": 768,
+  "dtype": "float32",
+  "normalized": true,
+  "counts": {
+    "missing_cache": 1156085,
+    "function": 369508,
+    "verified_cache": 369794,
+    "issue": 286
+  },
+  "missing_vectors": "Missing rows have null embedding_index; never zero-filled."
+}

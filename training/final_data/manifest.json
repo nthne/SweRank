@@ -1,0 +1,101 @@
+{
+  "status": "ASSEMBLED_WITH_DOCUMENTED_GAPS",
+  "created_at_utc": "2026-12-23T06:03:28.336348+00:00",
+  "schema_version": 2,
+  "local_unique_instances": 1202,
+  "assembled_unique_issues": 1202,
+  "repositories": 636,
+  "case_counts": {
+    "case1_direct": 548,
+    "case3_no_topk_path": 315,
+    "case2_forward": 339
+  },
+  "canonical_navigation_issues": 887,
+  "canonical_hops": {
+    "1": 624,
+    "2": 197,
+    "3": 55,
+    "4": 11
+  },
+  "required_canonical_issues": 887,
+  "canonical_shortfall": 0,
+  "strict_eligible_issues": 2,
+  "strict_case_counts": {
+    "case1_direct": 2
+  },
+  "strict_canonical_navigation_issues": 2,
+  "reviewed_case3_production_auxiliary": 283,
+  "strict_blocker_counts": {
+    "issue_text_cutoff_unverified": 1191,
+    "strict_patch_not_rechecked": 916,
+    "base_snapshot_unavailable": 173,
+    "exact_graph_extractor_unverified": 227,
+    "repository_metadata_missing": 180,
+    "graph_parse_errors": 172
+  },
+  "missing_remote_artifacts": 0,
+  "snapshot_count": 1008,
+  "snapshot_bytes": 6748755137,
+  "graphs": 1177,
+  "embedding_counts": {
+    "missing_cache": 1156085,
+    "function": 369508,
+    "verified_cache": 369794,
+    "issue": 286
+  },
+  "embedding_dimension": 768,
+  "table_rows": {
+    "derived/auxiliary_decisions.parquet": 755,
+    "derived/auxiliary_paths.parquet": 283,
+    "derived/entry_decisions.parquet": 1202,
+    "derived/next_hop_decisions.parquet": 29112,
+    "derived/stop_examples.parquet": 29112,
+    "derived/target_examples.parquet": 20143,
+    "embeddings/index.parquet": 1525879,
+    "raw/file_rankings.parquet": 135374,
+    "raw/functions.parquet": 2946500,
+    "raw/graph_diagnostics.parquet": 1177,
+    "raw/graph_edges.parquet": 2435710,
+    "raw/retrieval_rankings.parquet": 1561446,
+    "raw/unresolved_calls.parquet": 0,
+    "teacher/action_labels.parquet": 31069,
+    "teacher/all_paths.parquet": 49174,
+    "teacher/canonical_paths.parquet": 887,
+    "teacher/case_diagnostics.parquet": 1202,
+    "teacher/distances.parquet": 3020286,
+    "teacher/fixes.parquet": 1202,
+    "teacher/targets.parquet": 1202,
+    "teacher/target_labels.parquet": 20143,
+    "raw/repositories.parquet": 582
+  },
+  "errors": 0,
+  "rejections": 0,
+  "training_readiness": "Full plan not yet satisfied: see README.md and audit/gaps.json; no training performed.",
+  "embedding_coverage_by_family": {
+    "strict": {
+      "issues": 2,
+      "missing_query_vectors": 0,
+      "missing_function_vectors": 0,
+      "issues_with_complete_vectors": 2
+    },
+    "provisional": {
+      "issues": 1202,
+      "missing_query_vectors": 916,
+      "missing_function_vectors": 1155169,
+      "issues_with_complete_vectors": 286
+    }
+  },
+  "qualified_only": true,
+  "qualified_unique_issues": 1202,
+  "production_issues": 1170,
+  "test_path_auxiliary": 32,
+  "selected_hops": {
+    "1": 810,
+    "2": 279,
+    "3": 85,
+    "4": 17,
+    "5": 11
+  },
+  "default_reader_family": "qualified",
+  "scope_note": "Only 548 Case1 + 339 Case2 + 315 LLM-selected Case3, benchmark excluded. No unqualified issues."
+}

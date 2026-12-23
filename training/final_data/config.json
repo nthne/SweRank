@@ -1,0 +1,41 @@
+{
+  "schema_version": 2,
+  "model": "Salesforce/SweRankEmbed-Small",
+  "revision": "745d2a06103a66d3cfa600aa52fc0d3523010daa",
+  "model_max_tokens": 2048,
+  "query_hard_character_cutoff": null,
+  "query_text": "complete frozen title + body; temporal blockers must be cleared",
+  "graph_version": "V2",
+  "main_node_scope": "all production functions; full graph including tests retained separately",
+  "edge_direction": "caller_to_callee",
+  "legal_edge_types": [
+    "callback_flow",
+    "constructed_object_method",
+    "imported_call",
+    "lexical_call",
+    "method_call",
+    "module_call",
+    "property_getter",
+    "self_or_inherited_method",
+    "super_method",
+    "typed_field_or_property_method",
+    "typed_local_method"
+  ],
+  "entry_k": 10,
+  "main_max_edges": 4,
+  "raw_max_edges": 8,
+  "inspection_budget": 10,
+  "search_mode": "single_walk",
+  "mask_visited": "segment",
+  "initial_seen": "top10_seed_pool",
+  "stop_process_reward": 0,
+  "canonical_selection": "best entry rank, shortest length, lexicographic nodes",
+  "seeds": [
+    17,
+    29,
+    43
+  ],
+  "default_views": "strict",
+  "provisional_requires_explicit_opt_in": true,
+  "caveat": "2048-token frozen collector protocol, not the encoder's native 8192-token limit"
+}

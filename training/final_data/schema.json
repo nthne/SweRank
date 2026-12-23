@@ -1,0 +1,857 @@
+{
+  "derived/auxiliary_decisions.parquet": {
+    "role": "auxiliary_observations_train_only",
+    "fields": [
+      {
+        "name": "state_id",
+        "type": "string",
+        "nullable": true
+      },
+      {
+        "name": "issue_id",
+        "type": "string",
+        "nullable": true
+      },
+      {
+        "name": "observation_json",
+        "type": "string",
+        "nullable": true
+      }
+    ]
+  },
+  "derived/auxiliary_paths.parquet": {
+    "role": "teacher_only",
+    "fields": [
+      {
+        "name": "issue_id",
+        "type": "string",
+        "nullable": true
+      },
+      {
+        "name": "nodes_json",
+        "type": "string",
+        "nullable": true
+      },
+      {
+        "name": "hops",
+        "type": "int64",
+        "nullable": true
+      },
+      {
+        "name": "entry_rank",
+        "type": "int64",
+        "nullable": true
+      },
+      {
+        "name": "oracle_only",
+        "type": "bool",
+        "nullable": true
+      },
+      {
+        "name": "main_horizon_compatible",
+        "type": "bool",
+        "nullable": true
+      },
+      {
+        "name": "review_policy",
+        "type": "string",
+        "nullable": true
+      },
+      {
+        "name": "quality_status",
+        "type": "string",
+        "nullable": true
+      },
+      {
+        "name": "reason",
+        "type": "string",
+        "nullable": true
+      }
+    ]
+  },
+  "derived/entry_decisions.parquet": {
+    "role": "observations_only",
+    "fields": [
+      {
+        "name": "state_id",
+        "type": "string",
+        "nullable": true
+      },
+      {
+        "name": "issue_id",
+        "type": "string",
+        "nullable": true
+      },
+      {
+        "name": "observation_json",
+        "type": "string",
+        "nullable": true
+      }
+    ]
+  },
+  "derived/next_hop_decisions.parquet": {
+    "role": "observations_only",
+    "fields": [
+      {
+        "name": "state_id",
+        "type": "string",
+        "nullable": true
+      },
+      {
+        "name": "issue_id",
+        "type": "string",
+        "nullable": true
+      },
+      {
+        "name": "observation_json",
+        "type": "string",
+        "nullable": true
+      }
+    ]
+  },
+  "derived/stop_examples.parquet": {
+    "role": "observations_only",
+    "fields": [
+      {
+        "name": "state_id",
+        "type": "string",
+        "nullable": true
+      },
+      {
+        "name": "issue_id",
+        "type": "string",
+        "nullable": true
+      },
+      {
+        "name": "observation_json",
+        "type": "string",
+        "nullable": true
+      }
+    ]
+  },
+  "derived/target_examples.parquet": {
+    "role": "observations_only",
+    "fields": [
+      {
+        "name": "example_id",
+        "type": "string",
+        "nullable": true
+      },
+      {
+        "name": "issue_id",
+        "type": "string",
+        "nullable": true
+      },
+      {
+        "name": "graph_id",
+        "type": "string",
+        "nullable": true
+      },
+      {
+        "name": "current",
+        "type": "string",
+        "nullable": true
+      }
+    ]
+  },
+  "embeddings/index.parquet": {
+    "role": "raw_input_or_embedding_metadata",
+    "fields": [
+      {
+        "name": "kind",
+        "type": "string",
+        "nullable": true
+      },
+      {
+        "name": "issue_id",
+        "type": "string",
+        "nullable": true
+      },
+      {
+        "name": "graph_id",
+        "type": "string",
+        "nullable": true
+      },
+      {
+        "name": "node_id",
+        "type": "string",
+        "nullable": true
+      },
+      {
+        "name": "embedding_index",
+        "type": "int64",
+        "nullable": true
+      },
+      {
+        "name": "cache_key",
+        "type": "string",
+        "nullable": true
+      },
+      {
+        "name": "status",
+        "type": "string",
+        "nullable": true
+      }
+    ]
+  },
+  "raw/file_rankings.parquet": {
+    "role": "raw_input_or_embedding_metadata",
+    "fields": [
+      {
+        "name": "issue_id",
+        "type": "string",
+        "nullable": true
+      },
+      {
+        "name": "path",
+        "type": "string",
+        "nullable": true
+      },
+      {
+        "name": "rank",
+        "type": "int64",
+        "nullable": true
+      },
+      {
+        "name": "similarity",
+        "type": "double",
+        "nullable": true
+      }
+    ]
+  },
+  "raw/functions.parquet": {
+    "role": "raw_input_or_embedding_metadata",
+    "fields": [
+      {
+        "name": "graph_id",
+        "type": "string",
+        "nullable": true
+      },
+      {
+        "name": "function_id",
+        "type": "string",
+        "nullable": true
+      },
+      {
+        "name": "node_id",
+        "type": "string",
+        "nullable": true
+      },
+      {
+        "name": "repo_id",
+        "type": "string",
+        "nullable": true
+      },
+      {
+        "name": "base_commit",
+        "type": "string",
+        "nullable": true
+      },
+      {
+        "name": "path",
+        "type": "string",
+        "nullable": true
+      },
+      {
+        "name": "module",
+        "type": "string",
+        "nullable": true
+      },
+      {
+        "name": "class_name",
+        "type": "string",
+        "nullable": true
+      },
+      {
+        "name": "qualname",
+        "type": "string",
+        "nullable": true
+      },
+      {
+        "name": "start_line",
+        "type": "int64",
+        "nullable": true
+      },
+      {
+        "name": "end_line",
+        "type": "int64",
+        "nullable": true
+      },
+      {
+        "name": "source_code",
+        "type": "string",
+        "nullable": true
+      },
+      {
+        "name": "source_code_sha256",
+        "type": "string",
+        "nullable": true
+      },
+      {
+        "name": "signature",
+        "type": "string",
+        "nullable": true
+      },
+      {
+        "name": "docstring",
+        "type": "string",
+        "nullable": true
+      },
+      {
+        "name": "is_test",
+        "type": "bool",
+        "nullable": true
+      },
+      {
+        "name": "production_eligible",
+        "type": "bool",
+        "nullable": true
+      },
+      {
+        "name": "base_url",
+        "type": "string",
+        "nullable": true
+      },
+      {
+        "name": "embedding_index",
+        "type": "int64",
+        "nullable": true
+      }
+    ]
+  },
+  "raw/graph_diagnostics.parquet": {
+    "role": "raw_input_or_embedding_metadata",
+    "fields": [
+      {
+        "name": "graph_id",
+        "type": "string",
+        "nullable": true
+      },
+      {
+        "name": "parse_error_count",
+        "type": "int64",
+        "nullable": true
+      },
+      {
+        "name": "unresolved_call_count",
+        "type": "int64",
+        "nullable": true
+      },
+      {
+        "name": "details_available",
+        "type": "bool",
+        "nullable": true
+      },
+      {
+        "name": "statistics_json",
+        "type": "string",
+        "nullable": true
+      }
+    ]
+  },
+  "raw/graph_edges.parquet": {
+    "role": "raw_input_or_embedding_metadata",
+    "fields": [
+      {
+        "name": "graph_id",
+        "type": "string",
+        "nullable": true
+      },
+      {
+        "name": "source",
+        "type": "string",
+        "nullable": true
+      },
+      {
+        "name": "target",
+        "type": "string",
+        "nullable": true
+      },
+      {
+        "name": "edge_type",
+        "type": "string",
+        "nullable": true
+      },
+      {
+        "name": "direction",
+        "type": "string",
+        "nullable": true
+      },
+      {
+        "name": "confidence",
+        "type": "string",
+        "nullable": true
+      },
+      {
+        "name": "resolver",
+        "type": "string",
+        "nullable": true
+      },
+      {
+        "name": "evidence_json",
+        "type": "string",
+        "nullable": true
+      }
+    ]
+  },
+  "raw/repositories.parquet": {
+    "role": "raw_input_or_embedding_metadata",
+    "fields": [
+      {
+        "name": "repo_id",
+        "type": "string",
+        "nullable": true
+      },
+      {
+        "name": "full_name",
+        "type": "string",
+        "nullable": true
+      },
+      {
+        "name": "fork",
+        "type": "bool",
+        "nullable": true
+      },
+      {
+        "name": "parent_repo_id",
+        "type": "string",
+        "nullable": true
+      },
+      {
+        "name": "default_branch",
+        "type": "string",
+        "nullable": true
+      },
+      {
+        "name": "metadata_json",
+        "type": "string",
+        "nullable": true
+      }
+    ]
+  },
+  "raw/retrieval_rankings.parquet": {
+    "role": "raw_input_or_embedding_metadata",
+    "fields": [
+      {
+        "name": "issue_id",
+        "type": "string",
+        "nullable": true
+      },
+      {
+        "name": "graph_id",
+        "type": "string",
+        "nullable": true
+      },
+      {
+        "name": "node_id",
+        "type": "string",
+        "nullable": true
+      },
+      {
+        "name": "rank",
+        "type": "int64",
+        "nullable": true
+      },
+      {
+        "name": "similarity",
+        "type": "double",
+        "nullable": true
+      },
+      {
+        "name": "corpus_size",
+        "type": "int64",
+        "nullable": true
+      }
+    ]
+  },
+  "raw/unresolved_calls.parquet": {
+    "role": "raw_input_or_embedding_metadata",
+    "fields": [
+      {
+        "name": "graph_id",
+        "type": "string",
+        "nullable": true
+      },
+      {
+        "name": "caller",
+        "type": "string",
+        "nullable": true
+      },
+      {
+        "name": "line",
+        "type": "int64",
+        "nullable": true
+      },
+      {
+        "name": "expression",
+        "type": "string",
+        "nullable": true
+      },
+      {
+        "name": "reason",
+        "type": "string",
+        "nullable": true
+      }
+    ]
+  },
+  "teacher/action_labels.parquet": {
+    "role": "teacher_only",
+    "fields": [
+      {
+        "name": "state_id",
+        "type": "string",
+        "nullable": true
+      },
+      {
+        "name": "issue_id",
+        "type": "string",
+        "nullable": true
+      },
+      {
+        "name": "target",
+        "type": "string",
+        "nullable": true
+      },
+      {
+        "name": "labels_json",
+        "type": "string",
+        "nullable": true
+      },
+      {
+        "name": "nav_loss_mask",
+        "type": "bool",
+        "nullable": true
+      },
+      {
+        "name": "sampling_origins_json",
+        "type": "string",
+        "nullable": true
+      },
+      {
+        "name": "auxiliary_only",
+        "type": "bool",
+        "nullable": true
+      }
+    ]
+  },
+  "teacher/all_paths.parquet": {
+    "role": "teacher_only",
+    "fields": [
+      {
+        "name": "issue_id",
+        "type": "string",
+        "nullable": true
+      },
+      {
+        "name": "path_id",
+        "type": "string",
+        "nullable": true
+      },
+      {
+        "name": "nodes_json",
+        "type": "string",
+        "nullable": true
+      },
+      {
+        "name": "edge_types_json",
+        "type": "string",
+        "nullable": true
+      },
+      {
+        "name": "hops",
+        "type": "int64",
+        "nullable": true
+      },
+      {
+        "name": "entry_rank",
+        "type": "int64",
+        "nullable": true
+      },
+      {
+        "name": "target_rank",
+        "type": "int64",
+        "nullable": true
+      },
+      {
+        "name": "production_path",
+        "type": "bool",
+        "nullable": true
+      },
+      {
+        "name": "oracle_only",
+        "type": "bool",
+        "nullable": true
+      },
+      {
+        "name": "canonical_eligible",
+        "type": "bool",
+        "nullable": true
+      },
+      {
+        "name": "shortest_production",
+        "type": "bool",
+        "nullable": true
+      },
+      {
+        "name": "shortest_full_graph",
+        "type": "bool",
+        "nullable": true
+      }
+    ]
+  },
+  "teacher/canonical_paths.parquet": {
+    "role": "teacher_only",
+    "fields": [
+      {
+        "name": "issue_id",
+        "type": "string",
+        "nullable": true
+      },
+      {
+        "name": "path_id",
+        "type": "string",
+        "nullable": true
+      },
+      {
+        "name": "nodes_json",
+        "type": "string",
+        "nullable": true
+      },
+      {
+        "name": "hops",
+        "type": "int64",
+        "nullable": true
+      },
+      {
+        "name": "entry_rank",
+        "type": "int64",
+        "nullable": true
+      },
+      {
+        "name": "target_rank",
+        "type": "int64",
+        "nullable": true
+      }
+    ]
+  },
+  "teacher/case_diagnostics.parquet": {
+    "role": "teacher_only",
+    "fields": [
+      {
+        "name": "issue_id",
+        "type": "string",
+        "nullable": true
+      },
+      {
+        "name": "case",
+        "type": "string",
+        "nullable": true
+      },
+      {
+        "name": "target_rank",
+        "type": "int64",
+        "nullable": true
+      },
+      {
+        "name": "best_ancestor_rank",
+        "type": "int64",
+        "nullable": true
+      },
+      {
+        "name": "nearest_top10_distance",
+        "type": "int64",
+        "nullable": true
+      },
+      {
+        "name": "subtypes_json",
+        "type": "string",
+        "nullable": true
+      },
+      {
+        "name": "seed_distances_json",
+        "type": "string",
+        "nullable": true
+      },
+      {
+        "name": "diagnostics_json",
+        "type": "string",
+        "nullable": true
+      },
+      {
+        "name": "graph_coverage_valid",
+        "type": "bool",
+        "nullable": true
+      }
+    ]
+  },
+  "teacher/distances.parquet": {
+    "role": "teacher_only",
+    "fields": [
+      {
+        "name": "issue_id",
+        "type": "string",
+        "nullable": true
+      },
+      {
+        "name": "graph_id",
+        "type": "string",
+        "nullable": true
+      },
+      {
+        "name": "node_id",
+        "type": "string",
+        "nullable": true
+      },
+      {
+        "name": "distance",
+        "type": "int64",
+        "nullable": true
+      },
+      {
+        "name": "full_graph_distance",
+        "type": "int64",
+        "nullable": true
+      },
+      {
+        "name": "reachable",
+        "type": "bool",
+        "nullable": true
+      },
+      {
+        "name": "within_main_horizon",
+        "type": "bool",
+        "nullable": true
+      },
+      {
+        "name": "shortest_successors_json",
+        "type": "string",
+        "nullable": true
+      }
+    ]
+  },
+  "teacher/fixes.parquet": {
+    "role": "teacher_only",
+    "fields": [
+      {
+        "name": "issue_id",
+        "type": "string",
+        "nullable": true
+      },
+      {
+        "name": "pr_number",
+        "type": "int64",
+        "nullable": true
+      },
+      {
+        "name": "pr_url",
+        "type": "string",
+        "nullable": true
+      },
+      {
+        "name": "base_commit",
+        "type": "string",
+        "nullable": true
+      },
+      {
+        "name": "head_commit",
+        "type": "string",
+        "nullable": true
+      },
+      {
+        "name": "link_evidence",
+        "type": "string",
+        "nullable": true
+      },
+      {
+        "name": "target_before",
+        "type": "string",
+        "nullable": true
+      },
+      {
+        "name": "target_after",
+        "type": "string",
+        "nullable": true
+      },
+      {
+        "name": "target_after_file",
+        "type": "string",
+        "nullable": true
+      },
+      {
+        "name": "patches_json",
+        "type": "string",
+        "nullable": true
+      },
+      {
+        "name": "tests_changed",
+        "type": "bool",
+        "nullable": true
+      },
+      {
+        "name": "strict_patch_rechecked",
+        "type": "bool",
+        "nullable": true
+      },
+      {
+        "name": "bugfix_review",
+        "type": "string",
+        "nullable": true
+      }
+    ]
+  },
+  "teacher/target_labels.parquet": {
+    "role": "teacher_only",
+    "fields": [
+      {
+        "name": "example_id",
+        "type": "string",
+        "nullable": true
+      },
+      {
+        "name": "issue_id",
+        "type": "string",
+        "nullable": true
+      },
+      {
+        "name": "is_target",
+        "type": "bool",
+        "nullable": true
+      },
+      {
+        "name": "oracle_sampled",
+        "type": "bool",
+        "nullable": true
+      }
+    ]
+  },
+  "teacher/targets.parquet": {
+    "role": "teacher_only",
+    "fields": [
+      {
+        "name": "issue_id",
+        "type": "string",
+        "nullable": true
+      },
+      {
+        "name": "graph_id",
+        "type": "string",
+        "nullable": true
+      },
+      {
+        "name": "target",
+        "type": "string",
+        "nullable": true
+      },
+      {
+        "name": "target_rank",
+        "type": "int64",
+        "nullable": true
+      },
+      {
+        "name": "groundtruth",
+        "type": "string",
+        "nullable": true
+      }
+    ]
+  }
+}

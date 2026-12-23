@@ -1,0 +1,14 @@
+{
+  "strict": {
+    "issues": 2,
+    "missing_query_vectors": 0,
+    "missing_function_vectors": 0,
+    "issues_with_complete_vectors": 2
+  },
+  "provisional": {
+    "issues": 1202,
+    "missing_query_vectors": 916,
+    "missing_function_vectors": 1155169,
+    "issues_with_complete_vectors": 286
+  }
+}
