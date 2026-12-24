@@ -127,7 +127,7 @@ def aggregate(root, output, expected=20, baseline=None):
         row.update(raw=len(repo_issues), evaluated=sum(r["valid"] for r in repo_issues),
                    quarantined=sum(bool(r.get("quarantine")) for r in repo_issues),
                    pending=sum(not r["valid"] and not r.get("quarantine") for r in repo_issues), selected=sum(bool(r.get("selection")) and r["valid"] for r in repo_issues))
-    fields_inventory = ["repo_id", "repo", "url", "raw", "evaluated", "pending", "quarantined", "selected", "prs_inspected", "collection_status",
+    fields_inventory = ["repo_id", "repo", "url", "raw", "evaluated", "pending", "quarantined",'ineligible', "selected", "prs_inspected", "collection_status",
                         "collection_stop_reason", "all_history_complete", "evaluation_status", "provenance"]
     with (output / "inventory.csv").open("w", encoding="utf8", newline="") as f:
         w = csv.DictWriter(f, fieldnames=fields_inventory); w.writeheader(); w.writerows(inventory.values())

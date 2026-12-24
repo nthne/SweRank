@@ -46,5 +46,10 @@ class TestSingleRoot(unittest.TestCase):
         pr={"body":"Fixes #123\nCloses other/repo#99\nResolves #456"}
         self.assertEqual(fixing_issues(pr,"owner/repo"),[123,456])
 
+    def test_hidden_template_is_not_a_fix_link(self):
+        pr={"body":"Stop setting MCP content_count.\n<!--\n* resolves: #1234\n-->\nFixes #42"}
+        self.assertEqual(fixing_issues(pr,"getsentry/sentry-python"),[42])
+        self.assertEqual(fixing_issues({"body":"<!-- resolves #1234"},"owner/repo"),[])
+
 if __name__=="__main__":
     unittest.main()

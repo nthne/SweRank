@@ -13,6 +13,7 @@ import os
 import re
 import sys
 import time
+from http.client import IncompleteRead, RemoteDisconnected
 from pathlib import Path
 from urllib.error import HTTPError, URLError
 from urllib.parse import quote
@@ -66,7 +67,7 @@ def api(url, token, *, on_attempt=None):
                 time.sleep(2**attempt)
             else:
                 raise RuntimeError(f"GitHub API {exc.code}: {url}; {body[:250]}") from exc
-        except (URLError, TimeoutError) as exc:
+        except (URLError, TimeoutError, IncompleteRead, RemoteDisconnected) as exc:
             if attempt == 4: raise RuntimeError(f"GitHub network error: {url}: {exc}") from exc
             time.sleep(2**attempt)
 

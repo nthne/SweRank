@@ -51,10 +51,11 @@ def summarize(root,out,expected,selected=None):
     missing=sorted(set(range(expected))-present)
     backlog=[load(p/"backlog_status.json") for p in data["roots"] if (p/"backlog_status.json").exists()]
     quarantined = sum(bool(r.get("quarantine")) for r in data["records"])
-    result.update(backlog_pending=n-len(unique)-quarantined,quarantined_unique=quarantined,missing_shards=missing,benchmark_excluded=data["excluded"],
+    ineligible=sum(bool(r.get('ineligible')) for r in data['records'])
+    result.update(backlog_pending=n-len(unique)-quarantined-ineligible,quarantined_unique=quarantined,ineligible_unique=ineligible,missing_shards=missing,benchmark_excluded=data["excluded"],
                   canonical_selected=sum(bool(r.get("canonical")) and r.get("enumeration_complete",False) for r in unique),
                   selection_materialized=False,selected_unique_issues=None,selected_paths=None,informative_training_issues=None,
-                  status="FAILED" if errors else "PARTIAL" if missing or n!=len(unique)+quarantined or result["incomplete_shards"] else "COMPLETE",
+                  status="FAILED" if errors else "PARTIAL" if missing or n!=len(unique)+quarantined+ineligible or result["incomplete_shards"] else "COMPLETE",
                   backlog_status=backlog)
     if selected:
         selection=load(Path(selected)/"summary.json")

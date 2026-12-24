@@ -16,6 +16,7 @@ from navigation_exclusions import validate_manifest
 from navigation_quarantine import maybe_quarantine, validate_quarantine
 from local_env import load_local_env
 from navigation_scope import excluded_target
+from navigation_source_io import git_run,validated_ineligible
 
 _progress=None
 def track(stage,**details):
@@ -218,7 +219,7 @@ def snapshot(root,sha,dest):
     dest.mkdir(parents=True,exist_ok=True); p=dest/(sha+".tar.gz")
     if not p.exists():
         t=p.with_suffix(".tmp")
-        with t.open("wb") as f:subprocess.run(["git","-C",str(root),"archive","--format=tar.gz",sha],stdout=f,check=True,timeout=300)
+        with t.open("wb") as f:git_run(["git","-C",str(root),"archive","--format=tar.gz",sha],stdout=f,check=True,timeout=900)
         t.replace(p)
     with p.open("rb") as f:checksum=hashlib.file_digest(f,"sha256").hexdigest()
     return {"file":p.name,"sha256":checksum,"bytes":p.stat().st_size,"commit":sha,"format":"git archive; excludes submodule contents"}
@@ -314,7 +315,8 @@ def source_snapshot(row,rd,d,tmp):
                 root=tmp/("snapshot-"+checksum)
                 if not root.exists():
                     root.mkdir()
-                    with tarfile.open(archive) as tar:tar.extractall(root,filter="data")
+                    from navigation_source_io import extract_snapshot
+                    extract_snapshot(archive,root)
                 return root
         # Preserve the invalid manifest as evidence before an exact-SHA recovery.
         (d/"snapshot.json").replace(d/"invalid_snapshot.json")
@@ -371,7 +373,7 @@ def run_backlog(dest,a,pending=None,evaluator=None):
             "backlog_completed":completed,"backlog_remaining":len(initial)-completed,"backlog_failed":0,"failures":[]}
     dump(dest/"backlog_status.json",status)
     model=None;completed_this_attempt=0
-    with tempfile.TemporaryDirectory() as tmp:
+    with tempfile.TemporaryDirectory(ignore_cleanup_errors=True) as tmp:
         for rec in records:
             if getattr(a,"max_new_issues",0) and completed_this_attempt>=a.max_new_issues:break
             row,d=rec["row"],rec["issue_dir"]
@@ -480,6 +482,7 @@ def main():
     p.add_argument("--backlog-only",action="store_true")
     p.add_argument("--pending",help="Frozen inventory pending_issues.jsonl")
     p.add_argument("--max-new-issues",type=int,default=0)
+    p.add_argument("--retry-errors-only",action="store_true",help="Resume failed repositories/issues using the original frozen candidate/configuration")
     p.add_argument("--replay-instance",default="",help="Validation only: evaluate one frozen instance in an isolated output")
     a=p.parse_args(); assert 0<=a.shard_index<a.shard_count and a.raw_depth>=H
     if not a.config_only and not os.getenv("GITHUB_TOKEN"):
@@ -515,6 +518,10 @@ def main():
             if a.max_new_issues and new_issues>=a.max_new_issues:
                 dump(dest/"shard_smoke.json",{"status":"bounded_smoke","new_issues":new_issues});return
             if repo in excluded:continue
+            if a.retry_errors_only:
+                retry_dir=dest/"repos"/repo.replace("/","__")
+                if not ((retry_dir/"repo_error.json").exists() or (retry_dir/"api_deferred.json").exists()
+                        or any((retry_dir/"issues").glob('*/error.json'))):continue
             track("repository",repo=repo,repo_index=repo_index,issue_number=None,instance_id=None)
             rd=dest/"repos"/repo.replace("/","__");rd.mkdir(parents=True,exist_ok=True)
             if a.replay_instance and not (rd/"collection.json").exists():continue
@@ -541,6 +548,8 @@ def main():
                     if validate_result(d,a.embedding_max_tokens)[0]:
                         (d/"error.json").unlink(missing_ok=True)
                         print("RESUMED ISSUE",repo,row["issue_number"],flush=True);continue
+                    if validated_ineligible(d):
+                        print("INELIGIBLE ISSUE",repo,row["issue_number"],"retained source/environment receipt",flush=True);continue
                     if maybe_quarantine(d,a.max_functions):
                         track("issue_quarantined",repo=repo,issue_number=row["issue_number"])
                         print("QUARANTINED ISSUE",repo,row["issue_number"],"corpus_too_large; raw retained",flush=True)
@@ -569,7 +578,7 @@ def main():
                     finally:
                         import gc
                         gc.collect()
-                dump(rd/"complete.json",{**report,"issue_errors":sum(not validate_result(rd/"issues"/r["instance_id"],a.embedding_max_tokens)[0] and not validate_quarantine(rd/"issues"/r["instance_id"],a.max_functions)[0] for r in selected_rows(rows))})
+                dump(rd/"complete.json",{**report,"issue_errors":sum(not validate_result(rd/"issues"/r["instance_id"],a.embedding_max_tokens)[0] and not validate_quarantine(rd/"issues"/r["instance_id"],a.max_functions)[0] and not validated_ineligible(rd/"issues"/r["instance_id"]) for r in selected_rows(rows))})
             except RateLimitDeferred as e:
                 dump(rd/"api_deferred.json",{"repo":repo,"reason":str(e),"timestamp":stamp()})
                 dump(dest/"shard_deferred.json",{"repo":repo,"reason":str(e),"timestamp":stamp(),"status":"incomplete_api_budget"})
@@ -578,7 +587,7 @@ def main():
                 break
             except Exception as e:dump(rd/"repo_error.json",{"repo":repo,"error":str(e)})
         else:
-            errors=list(dest.glob("repos/*/repo_error.json"))+[p for p in dest.glob("repos/*/issues/*/error.json") if not validate_quarantine(p.parent,a.max_functions)[0]]
+            errors=list(dest.glob("repos/*/repo_error.json"))+[p for p in dest.glob("repos/*/issues/*/error.json") if not validate_quarantine(p.parent,a.max_functions)[0] and not validated_ineligible(p.parent)]
             incomplete=any(load(p).get("issue_errors",0) for p in dest.glob("repos/*/complete.json"))
             if not errors and not incomplete:dump(dest/"shard_complete.json",{"timestamp":stamp(),"new_issues":new_issues})
             track("shard_complete" if not errors and not incomplete else "shard_incomplete")

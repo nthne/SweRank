@@ -57,7 +57,9 @@ def single_root(files, before_fn, after_fn):
 
 def fixing_issues(pr, repo):
     result=set()
-    for m in FIXES.finditer(pr.get("body") or ""):
+    # Hidden PR-template examples (e.g. "resolves: #1234") are not issue links.
+    body=re.sub(r"<!--.*?(?:-->|$)","",pr.get("body") or "",flags=re.DOTALL)
+    for m in FIXES.finditer(body):
         if not m.group(1) or m.group(1).lower()==repo.lower():
             result.add(int(m.group(2)))
     return sorted(result)
@@ -114,14 +116,21 @@ def crawl(repo, args, exclusions):
     return results,report
 
 def code_checkout(repo,sha,root):
+    from navigation_source_io import git_run,prepare_windows_checkout
     path=root/repo.replace("/","__")
     if not (path/".git").exists():
-        subprocess.run(["git","clone","-q","--filter=blob:none","--no-checkout",
+        git_run(["git","clone","-q","--filter=blob:none","--no-checkout",
              f"https://github.com/{repo}.git",str(path)],check=True,timeout=450)
-    p=subprocess.run(["git","-C",str(path),"checkout","-q","--force",sha],capture_output=True,timeout=240)
+    try:prepare_windows_checkout(path,sha)
+    except subprocess.CalledProcessError:
+        git_run(["git","-C",str(path),"fetch","-q","origin",sha],check=True,timeout=450)
+        prepare_windows_checkout(path,sha)
+    p=git_run(["git","-C",str(path),"checkout","-q","--force",sha],capture_output=True,timeout=240)
     if p.returncode:
-        subprocess.run(["git","-C",str(path),"fetch","-q","origin",sha],check=True,timeout=450)
-        subprocess.run(["git","-C",str(path),"checkout","-q","--force",sha],check=True,timeout=240)
+        git_run(["git","-C",str(path),"fetch","-q","origin",sha],check=True,timeout=450)
+        retried=git_run(["git","-C",str(path),"checkout","-q","--force",sha],capture_output=True,timeout=240)
+        if retried.returncode:
+            raise RuntimeError('Git checkout failed for '+repo+'@'+sha+': '+retried.stderr.decode('utf8','replace')[:1200])
     return path
 
 def evaluate(rows,args,root):

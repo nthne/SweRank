@@ -124,19 +124,26 @@ def snapshot(root):
         unique.setdefault((r["repo_id"], r["issue_number"]), r)
     values = list(unique.values())
     quarantined={}
+    from navigation_source_io import validated_ineligible
+    ineligible={}
     for path in root.glob("repos/*/issues/*/quarantine.json"):
         if path.parent.name in selected and quarantine_valid(path.parent):
             q=read(path); quarantined[(q["repo_id"],q["issue_number"])]=q
+    for path in root.glob('repos/*/issues/*/ineligible.json'):
+        receipt=validated_ineligible(path.parent)
+        if path.parent.name in selected and receipt:
+            row=read(path.parent/'issue.json');ineligible[(row['repo_id'],row['issue_number'])]=receipt
     state.update(observed_at=now(), accepted_unique=len({(r["repo_id"],r["issue_number"]) for r in accepted}),
                  evaluated_unique=len(values), restored_unique=sum(r["restored"] for r in values),
                  quarantined_unique=len(quarantined),
+                 ineligible_unique=len(ineligible),
                  new_unique=sum(not r["restored"] for r in values),
                  multihop_unique=sum(bool(r.get("multihop_eligible")) for r in values),
                  canonical_selected=sum(bool(r.get("canonical")) and r.get("enumeration_complete",False) for r in values),
                  selected_1_4_hops=sum(bool(r.get("canonical")) and r.get("enumeration_complete",False) for r in values),
-                 pending_unique=max(0,len({(r["repo_id"],r["issue_number"]) for r in accepted})-len(values)-len(quarantined)),
+                 pending_unique=max(0,len({(r["repo_id"],r["issue_number"]) for r in accepted})-len(values)-len(quarantined)-len(ineligible)),
                  prs_inspected=sum(c.get("prs_inspected",c.get("report",{}).get("prs_inspected",0)) for c in reports),
-                 errors=len(list(root.glob("repos/*/repo_error.json")))+sum(not quarantine_valid(p.parent) for p in root.glob("repos/*/issues/*/error.json")))
+                 errors=len(list(root.glob("repos/*/repo_error.json")))+sum(not quarantine_valid(p.parent) and not validated_ineligible(p.parent) for p in root.glob("repos/*/issues/*/error.json")))
     if (root / "backlog_status.json").exists():
         state.update({k:v for k,v in read(root/"backlog_status.json").items() if k.startswith("backlog_")})
     write(root / "progress_snapshot.json", state)
