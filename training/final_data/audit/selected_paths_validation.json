@@ -1,0 +1,18 @@
+{
+  "status": "PASS",
+  "qualified_issues": 1202,
+  "case_counts": {
+    "case1_direct": 548,
+    "case2_forward": 339,
+    "case3_no_topk_path": 315
+  },
+  "scope_counts": {
+    "production": 1170,
+    "test_path_auxiliary": 32
+  },
+  "selected_path_edges_verified": 1726,
+  "function_occurrences_verified": 2948,
+  "full_function_syntax_checked": true,
+  "function_urls_checked": true,
+  "selected_paths_sha256": "ebf73a748ab88f9912aeeafc4e5b7fb175223ab008fbb9adf8d580bb0c5c09b1"
+}

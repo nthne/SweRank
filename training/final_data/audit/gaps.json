@@ -1,0 +1,25 @@
+{
+  "canonical_quota": {
+    "required": 887,
+    "available": 887,
+    "shortfall": 0
+  },
+  "blockers": {
+    "issue_text_cutoff_unverified": 1191,
+    "strict_patch_not_rechecked": 916,
+    "base_snapshot_unavailable": 173,
+    "exact_graph_extractor_unverified": 227,
+    "repository_metadata_missing": 180,
+    "graph_parse_errors": 172
+  },
+  "missing_remote_artifacts": 0,
+  "missing_embeddings": 1156085,
+  "unavailable_entities": [
+    "per-call unresolved resolver logs",
+    "manual semantic audit of all C1/C2 paths",
+    "verified pre-cutoff text for temporally risky issues",
+    "on-policy learned rollouts and DAgger states",
+    "expanded-pool RESTART rollouts"
+  ],
+  "note": "Rejected/no-incoming C3 paths do not imply negative target labels. Audit C3-G before trusting unreachable negatives."
+}

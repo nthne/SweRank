@@ -1,0 +1,19 @@
+{
+  "status": "PASS",
+  "unique_issues": 1202,
+  "functions": 2946500,
+  "canonical_paths": 887,
+  "decision_states": 31069,
+  "candidate_rewards_checked": 67507,
+  "repo_disjoint": true,
+  "full_rankings": true,
+  "case3_strict_reachability_checked": true,
+  "teacher_feature_separation": true,
+  "checksummed_files": 2914,
+  "cached_vector_ranking_pairs_checked": 3138,
+  "case_counts": {
+    "case1_direct": 548,
+    "case3_no_topk_path": 315,
+    "case2_forward": 339
+  }
+}

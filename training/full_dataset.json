@@ -1,0 +1,10 @@
+{
+  "repository": "nthne/SweRank",
+  "tag": "qualified-1202-20261223",
+  "inventory_sha256": "39f0f479056258090aef4e4c1b72570166b4eefc9b777237e63e27230885c750",
+  "qualified_issues": 1202,
+  "production_issues": 1170,
+  "test_path_auxiliary": 32,
+  "full_source_bytes": 8997668496,
+  "publication_gate": "Full download is allowed only when the Release contains matching READY.json."
+}

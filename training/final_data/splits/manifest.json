@@ -1,0 +1,27 @@
+{
+  "seed": 17,
+  "group_counts": {
+    "train": 446,
+    "val": 95,
+    "test": 95
+  },
+  "case_counts": {
+    "train": {
+      "case2_forward": 236,
+      "case3_no_topk_path": 219,
+      "case1_direct": 426
+    },
+    "val": {
+      "case1_direct": 59,
+      "case2_forward": 52,
+      "case3_no_topk_path": 48
+    },
+    "test": {
+      "case3_no_topk_path": 48,
+      "case1_direct": 63,
+      "case2_forward": 51
+    }
+  },
+  "grouping": "stable repo ID + known parent + exact production-source fingerprints (>=10 functions)",
+  "near_duplicate_audit": "Exact duplicates grouped; approximate repository similarity has not been audited."
+}
