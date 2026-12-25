@@ -1,21 +1,44 @@
 """Download the pinned full dataset only after the Release has a READY receipt."""
 import argparse
 from concurrent.futures import ThreadPoolExecutor
+import errno
 import hashlib
 import http.client
 import io
 import json
 from pathlib import Path,PurePosixPath
 import re
+import shutil
 import tarfile
 import time
 import urllib.error
 import urllib.request
 
 HERE=Path(__file__).resolve().parent
+FATAL_ERRNOS={errno.ENOSPC,errno.EDQUOT,errno.EROFS,errno.EACCES,errno.EPERM}
 
 def sha(path):
     with Path(path).open('rb') as f:return hashlib.file_digest(f,'sha256').hexdigest()
+
+def ensure_free_space(path,needed_bytes,label):
+    if needed_bytes<=0:return
+    target=Path(path).resolve()
+    while not target.exists() and target!=target.parent:target=target.parent
+    free=shutil.disk_usage(target).free
+    if free<needed_bytes:
+        raise RuntimeError(
+            f'Insufficient free disk space for {label} at {target}: '
+            f'need {needed_bytes/1e9:.2f} GB, have {free/1e9:.2f} GB. '
+            'Free space or pass --cache/--output on another drive.'
+        )
+
+def is_verified_output(output,inventory):
+    for name,row in inventory.items():
+        parts=PurePosixPath(name).parts
+        if parts[0]!='final_data':return False
+        target=output.joinpath(*parts[1:])
+        if not target.is_file() or target.is_symlink() or target.stat().st_size!=row['bytes']:return False
+    return True
 
 def fetch(url,path,expected=None):
     if path.exists() and expected and sha(path)==expected:return path
@@ -27,8 +50,13 @@ def fetch(url,path,expected=None):
                 for block in iter(lambda:src.read(1024*1024),b''):dst.write(block)
             if expected and sha(temp)!=expected:raise ValueError('Download checksum mismatch')
             temp.replace(path);return path
-        except (OSError,ValueError,http.client.IncompleteRead):
-            if attempt==4:raise RuntimeError('Download failed; cache is safe to resume') from None
+        except (OSError,ValueError,http.client.IncompleteRead) as exc:
+            if isinstance(exc,OSError) and exc.errno in FATAL_ERRNOS:
+                temp.unlink(missing_ok=True)
+                raise RuntimeError(f'Download aborted for {path.name}: {exc}') from exc
+            if attempt==4:
+                temp.unlink(missing_ok=True)
+                raise RuntimeError(f'Download failed for {path.name} ({type(exc).__name__}: {exc}); cache is safe to resume') from exc
             time.sleep(2**attempt)
 
 class Joined(io.RawIOBase):
@@ -60,9 +88,20 @@ def main():
     inventory={r['path']:r for r in json.loads(inventory_path.read_text(encoding='utf8'))}
     for part in manifest['parts']:
         if not re.fullmatch(r'dataset\.tar\.gz\.part[0-9]+',part['name']):raise ValueError('Invalid part name')
+    output=a.output.resolve()
+    if output.exists() and is_verified_output(output,inventory):
+        print(f'Output directory already contains all {len(inventory)} files with expected sizes at {output}; run validate_final_data.py --hashes to verify SHA256.')
+        return
+    missing_bytes=sum(int(r.get('bytes',16*1024**2)) for r in manifest['parts'] if not (a.cache/r['name']).exists())
+    if missing_bytes:
+        ensure_free_space(a.cache,missing_bytes+64*1024**2,'archive part cache')
+    output.mkdir(parents=True,exist_ok=True)
+    missing_extract_bytes=sum(int(r['bytes']) for name,r in inventory.items() if not output.joinpath(*PurePosixPath(name).parts[1:]).exists())
+    if missing_extract_bytes:
+        ensure_free_space(output,missing_extract_bytes+64*1024**2,'dataset extraction')
     with ThreadPoolExecutor(max_workers=a.workers) as pool:
         list(pool.map(lambda r:fetch(base+r['name'],a.cache/r['name'],r['sha256']),manifest['parts']))
-    output=a.output.resolve();output.mkdir(parents=True,exist_ok=True);seen=set()
+    seen=set()
     with Joined(a.cache/r['name'] for r in manifest['parts']) as raw,io.BufferedReader(raw) as stream,tarfile.open(fileobj=stream,mode='r|gz') as archive:
         for member in archive:
             name=PurePosixPath(member.name)
