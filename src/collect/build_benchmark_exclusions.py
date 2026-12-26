@@ -101,18 +101,41 @@ def collect_manifest(datasets=BENCHMARKS, extras=(), revisions=None):
             "policy": "fail_closed_repository_level_exclusion"}
 
 
-def resolve_identities(manifest, request=None):
+def resolve_identities(manifest, request=None, known_manifests=()):
     import os
     from sample_sweloc import api
     request = request or api
-    identities = {}
-    for name in manifest["excluded_repos"]:
-        meta = request("/repos/" + name, os.getenv("GITHUB_TOKEN", ""))
+    # Only previously resolved, explicitly supplied manifests can attest a missing repo.
+    known = {}
+    for prior in known_manifests:
+        from navigation_exclusions import require_resolved
+        require_resolved(prior)
+        for row in prior["repository_identities"]:
+            for alias in [row["full_name"], *row.get("aliases", [])]:
+                known.setdefault(canonical(alias), {})[str(row["id"])] = row
+    identities, unavailable = {}, []
+
+    def add(meta, name, aliases=()):
         rid = str(meta["id"])
         row = identities.setdefault(rid, {"id": meta["id"], "full_name": meta["full_name"].lower(), "aliases": []})
-        row["aliases"].append(name)
+        row["aliases"] = sorted(set(row["aliases"]) | {name, meta["full_name"].lower(), *aliases})
+
+    for name in manifest["excluded_repos"]:
+        try:
+            meta = request("/repos/" + name, os.getenv("GITHUB_TOKEN", ""))
+        except RuntimeError as exc:
+            # Never ignore auth, rate limit, transient, or unresolved-name failures.
+            if not re.match(r"^GitHub API (404|410):", str(exc)) or not known.get(name):
+                raise
+            for row in known[name].values():
+                add(row, name, row.get("aliases", []))
+            unavailable.append({"name": name, "repository_ids": sorted(known[name]),
+                                "reason": "unavailable_previously_resolved"})
+            continue
+        add(meta, name)
     return {**manifest, "repository_identities": list(identities.values()),
-            "excluded_repo_ids": sorted(identities), "identities_resolved": True}
+            "excluded_repo_ids": sorted(identities), "identities_resolved": True,
+            "unavailable_previously_resolved": unavailable}
 
 
 def main():
@@ -122,10 +145,13 @@ def main():
     parser.add_argument("--output", required=True)
     parser.add_argument("--revisions", help="JSON mapping benchmark dataset names to pinned revisions")
     parser.add_argument("--resolve-identities", action="store_true", help="Require every benchmark repo to resolve to a GitHub ID")
+    parser.add_argument("--known-identities", action="append", default=[], help="Previously resolved manifest for unavailable repositories")
     args = parser.parse_args()
     revisions = json.loads(Path(args.revisions).read_text(encoding="utf8")) if args.revisions else None
     manifest = collect_manifest(tuple(args.dataset) if args.dataset else BENCHMARKS, args.extra, revisions)
-    if args.resolve_identities:manifest = resolve_identities(manifest)
+    if args.resolve_identities:
+        known = [json.loads(Path(p).read_text(encoding="utf8")) for p in args.known_identities]
+        manifest = resolve_identities(manifest, known_manifests=known)
     path = Path(args.output)
     path.parent.mkdir(parents=True, exist_ok=True)
     path.write_text(json.dumps(manifest, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")

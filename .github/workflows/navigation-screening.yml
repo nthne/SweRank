@@ -30,7 +30,7 @@ on:
         default: ''
         description: Optional reviewed repository-ID list under manifests
   push:
-    branches: [feature/navigation-yield-screening]
+    branches: [feature/navigation-yield-screening, setup/expansion-002-1000]
     paths: ['manifests/navigation-screening-operations/request.json']
 permissions:
   contents: read
@@ -133,7 +133,7 @@ jobs:
         uses: actions/download-artifact@v4
         with:
           name: master-input
-          run-id: ${{ steps.request.outputs.baseline_run }}
+          run-id: ${{ github.ref_name == 'setup/expansion-002-1000' && '48825074372' || steps.request.outputs.baseline_run }}
           github-token: ${{ github.token }}
           path: baseline-input
       - if: steps.request.outputs.source_run != '0'
@@ -150,6 +150,27 @@ jobs:
           run-id: ${{ steps.request.outputs.discovery_run }}
           github-token: ${{ github.token }}
           path: screening-input
+      - if: github.ref_name == 'setup/expansion-002-1000' && steps.request.outputs.source_run == '0'
+        uses: actions/download-artifact@v4
+        with:
+          name: expansion-002-combined-1400
+          run-id: 48973816732
+          github-token: ${{ github.token }}
+          path: expansion-002
+      - name: Validate expansion manifest independently
+        if: github.ref_name == 'setup/expansion-002-1000' && steps.request.outputs.source_run == '0'
+        run: |
+          PYTHONPATH=src/collect python - <<'PY'
+          import json
+          from pathlib import Path
+          from screening_common import inputs
+          p=Path('expansion-002')
+          rows, excluded, ids, names, provenance, report=inputs(p,'baseline','48825601320')
+          assert report['status']=='COMPLETE' and report['selected_unique_issues']==439
+          assert len(rows)==1400
+          assert not any(str(r['repo_id']) in ids or r['repo'] in names or excluded.matches(r['repo_id'],r['repo']) for r in rows)
+          print(json.dumps(provenance))
+          PY
       - run: pip install 'datasets>=3,<5' 'huggingface_hub>=0.25,<2'
       - name: Refresh pinned benchmark sources and identities
         env:
@@ -158,20 +179,23 @@ jobs:
           python - <<'PY'
           import json
           from pathlib import Path
-          p=Path('screening-input/exclusions.json') if Path('screening-input').exists() else Path('manifests/navigation-expansion-001/exclusions.json')
+          p=Path('screening-input/exclusions.json') if Path('screening-input').exists() else Path('expansion-002/exclusions.json') if Path('expansion-002').exists() else Path('manifests/navigation-expansion-001/exclusions.json')
           m=json.load(p.open())
           json.dump({s['dataset']:s['revision'] for s in m['sources'] if 'dataset' in s},open('screening-revisions.json','w'))
           PY
           EXTRA=manifests/navigation-expansion-001/exclusions.json
+          if [ -f expansion-002/exclusions.json ]; then EXTRA=expansion-002/exclusions.json; fi
           if [ -f screening-input/exclusions.json ]; then EXTRA=screening-input/exclusions.json; fi
           MORE=()
           if [ -f baseline-input/exclusions.json ]; then MORE=(--extra baseline-input/exclusions.json); fi
-          python src/collect/build_benchmark_exclusions.py --revisions screening-revisions.json --extra "$EXTRA" "${MORE[@]}" --resolve-identities --output exclusions.current.json
+          KNOWN=()
+          if [ -f screening-input/exclusions.json ]; then KNOWN=(--known-identities screening-input/exclusions.json); fi
+          python src/collect/build_benchmark_exclusions.py --revisions screening-revisions.json --extra "$EXTRA" "${MORE[@]}" "${KNOWN[@]}" --resolve-identities --output exclusions.current.json
           python - <<'PY'
           import json
           from pathlib import Path
           current=json.load(open('exclusions.current.json'))
-          files=[Path('screening-input/exclusions.json'),Path('manifests/navigation-expansion-001/exclusions.json'),Path('baseline-input/exclusions.json')]
+          files=[Path('expansion-002/exclusions.json'),Path('screening-input/exclusions.json'),Path('manifests/navigation-expansion-001/exclusions.json'),Path('baseline-input/exclusions.json')]
           manifests=[current]+[json.load(p.open()) for p in files if p.exists()]
           current['excluded_repo_ids']=sorted({str(i) for m in manifests for i in m.get('excluded_repo_ids',[])})
           current['excluded_repos']=sorted({r for m in manifests for r in m['excluded_repos']})
@@ -189,12 +213,20 @@ jobs:
           SESSION: ${{ steps.request.outputs.session }}
         run: |
           if [ ! -d screening-input ]; then
-            python src/collect/prepare_screening_input.py --input manifests/navigation-expansion-001 --baseline baseline --revision baseline-input/model_revision.txt --exclusions exclusions.current.json --output screening-input --baseline-run "$BASELINE_RUN" --session "$SESSION"
+            SOURCE=manifests/navigation-expansion-001
+            if [ -d expansion-002 ]; then SOURCE=expansion-002; fi
+            python src/collect/prepare_screening_input.py --input "$SOURCE" --baseline baseline --revision baseline-input/model_revision.txt --exclusions exclusions.current.json --output screening-input --baseline-run "$BASELINE_RUN" --session "$SESSION"
           fi
           python - <<'PY'
           import json,os
           old=json.load(open('screening-input/exclusions.json'));new=json.load(open('exclusions.current.json'))
           assert set(map(str,new['excluded_repo_ids']))<=set(map(str,old['excluded_repo_ids'])), 'Benchmark identity set expanded; audit a new screening session'
+          if os.environ['SESSION']=='screening-expansion-002':
+              import sys
+              sys.path.insert(0,'src/collect')
+              from screening_common import inputs
+              rows,excluded,ids,names,_,report=inputs('screening-input/candidates','screening-input/baseline',os.environ['BASELINE_RUN'],'screening-input/exclusions.json')
+              assert not any(excluded.matches(r['repo_id'],r['repo']) or str(r['repo_id']) in ids or r['repo'] in names for r in rows)
           s=json.load(open('screening-input/session.json'))
           assert s['baseline_run']==os.environ['BASELINE_RUN'] and s['session']==os.environ['SESSION'], 'Frozen session mismatch'
           PY
