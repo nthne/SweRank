@@ -1,0 +1,1156 @@
+{
+  "maintenance": {
+    "archive_protocol_commit": "8568f8a832384747490173c9689a616d56722d24",
+    "execution_collector_sha256": "48dcd8bb00e0ccc36423ab2648387b4eecd309760ae2a52c5ead4be72b1e9728",
+    "execution_commit": "68d1c3fed8a46abdad6fd169abaad62305b3e010",
+    "kind": "windows_cleanup_receipts_upload_recovery_network_retry_and_pr_gate"
+  },
+  "protocol": {
+    "embedding_device": "cuda",
+    "embedding_dtype": "float32",
+    "input": {
+      "candidates_sha256": "8910202548ab271de716df01cdf90eb5a429fc86487f5f7b9aa85fd457d1dd0a",
+      "collector_sha256": "269de150992ef4fa8e802e5a85ad934ee1bf931a8ad8d2b5abacb8fc1ae7e6b4",
+      "config": {
+        "archive_part_mib": 48,
+        "branch": "main",
+        "candidate_count": 5000,
+        "embedding_max_tokens": 2048,
+        "max_functions": 15000,
+        "max_issues_per_repo": 10,
+        "max_prs": 200,
+        "max_size_kb": 150000,
+        "min_stars": 100,
+        "model_revision": "745d2a06103a66d3cfa600aa52fc0d3523010daa",
+        "path_safety_limit": 0,
+        "pr_pages": 20,
+        "raw_depth": 8,
+        "remote": "origin",
+        "repository": "nthne/SweRank",
+        "shard_count": 20
+      },
+      "exclusions_sha256": "61f246da4c9dee124ab47dde4850a849f0b88c3a911237b2a346582d07fd1fe8",
+      "graph_sha256": "2c80937e2cb6bef3629498a63b0433c75e009112088eec716b7eec46d0030424"
+    },
+    "legacy": {
+      "candidates_sha256": "8910202548ab271de716df01cdf90eb5a429fc86487f5f7b9aa85fd457d1dd0a",
+      "collector_sha256": "7650446ec922c5242ad31de67417ba8810c75a2d7947841446007a3b1118bc10",
+      "config": {
+        "archive_part_mib": 48,
+        "branch": "main",
+        "candidate_count": 5000,
+        "embedding_max_tokens": 2048,
+        "max_functions": 15000,
+        "max_issues_per_repo": 10,
+        "max_prs": 200,
+        "max_size_kb": 150000,
+        "min_stars": 100,
+        "model_revision": "745d2a06103a66d3cfa600aa52fc0d3523010daa",
+        "path_safety_limit": 0,
+        "pr_pages": 20,
+        "raw_depth": 8,
+        "remote": "origin",
+        "repository": "nthne/SweRank",
+        "shard_count": 20
+      },
+      "exclusions_sha256": "61f246da4c9dee124ab47dde4850a849f0b88c3a911237b2a346582d07fd1fe8",
+      "graph_sha256": "2c80937e2cb6bef3629498a63b0433c75e009112088eec716b7eec46d0030424"
+    },
+    "legacy_results": "validated existing CPU results preserved; new results tagged by device",
+    "navigation_graph_sha256": "3ac07608a85c1a44d0e0218884c735ec50a027e482ce0512a046f1880a08c6c5",
+    "schema": "school-stream-v1",
+    "source_commit": "8568f8a832384747490173c9689a616d56722d24",
+    "tf32": false,
+    "torch_version": "2.7.1+cu128"
+  },
+  "run_id": "stream5000-20261214T134805Z",
+  "schema": "school-stream-v1",
+  "shards": [
+    {
+      "complete": true,
+      "config": {
+        "backlog_only": false,
+        "candidate_digest": "94002bd8aa32d5a0f81eb933f84144435d8047d73aed68203f5cde94744defb6",
+        "config_only": true,
+        "embedding_max_tokens": 2048,
+        "exclusions": "C:\\code_loc\\crawl_data\\SweRank\\server_crawl_5000\\exclusions.json",
+        "goal_multihop_issues": 1000,
+        "goal_selected_unique_issues": 1000,
+        "graph_sha256": "2c80937e2cb6bef3629498a63b0433c75e009112088eec716b7eec46d0030424",
+        "max_functions": 15000,
+        "max_issues_per_repo": 10,
+        "max_new_issues": 0,
+        "max_prs": 200,
+        "max_size_kb": 150000,
+        "min_stars": 100,
+        "model": "Salesforce/SweRankEmbed-Small",
+        "model_revision": "745d2a06103a66d3cfa600aa52fc0d3523010daa",
+        "output": "C:\\code_loc\\crawl_data\\SweRank\\server_crawl_5000\\runtime\\raw\\master-shard-0",
+        "path_safety_limit": 0,
+        "pending": null,
+        "pr_pages": 20,
+        "protocol": "typed-v2-full-source-v1",
+        "raw_depth": 8,
+        "replay_instance": "",
+        "repos_file": "C:\\code_loc\\crawl_data\\SweRank\\server_crawl_5000\\repositories.txt",
+        "schema": "master-v2",
+        "selection_max_hops": 4,
+        "selection_min_hops": 1,
+        "shard_count": 20,
+        "shard_index": 0
+      },
+      "index": 0
+    },
+    {
+      "complete": false,
+      "config": {
+        "backlog_only": false,
+        "candidate_digest": "94002bd8aa32d5a0f81eb933f84144435d8047d73aed68203f5cde94744defb6",
+        "config_only": false,
+        "embedding_max_tokens": 2048,
+        "exclusions": "C:\\code_loc\\crawl_data\\SweRank\\server_crawl_5000\\exclusions.json",
+        "goal_multihop_issues": 1000,
+        "goal_selected_unique_issues": 1000,
+        "graph_sha256": "2c80937e2cb6bef3629498a63b0433c75e009112088eec716b7eec46d0030424",
+        "max_functions": 15000,
+        "max_issues_per_repo": 10,
+        "max_new_issues": 0,
+        "max_prs": 200,
+        "max_size_kb": 150000,
+        "min_stars": 100,
+        "model": "Salesforce/SweRankEmbed-Small",
+        "model_revision": "745d2a06103a66d3cfa600aa52fc0d3523010daa",
+        "output": "C:\\code_loc\\crawl_data\\SweRank\\server_crawl_5000\\runtime\\raw\\master-shard-1",
+        "path_safety_limit": 0,
+        "pending": null,
+        "pr_pages": 20,
+        "protocol": "typed-v2-full-source-v1",
+        "raw_depth": 8,
+        "replay_instance": "",
+        "repos_file": "C:\\code_loc\\crawl_data\\SweRank\\server_crawl_5000\\repositories.txt",
+        "schema": "master-v2",
+        "selection_max_hops": 4,
+        "selection_min_hops": 1,
+        "shard_count": 20,
+        "shard_index": 1
+      },
+      "index": 1
+    },
+    {
+      "complete": false,
+      "config": {
+        "backlog_only": false,
+        "candidate_digest": "94002bd8aa32d5a0f81eb933f84144435d8047d73aed68203f5cde94744defb6",
+        "config_only": false,
+        "embedding_max_tokens": 2048,
+        "exclusions": "C:\\code_loc\\crawl_data\\SweRank\\server_crawl_5000\\exclusions.json",
+        "goal_multihop_issues": 1000,
+        "goal_selected_unique_issues": 1000,
+        "graph_sha256": "2c80937e2cb6bef3629498a63b0433c75e009112088eec716b7eec46d0030424",
+        "max_functions": 15000,
+        "max_issues_per_repo": 10,
+        "max_new_issues": 0,
+        "max_prs": 200,
+        "max_size_kb": 150000,
+        "min_stars": 100,
+        "model": "Salesforce/SweRankEmbed-Small",
+        "model_revision": "745d2a06103a66d3cfa600aa52fc0d3523010daa",
+        "output": "C:\\code_loc\\crawl_data\\SweRank\\server_crawl_5000\\runtime\\raw\\master-shard-2",
+        "path_safety_limit": 0,
+        "pending": null,
+        "pr_pages": 20,
+        "protocol": "typed-v2-full-source-v1",
+        "raw_depth": 8,
+        "replay_instance": "",
+        "repos_file": "C:\\code_loc\\crawl_data\\SweRank\\server_crawl_5000\\repositories.txt",
+        "schema": "master-v2",
+        "selection_max_hops": 4,
+        "selection_min_hops": 1,
+        "shard_count": 20,
+        "shard_index": 2
+      },
+      "index": 2
+    },
+    {
+      "complete": true,
+      "config": {
+        "backlog_only": false,
+        "candidate_digest": "94002bd8aa32d5a0f81eb933f84144435d8047d73aed68203f5cde94744defb6",
+        "config_only": true,
+        "embedding_max_tokens": 2048,
+        "exclusions": "C:\\code_loc\\crawl_data\\SweRank\\server_crawl_5000\\exclusions.json",
+        "goal_multihop_issues": 1000,
+        "goal_selected_unique_issues": 1000,
+        "graph_sha256": "2c80937e2cb6bef3629498a63b0433c75e009112088eec716b7eec46d0030424",
+        "max_functions": 15000,
+        "max_issues_per_repo": 10,
+        "max_new_issues": 0,
+        "max_prs": 200,
+        "max_size_kb": 150000,
+        "min_stars": 100,
+        "model": "Salesforce/SweRankEmbed-Small",
+        "model_revision": "745d2a06103a66d3cfa600aa52fc0d3523010daa",
+        "output": "C:\\code_loc\\crawl_data\\SweRank\\server_crawl_5000\\runtime\\raw\\master-shard-3",
+        "path_safety_limit": 0,
+        "pending": null,
+        "pr_pages": 20,
+        "protocol": "typed-v2-full-source-v1",
+        "raw_depth": 8,
+        "replay_instance": "",
+        "repos_file": "C:\\code_loc\\crawl_data\\SweRank\\server_crawl_5000\\repositories.txt",
+        "schema": "master-v2",
+        "selection_max_hops": 4,
+        "selection_min_hops": 1,
+        "shard_count": 20,
+        "shard_index": 3
+      },
+      "index": 3
+    },
+    {
+      "complete": true,
+      "config": {
+        "backlog_only": false,
+        "candidate_digest": "94002bd8aa32d5a0f81eb933f84144435d8047d73aed68203f5cde94744defb6",
+        "config_only": false,
+        "embedding_max_tokens": 2048,
+        "exclusions": "C:\\code_loc\\crawl_data\\SweRank\\server_crawl_5000\\exclusions.json",
+        "goal_multihop_issues": 1000,
+        "goal_selected_unique_issues": 1000,
+        "graph_sha256": "2c80937e2cb6bef3629498a63b0433c75e009112088eec716b7eec46d0030424",
+        "max_functions": 15000,
+        "max_issues_per_repo": 10,
+        "max_new_issues": 0,
+        "max_prs": 200,
+        "max_size_kb": 150000,
+        "min_stars": 100,
+        "model": "Salesforce/SweRankEmbed-Small",
+        "model_revision": "745d2a06103a66d3cfa600aa52fc0d3523010daa",
+        "output": "C:\\code_loc\\crawl_data\\SweRank\\server_crawl_5000\\runtime\\raw\\master-shard-4",
+        "path_safety_limit": 0,
+        "pending": null,
+        "pr_pages": 20,
+        "protocol": "typed-v2-full-source-v1",
+        "raw_depth": 8,
+        "replay_instance": "",
+        "repos_file": "C:\\code_loc\\crawl_data\\SweRank\\server_crawl_5000\\repositories.txt",
+        "schema": "master-v2",
+        "selection_max_hops": 4,
+        "selection_min_hops": 1,
+        "shard_count": 20,
+        "shard_index": 4
+      },
+      "index": 4
+    },
+    {
+      "complete": false,
+      "config": {
+        "backlog_only": false,
+        "candidate_digest": "94002bd8aa32d5a0f81eb933f84144435d8047d73aed68203f5cde94744defb6",
+        "config_only": false,
+        "embedding_max_tokens": 2048,
+        "exclusions": "C:\\code_loc\\crawl_data\\SweRank\\server_crawl_5000\\exclusions.json",
+        "goal_multihop_issues": 1000,
+        "goal_selected_unique_issues": 1000,
+        "graph_sha256": "2c80937e2cb6bef3629498a63b0433c75e009112088eec716b7eec46d0030424",
+        "max_functions": 15000,
+        "max_issues_per_repo": 10,
+        "max_new_issues": 0,
+        "max_prs": 200,
+        "max_size_kb": 150000,
+        "min_stars": 100,
+        "model": "Salesforce/SweRankEmbed-Small",
+        "model_revision": "745d2a06103a66d3cfa600aa52fc0d3523010daa",
+        "output": "C:\\code_loc\\crawl_data\\SweRank\\server_crawl_5000\\runtime\\raw\\master-shard-5",
+        "path_safety_limit": 0,
+        "pending": null,
+        "pr_pages": 20,
+        "protocol": "typed-v2-full-source-v1",
+        "raw_depth": 8,
+        "replay_instance": "",
+        "repos_file": "C:\\code_loc\\crawl_data\\SweRank\\server_crawl_5000\\repositories.txt",
+        "schema": "master-v2",
+        "selection_max_hops": 4,
+        "selection_min_hops": 1,
+        "shard_count": 20,
+        "shard_index": 5
+      },
+      "index": 5
+    },
+    {
+      "complete": true,
+      "config": {
+        "backlog_only": false,
+        "candidate_digest": "94002bd8aa32d5a0f81eb933f84144435d8047d73aed68203f5cde94744defb6",
+        "config_only": false,
+        "embedding_max_tokens": 2048,
+        "exclusions": "C:\\code_loc\\crawl_data\\SweRank\\server_crawl_5000\\exclusions.json",
+        "goal_multihop_issues": 1000,
+        "goal_selected_unique_issues": 1000,
+        "graph_sha256": "2c80937e2cb6bef3629498a63b0433c75e009112088eec716b7eec46d0030424",
+        "max_functions": 15000,
+        "max_issues_per_repo": 10,
+        "max_new_issues": 0,
+        "max_prs": 200,
+        "max_size_kb": 150000,
+        "min_stars": 100,
+        "model": "Salesforce/SweRankEmbed-Small",
+        "model_revision": "745d2a06103a66d3cfa600aa52fc0d3523010daa",
+        "output": "C:\\code_loc\\crawl_data\\SweRank\\server_crawl_5000\\runtime\\raw\\master-shard-6",
+        "path_safety_limit": 0,
+        "pending": null,
+        "pr_pages": 20,
+        "protocol": "typed-v2-full-source-v1",
+        "raw_depth": 8,
+        "replay_instance": "",
+        "repos_file": "C:\\code_loc\\crawl_data\\SweRank\\server_crawl_5000\\repositories.txt",
+        "schema": "master-v2",
+        "selection_max_hops": 4,
+        "selection_min_hops": 1,
+        "shard_count": 20,
+        "shard_index": 6
+      },
+      "index": 6
+    },
+    {
+      "complete": false,
+      "config": {
+        "backlog_only": false,
+        "candidate_digest": "94002bd8aa32d5a0f81eb933f84144435d8047d73aed68203f5cde94744defb6",
+        "config_only": false,
+        "embedding_max_tokens": 2048,
+        "exclusions": "C:\\code_loc\\crawl_data\\SweRank\\server_crawl_5000\\exclusions.json",
+        "goal_multihop_issues": 1000,
+        "goal_selected_unique_issues": 1000,
+        "graph_sha256": "2c80937e2cb6bef3629498a63b0433c75e009112088eec716b7eec46d0030424",
+        "max_functions": 15000,
+        "max_issues_per_repo": 10,
+        "max_new_issues": 0,
+        "max_prs": 200,
+        "max_size_kb": 150000,
+        "min_stars": 100,
+        "model": "Salesforce/SweRankEmbed-Small",
+        "model_revision": "745d2a06103a66d3cfa600aa52fc0d3523010daa",
+        "output": "C:\\code_loc\\crawl_data\\SweRank\\server_crawl_5000\\runtime\\raw\\master-shard-7",
+        "path_safety_limit": 0,
+        "pending": null,
+        "pr_pages": 20,
+        "protocol": "typed-v2-full-source-v1",
+        "raw_depth": 8,
+        "replay_instance": "",
+        "repos_file": "C:\\code_loc\\crawl_data\\SweRank\\server_crawl_5000\\repositories.txt",
+        "schema": "master-v2",
+        "selection_max_hops": 4,
+        "selection_min_hops": 1,
+        "shard_count": 20,
+        "shard_index": 7
+      },
+      "index": 7
+    },
+    {
+      "complete": false,
+      "config": {
+        "backlog_only": false,
+        "candidate_digest": "94002bd8aa32d5a0f81eb933f84144435d8047d73aed68203f5cde94744defb6",
+        "config_only": false,
+        "embedding_max_tokens": 2048,
+        "exclusions": "C:\\code_loc\\crawl_data\\SweRank\\server_crawl_5000\\exclusions.json",
+        "goal_multihop_issues": 1000,
+        "goal_selected_unique_issues": 1000,
+        "graph_sha256": "2c80937e2cb6bef3629498a63b0433c75e009112088eec716b7eec46d0030424",
+        "max_functions": 15000,
+        "max_issues_per_repo": 10,
+        "max_new_issues": 0,
+        "max_prs": 200,
+        "max_size_kb": 150000,
+        "min_stars": 100,
+        "model": "Salesforce/SweRankEmbed-Small",
+        "model_revision": "745d2a06103a66d3cfa600aa52fc0d3523010daa",
+        "output": "C:\\code_loc\\crawl_data\\SweRank\\server_crawl_5000\\runtime\\raw\\master-shard-8",
+        "path_safety_limit": 0,
+        "pending": null,
+        "pr_pages": 20,
+        "protocol": "typed-v2-full-source-v1",
+        "raw_depth": 8,
+        "replay_instance": "",
+        "repos_file": "C:\\code_loc\\crawl_data\\SweRank\\server_crawl_5000\\repositories.txt",
+        "schema": "master-v2",
+        "selection_max_hops": 4,
+        "selection_min_hops": 1,
+        "shard_count": 20,
+        "shard_index": 8
+      },
+      "index": 8
+    },
+    {
+      "complete": false,
+      "config": {
+        "backlog_only": false,
+        "candidate_digest": "94002bd8aa32d5a0f81eb933f84144435d8047d73aed68203f5cde94744defb6",
+        "config_only": false,
+        "embedding_max_tokens": 2048,
+        "exclusions": "C:\\code_loc\\crawl_data\\SweRank\\server_crawl_5000\\exclusions.json",
+        "goal_multihop_issues": 1000,
+        "goal_selected_unique_issues": 1000,
+        "graph_sha256": "2c80937e2cb6bef3629498a63b0433c75e009112088eec716b7eec46d0030424",
+        "max_functions": 15000,
+        "max_issues_per_repo": 10,
+        "max_new_issues": 0,
+        "max_prs": 200,
+        "max_size_kb": 150000,
+        "min_stars": 100,
+        "model": "Salesforce/SweRankEmbed-Small",
+        "model_revision": "745d2a06103a66d3cfa600aa52fc0d3523010daa",
+        "output": "C:\\code_loc\\crawl_data\\SweRank\\server_crawl_5000\\runtime\\raw\\master-shard-9",
+        "path_safety_limit": 0,
+        "pending": null,
+        "pr_pages": 20,
+        "protocol": "typed-v2-full-source-v1",
+        "raw_depth": 8,
+        "replay_instance": "",
+        "repos_file": "C:\\code_loc\\crawl_data\\SweRank\\server_crawl_5000\\repositories.txt",
+        "schema": "master-v2",
+        "selection_max_hops": 4,
+        "selection_min_hops": 1,
+        "shard_count": 20,
+        "shard_index": 9
+      },
+      "index": 9
+    },
+    {
+      "complete": true,
+      "config": {
+        "backlog_only": false,
+        "candidate_digest": "94002bd8aa32d5a0f81eb933f84144435d8047d73aed68203f5cde94744defb6",
+        "config_only": false,
+        "embedding_max_tokens": 2048,
+        "exclusions": "C:\\code_loc\\crawl_data\\SweRank\\server_crawl_5000\\exclusions.json",
+        "goal_multihop_issues": 1000,
+        "goal_selected_unique_issues": 1000,
+        "graph_sha256": "2c80937e2cb6bef3629498a63b0433c75e009112088eec716b7eec46d0030424",
+        "max_functions": 15000,
+        "max_issues_per_repo": 10,
+        "max_new_issues": 0,
+        "max_prs": 200,
+        "max_size_kb": 150000,
+        "min_stars": 100,
+        "model": "Salesforce/SweRankEmbed-Small",
+        "model_revision": "745d2a06103a66d3cfa600aa52fc0d3523010daa",
+        "output": "C:\\code_loc\\crawl_data\\SweRank\\server_crawl_5000\\runtime\\raw\\master-shard-10",
+        "path_safety_limit": 0,
+        "pending": null,
+        "pr_pages": 20,
+        "protocol": "typed-v2-full-source-v1",
+        "raw_depth": 8,
+        "replay_instance": "",
+        "repos_file": "C:\\code_loc\\crawl_data\\SweRank\\server_crawl_5000\\repositories.txt",
+        "schema": "master-v2",
+        "selection_max_hops": 4,
+        "selection_min_hops": 1,
+        "shard_count": 20,
+        "shard_index": 10
+      },
+      "index": 10
+    },
+    {
+      "complete": false,
+      "config": {
+        "backlog_only": false,
+        "candidate_digest": "94002bd8aa32d5a0f81eb933f84144435d8047d73aed68203f5cde94744defb6",
+        "config_only": false,
+        "embedding_max_tokens": 2048,
+        "exclusions": "C:\\code_loc\\crawl_data\\SweRank\\server_crawl_5000\\exclusions.json",
+        "goal_multihop_issues": 1000,
+        "goal_selected_unique_issues": 1000,
+        "graph_sha256": "2c80937e2cb6bef3629498a63b0433c75e009112088eec716b7eec46d0030424",
+        "max_functions": 15000,
+        "max_issues_per_repo": 10,
+        "max_new_issues": 0,
+        "max_prs": 200,
+        "max_size_kb": 150000,
+        "min_stars": 100,
+        "model": "Salesforce/SweRankEmbed-Small",
+        "model_revision": "745d2a06103a66d3cfa600aa52fc0d3523010daa",
+        "output": "C:\\code_loc\\crawl_data\\SweRank\\server_crawl_5000\\runtime\\raw\\master-shard-11",
+        "path_safety_limit": 0,
+        "pending": null,
+        "pr_pages": 20,
+        "protocol": "typed-v2-full-source-v1",
+        "raw_depth": 8,
+        "replay_instance": "",
+        "repos_file": "C:\\code_loc\\crawl_data\\SweRank\\server_crawl_5000\\repositories.txt",
+        "schema": "master-v2",
+        "selection_max_hops": 4,
+        "selection_min_hops": 1,
+        "shard_count": 20,
+        "shard_index": 11
+      },
+      "index": 11
+    },
+    {
+      "complete": false,
+      "config": {
+        "backlog_only": false,
+        "candidate_digest": "94002bd8aa32d5a0f81eb933f84144435d8047d73aed68203f5cde94744defb6",
+        "config_only": false,
+        "embedding_max_tokens": 2048,
+        "exclusions": "C:\\code_loc\\crawl_data\\SweRank\\server_crawl_5000\\exclusions.json",
+        "goal_multihop_issues": 1000,
+        "goal_selected_unique_issues": 1000,
+        "graph_sha256": "2c80937e2cb6bef3629498a63b0433c75e009112088eec716b7eec46d0030424",
+        "max_functions": 15000,
+        "max_issues_per_repo": 10,
+        "max_new_issues": 0,
+        "max_prs": 200,
+        "max_size_kb": 150000,
+        "min_stars": 100,
+        "model": "Salesforce/SweRankEmbed-Small",
+        "model_revision": "745d2a06103a66d3cfa600aa52fc0d3523010daa",
+        "output": "C:\\code_loc\\crawl_data\\SweRank\\server_crawl_5000\\runtime\\raw\\master-shard-12",
+        "path_safety_limit": 0,
+        "pending": null,
+        "pr_pages": 20,
+        "protocol": "typed-v2-full-source-v1",
+        "raw_depth": 8,
+        "replay_instance": "",
+        "repos_file": "C:\\code_loc\\crawl_data\\SweRank\\server_crawl_5000\\repositories.txt",
+        "schema": "master-v2",
+        "selection_max_hops": 4,
+        "selection_min_hops": 1,
+        "shard_count": 20,
+        "shard_index": 12
+      },
+      "index": 12
+    },
+    {
+      "complete": true,
+      "config": {
+        "backlog_only": false,
+        "candidate_digest": "94002bd8aa32d5a0f81eb933f84144435d8047d73aed68203f5cde94744defb6",
+        "config_only": false,
+        "embedding_max_tokens": 2048,
+        "exclusions": "C:\\code_loc\\crawl_data\\SweRank\\server_crawl_5000\\exclusions.json",
+        "goal_multihop_issues": 1000,
+        "goal_selected_unique_issues": 1000,
+        "graph_sha256": "2c80937e2cb6bef3629498a63b0433c75e009112088eec716b7eec46d0030424",
+        "max_functions": 15000,
+        "max_issues_per_repo": 10,
+        "max_new_issues": 0,
+        "max_prs": 200,
+        "max_size_kb": 150000,
+        "min_stars": 100,
+        "model": "Salesforce/SweRankEmbed-Small",
+        "model_revision": "745d2a06103a66d3cfa600aa52fc0d3523010daa",
+        "output": "C:\\code_loc\\crawl_data\\SweRank\\server_crawl_5000\\runtime\\raw\\master-shard-13",
+        "path_safety_limit": 0,
+        "pending": null,
+        "pr_pages": 20,
+        "protocol": "typed-v2-full-source-v1",
+        "raw_depth": 8,
+        "replay_instance": "",
+        "repos_file": "C:\\code_loc\\crawl_data\\SweRank\\server_crawl_5000\\repositories.txt",
+        "schema": "master-v2",
+        "selection_max_hops": 4,
+        "selection_min_hops": 1,
+        "shard_count": 20,
+        "shard_index": 13
+      },
+      "index": 13
+    },
+    {
+      "complete": false,
+      "config": {
+        "backlog_only": false,
+        "candidate_digest": "94002bd8aa32d5a0f81eb933f84144435d8047d73aed68203f5cde94744defb6",
+        "config_only": false,
+        "embedding_max_tokens": 2048,
+        "exclusions": "C:\\code_loc\\crawl_data\\SweRank\\server_crawl_5000\\exclusions.json",
+        "goal_multihop_issues": 1000,
+        "goal_selected_unique_issues": 1000,
+        "graph_sha256": "2c80937e2cb6bef3629498a63b0433c75e009112088eec716b7eec46d0030424",
+        "max_functions": 15000,
+        "max_issues_per_repo": 10,
+        "max_new_issues": 0,
+        "max_prs": 200,
+        "max_size_kb": 150000,
+        "min_stars": 100,
+        "model": "Salesforce/SweRankEmbed-Small",
+        "model_revision": "745d2a06103a66d3cfa600aa52fc0d3523010daa",
+        "output": "C:\\code_loc\\crawl_data\\SweRank\\server_crawl_5000\\runtime\\raw\\master-shard-14",
+        "path_safety_limit": 0,
+        "pending": null,
+        "pr_pages": 20,
+        "protocol": "typed-v2-full-source-v1",
+        "raw_depth": 8,
+        "replay_instance": "",
+        "repos_file": "C:\\code_loc\\crawl_data\\SweRank\\server_crawl_5000\\repositories.txt",
+        "schema": "master-v2",
+        "selection_max_hops": 4,
+        "selection_min_hops": 1,
+        "shard_count": 20,
+        "shard_index": 14
+      },
+      "index": 14
+    },
+    {
+      "complete": false,
+      "config": {
+        "backlog_only": false,
+        "candidate_digest": "94002bd8aa32d5a0f81eb933f84144435d8047d73aed68203f5cde94744defb6",
+        "config_only": false,
+        "embedding_max_tokens": 2048,
+        "exclusions": "C:\\code_loc\\crawl_data\\SweRank\\server_crawl_5000\\exclusions.json",
+        "goal_multihop_issues": 1000,
+        "goal_selected_unique_issues": 1000,
+        "graph_sha256": "2c80937e2cb6bef3629498a63b0433c75e009112088eec716b7eec46d0030424",
+        "max_functions": 15000,
+        "max_issues_per_repo": 10,
+        "max_new_issues": 0,
+        "max_prs": 200,
+        "max_size_kb": 150000,
+        "min_stars": 100,
+        "model": "Salesforce/SweRankEmbed-Small",
+        "model_revision": "745d2a06103a66d3cfa600aa52fc0d3523010daa",
+        "output": "C:\\code_loc\\crawl_data\\SweRank\\server_crawl_5000\\runtime\\raw\\master-shard-15",
+        "path_safety_limit": 0,
+        "pending": null,
+        "pr_pages": 20,
+        "protocol": "typed-v2-full-source-v1",
+        "raw_depth": 8,
+        "replay_instance": "",
+        "repos_file": "C:\\code_loc\\crawl_data\\SweRank\\server_crawl_5000\\repositories.txt",
+        "schema": "master-v2",
+        "selection_max_hops": 4,
+        "selection_min_hops": 1,
+        "shard_count": 20,
+        "shard_index": 15
+      },
+      "index": 15
+    },
+    {
+      "complete": false,
+      "config": {
+        "backlog_only": false,
+        "candidate_digest": "94002bd8aa32d5a0f81eb933f84144435d8047d73aed68203f5cde94744defb6",
+        "config_only": false,
+        "embedding_max_tokens": 2048,
+        "exclusions": "C:\\code_loc\\crawl_data\\SweRank\\server_crawl_5000\\exclusions.json",
+        "goal_multihop_issues": 1000,
+        "goal_selected_unique_issues": 1000,
+        "graph_sha256": "2c80937e2cb6bef3629498a63b0433c75e009112088eec716b7eec46d0030424",
+        "max_functions": 15000,
+        "max_issues_per_repo": 10,
+        "max_new_issues": 0,
+        "max_prs": 200,
+        "max_size_kb": 150000,
+        "min_stars": 100,
+        "model": "Salesforce/SweRankEmbed-Small",
+        "model_revision": "745d2a06103a66d3cfa600aa52fc0d3523010daa",
+        "output": "C:\\code_loc\\crawl_data\\SweRank\\server_crawl_5000\\runtime\\raw\\master-shard-16",
+        "path_safety_limit": 0,
+        "pending": null,
+        "pr_pages": 20,
+        "protocol": "typed-v2-full-source-v1",
+        "raw_depth": 8,
+        "replay_instance": "",
+        "repos_file": "C:\\code_loc\\crawl_data\\SweRank\\server_crawl_5000\\repositories.txt",
+        "schema": "master-v2",
+        "selection_max_hops": 4,
+        "selection_min_hops": 1,
+        "shard_count": 20,
+        "shard_index": 16
+      },
+      "index": 16
+    },
+    {
+      "complete": false,
+      "config": {
+        "backlog_only": false,
+        "candidate_digest": "94002bd8aa32d5a0f81eb933f84144435d8047d73aed68203f5cde94744defb6",
+        "config_only": false,
+        "embedding_max_tokens": 2048,
+        "exclusions": "C:\\code_loc\\crawl_data\\SweRank\\server_crawl_5000\\exclusions.json",
+        "goal_multihop_issues": 1000,
+        "goal_selected_unique_issues": 1000,
+        "graph_sha256": "2c80937e2cb6bef3629498a63b0433c75e009112088eec716b7eec46d0030424",
+        "max_functions": 15000,
+        "max_issues_per_repo": 10,
+        "max_new_issues": 0,
+        "max_prs": 200,
+        "max_size_kb": 150000,
+        "min_stars": 100,
+        "model": "Salesforce/SweRankEmbed-Small",
+        "model_revision": "745d2a06103a66d3cfa600aa52fc0d3523010daa",
+        "output": "C:\\code_loc\\crawl_data\\SweRank\\server_crawl_5000\\runtime\\raw\\master-shard-17",
+        "path_safety_limit": 0,
+        "pending": null,
+        "pr_pages": 20,
+        "protocol": "typed-v2-full-source-v1",
+        "raw_depth": 8,
+        "replay_instance": "",
+        "repos_file": "C:\\code_loc\\crawl_data\\SweRank\\server_crawl_5000\\repositories.txt",
+        "schema": "master-v2",
+        "selection_max_hops": 4,
+        "selection_min_hops": 1,
+        "shard_count": 20,
+        "shard_index": 17
+      },
+      "index": 17
+    },
+    {
+      "complete": false,
+      "config": {
+        "backlog_only": false,
+        "candidate_digest": "94002bd8aa32d5a0f81eb933f84144435d8047d73aed68203f5cde94744defb6",
+        "config_only": false,
+        "embedding_max_tokens": 2048,
+        "exclusions": "C:\\code_loc\\crawl_data\\SweRank\\server_crawl_5000\\exclusions.json",
+        "goal_multihop_issues": 1000,
+        "goal_selected_unique_issues": 1000,
+        "graph_sha256": "2c80937e2cb6bef3629498a63b0433c75e009112088eec716b7eec46d0030424",
+        "max_functions": 15000,
+        "max_issues_per_repo": 10,
+        "max_new_issues": 0,
+        "max_prs": 200,
+        "max_size_kb": 150000,
+        "min_stars": 100,
+        "model": "Salesforce/SweRankEmbed-Small",
+        "model_revision": "745d2a06103a66d3cfa600aa52fc0d3523010daa",
+        "output": "C:\\code_loc\\crawl_data\\SweRank\\server_crawl_5000\\runtime\\raw\\master-shard-18",
+        "path_safety_limit": 0,
+        "pending": null,
+        "pr_pages": 20,
+        "protocol": "typed-v2-full-source-v1",
+        "raw_depth": 8,
+        "replay_instance": "",
+        "repos_file": "C:\\code_loc\\crawl_data\\SweRank\\server_crawl_5000\\repositories.txt",
+        "schema": "master-v2",
+        "selection_max_hops": 4,
+        "selection_min_hops": 1,
+        "shard_count": 20,
+        "shard_index": 18
+      },
+      "index": 18
+    },
+    {
+      "complete": true,
+      "config": {
+        "backlog_only": false,
+        "candidate_digest": "94002bd8aa32d5a0f81eb933f84144435d8047d73aed68203f5cde94744defb6",
+        "config_only": false,
+        "embedding_max_tokens": 2048,
+        "exclusions": "C:\\code_loc\\crawl_data\\SweRank\\server_crawl_5000\\exclusions.json",
+        "goal_multihop_issues": 1000,
+        "goal_selected_unique_issues": 1000,
+        "graph_sha256": "2c80937e2cb6bef3629498a63b0433c75e009112088eec716b7eec46d0030424",
+        "max_functions": 15000,
+        "max_issues_per_repo": 10,
+        "max_new_issues": 0,
+        "max_prs": 200,
+        "max_size_kb": 150000,
+        "min_stars": 100,
+        "model": "Salesforce/SweRankEmbed-Small",
+        "model_revision": "745d2a06103a66d3cfa600aa52fc0d3523010daa",
+        "output": "C:\\code_loc\\crawl_data\\SweRank\\server_crawl_5000\\runtime\\raw\\master-shard-19",
+        "path_safety_limit": 0,
+        "pending": null,
+        "pr_pages": 20,
+        "protocol": "typed-v2-full-source-v1",
+        "raw_depth": 8,
+        "replay_instance": "",
+        "repos_file": "C:\\code_loc\\crawl_data\\SweRank\\server_crawl_5000\\repositories.txt",
+        "schema": "master-v2",
+        "selection_max_hops": 4,
+        "selection_min_hops": 1,
+        "shard_count": 20,
+        "shard_index": 19
+      },
+      "index": 19
+    }
+  ],
+  "status": {
+    "archived": 4949,
+    "assigned": 5000,
+    "batches": [
+      {
+        "batch_id": "crawl5000-20261214T150803121707Z",
+        "source_bytes": 382636980,
+        "url": "https://github.com/nthne/SweRank/releases/tag/crawl5000-20261214T150803121707Z"
+      },
+      {
+        "batch_id": "crawl5000-20261214T151257055958Z",
+        "source_bytes": 1459594139,
+        "url": "https://github.com/nthne/SweRank/releases/tag/crawl5000-20261214T151257055958Z"
+      },
+      {
+        "batch_id": "crawl5000-20261214T152917557821Z",
+        "source_bytes": 180298065,
+        "url": "https://github.com/nthne/SweRank/releases/tag/crawl5000-20261214T152917557821Z"
+      },
+      {
+        "batch_id": "crawl5000-20261215T024429255315Z",
+        "source_bytes": 716427036,
+        "url": "https://github.com/nthne/SweRank/releases/tag/crawl5000-20261215T024429255315Z"
+      },
+      {
+        "batch_id": "crawl5000-20261215T071503115189Z",
+        "source_bytes": 254358884,
+        "url": "https://github.com/nthne/SweRank/releases/tag/crawl5000-20261215T071503115189Z"
+      },
+      {
+        "batch_id": "crawl5000-20261215T155833982325Z",
+        "source_bytes": 961608583,
+        "url": "https://github.com/nthne/SweRank/releases/tag/crawl5000-20261215T155833982325Z"
+      },
+      {
+        "batch_id": "crawl5000-20261218T055309470231Z",
+        "source_bytes": 34388944,
+        "url": "https://github.com/nthne/SweRank/releases/tag/crawl5000-20261218T055309470231Z"
+      },
+      {
+        "batch_id": "crawl5000-20261218T170624032514Z",
+        "source_bytes": 658404682,
+        "url": "https://github.com/nthne/SweRank/releases/tag/crawl5000-20261218T170624032514Z"
+      },
+      {
+        "batch_id": "crawl5000-20261218T175203177274Z",
+        "source_bytes": 950060070,
+        "url": "https://github.com/nthne/SweRank/releases/tag/crawl5000-20261218T175203177274Z"
+      },
+      {
+        "batch_id": "crawl5000-20261218T190253761611Z",
+        "source_bytes": 130358278,
+        "url": "https://github.com/nthne/SweRank/releases/tag/crawl5000-20261218T190253761611Z"
+      },
+      {
+        "batch_id": "crawl5000-20261219T044341654518Z",
+        "source_bytes": 600987597,
+        "url": "https://github.com/nthne/SweRank/releases/tag/crawl5000-20261219T044341654518Z"
+      },
+      {
+        "batch_id": "crawl5000-20261219T053252681786Z",
+        "source_bytes": 355045722,
+        "url": "https://github.com/nthne/SweRank/releases/tag/crawl5000-20261219T053252681786Z"
+      },
+      {
+        "batch_id": "crawl5000-20261219T055339431367Z",
+        "source_bytes": 316080709,
+        "url": "https://github.com/nthne/SweRank/releases/tag/crawl5000-20261219T055339431367Z"
+      },
+      {
+        "batch_id": "crawl5000-20261219T143227464767Z",
+        "source_bytes": 555697295,
+        "url": "https://github.com/nthne/SweRank/releases/tag/crawl5000-20261219T143227464767Z"
+      },
+      {
+        "batch_id": "crawl5000-20261219T150306886494Z",
+        "source_bytes": 1689561873,
+        "url": "https://github.com/nthne/SweRank/releases/tag/crawl5000-20261219T150306886494Z"
+      },
+      {
+        "batch_id": "crawl5000-20261220T184800847067Z",
+        "source_bytes": 239901322,
+        "url": "https://github.com/nthne/SweRank/releases/tag/crawl5000-20261220T184800847067Z"
+      },
+      {
+        "batch_id": "crawl5000-20261220T194627010010Z",
+        "source_bytes": 6676,
+        "url": "https://github.com/nthne/SweRank/releases/tag/crawl5000-20261220T194627010010Z"
+      },
+      {
+        "batch_id": "crawl5000-20261221T041953887576Z",
+        "source_bytes": 605318331,
+        "url": "https://github.com/nthne/SweRank/releases/tag/crawl5000-20261221T041953887576Z"
+      },
+      {
+        "batch_id": "crawl5000-20261221T044147338722Z",
+        "source_bytes": 686374550,
+        "url": "https://github.com/nthne/SweRank/releases/tag/crawl5000-20261221T044147338722Z"
+      },
+      {
+        "batch_id": "crawl5000-20261221T045757154889Z",
+        "source_bytes": 370639596,
+        "url": "https://github.com/nthne/SweRank/releases/tag/crawl5000-20261221T045757154889Z"
+      },
+      {
+        "batch_id": "crawl5000-20261221T141733607689Z",
+        "source_bytes": 505347326,
+        "url": "https://github.com/nthne/SweRank/releases/tag/crawl5000-20261221T141733607689Z"
+      },
+      {
+        "batch_id": "crawl5000-20261221T143119113248Z",
+        "source_bytes": 2006183950,
+        "url": "https://github.com/nthne/SweRank/releases/tag/crawl5000-20261221T143119113248Z"
+      },
+      {
+        "batch_id": "crawl5000-20261221T152221247458Z",
+        "source_bytes": 161493440,
+        "url": "https://github.com/nthne/SweRank/releases/tag/crawl5000-20261221T152221247458Z"
+      },
+      {
+        "batch_id": "crawl5000-20261222T015802258568Z",
+        "source_bytes": 327245711,
+        "url": "https://github.com/nthne/SweRank/releases/tag/crawl5000-20261222T015802258568Z"
+      },
+      {
+        "batch_id": "crawl5000-20261222T020800007403Z",
+        "source_bytes": 526212121,
+        "url": "https://github.com/nthne/SweRank/releases/tag/crawl5000-20261222T020800007403Z"
+      },
+      {
+        "batch_id": "crawl5000-20261222T021800500889Z",
+        "source_bytes": 112876805,
+        "url": "https://github.com/nthne/SweRank/releases/tag/crawl5000-20261222T021800500889Z"
+      },
+      {
+        "batch_id": "crawl5000-20261222T123217403093Z",
+        "source_bytes": 615284621,
+        "url": "https://github.com/nthne/SweRank/releases/tag/crawl5000-20261222T123217403093Z"
+      },
+      {
+        "batch_id": "crawl5000-20261222T125312179286Z",
+        "source_bytes": 421524981,
+        "url": "https://github.com/nthne/SweRank/releases/tag/crawl5000-20261222T125312179286Z"
+      },
+      {
+        "batch_id": "crawl5000-20261222T130729178577Z",
+        "source_bytes": 50254372,
+        "url": "https://github.com/nthne/SweRank/releases/tag/crawl5000-20261222T130729178577Z"
+      },
+      {
+        "batch_id": "crawl5000-20261223T002741581113Z",
+        "source_bytes": 667261414,
+        "url": "https://github.com/nthne/SweRank/releases/tag/crawl5000-20261223T002741581113Z"
+      },
+      {
+        "batch_id": "crawl5000-20261223T005007552379Z",
+        "source_bytes": 750399007,
+        "url": "https://github.com/nthne/SweRank/releases/tag/crawl5000-20261223T005007552379Z"
+      },
+      {
+        "batch_id": "crawl5000-20261223T010853854768Z",
+        "source_bytes": 283904407,
+        "url": "https://github.com/nthne/SweRank/releases/tag/crawl5000-20261223T010853854768Z"
+      },
+      {
+        "batch_id": "crawl5000-20261223T102739270327Z",
+        "source_bytes": 733404804,
+        "url": "https://github.com/nthne/SweRank/releases/tag/crawl5000-20261223T102739270327Z"
+      },
+      {
+        "batch_id": "crawl5000-20261223T104237386855Z",
+        "source_bytes": 393467148,
+        "url": "https://github.com/nthne/SweRank/releases/tag/crawl5000-20261223T104237386855Z"
+      },
+      {
+        "batch_id": "crawl5000-20261223T105517795967Z",
+        "source_bytes": 502854711,
+        "url": "https://github.com/nthne/SweRank/releases/tag/crawl5000-20261223T105517795967Z"
+      },
+      {
+        "batch_id": "crawl5000-20261223T190443556863Z",
+        "source_bytes": 319966092,
+        "url": "https://github.com/nthne/SweRank/releases/tag/crawl5000-20261223T190443556863Z"
+      },
+      {
+        "batch_id": "crawl5000-20261223T191324494039Z",
+        "source_bytes": 1279180565,
+        "url": "https://github.com/nthne/SweRank/releases/tag/crawl5000-20261223T191324494039Z"
+      },
+      {
+        "batch_id": "crawl5000-20261223T195214038824Z",
+        "source_bytes": 65259877,
+        "url": "https://github.com/nthne/SweRank/releases/tag/crawl5000-20261223T195214038824Z"
+      },
+      {
+        "batch_id": "crawl5000-20261224T054656969311Z",
+        "source_bytes": 1119321974,
+        "url": "https://github.com/nthne/SweRank/releases/tag/crawl5000-20261224T054656969311Z"
+      },
+      {
+        "batch_id": "crawl5000-20261224T060821540327Z",
+        "source_bytes": 1185223721,
+        "url": "https://github.com/nthne/SweRank/releases/tag/crawl5000-20261224T060821540327Z"
+      },
+      {
+        "batch_id": "crawl5000-20261224T064249172636Z",
+        "source_bytes": 386668968,
+        "url": "https://github.com/nthne/SweRank/releases/tag/crawl5000-20261224T064249172636Z"
+      },
+      {
+        "batch_id": "crawl5000-20261224T180233031079Z",
+        "source_bytes": 900100062,
+        "url": "https://github.com/nthne/SweRank/releases/tag/crawl5000-20261224T180233031079Z"
+      },
+      {
+        "batch_id": "crawl5000-20261224T181823550285Z",
+        "source_bytes": 651869021,
+        "url": "https://github.com/nthne/SweRank/releases/tag/crawl5000-20261224T181823550285Z"
+      },
+      {
+        "batch_id": "crawl5000-20261224T183017080996Z",
+        "source_bytes": 81993784,
+        "url": "https://github.com/nthne/SweRank/releases/tag/crawl5000-20261224T183017080996Z"
+      },
+      {
+        "batch_id": "crawl5000-20261225T061027151670Z",
+        "source_bytes": 1577568805,
+        "url": "https://github.com/nthne/SweRank/releases/tag/crawl5000-20261225T061027151670Z"
+      },
+      {
+        "batch_id": "crawl5000-20261225T064811167158Z",
+        "source_bytes": 658406061,
+        "url": "https://github.com/nthne/SweRank/releases/tag/crawl5000-20261225T064811167158Z"
+      },
+      {
+        "batch_id": "crawl5000-20261225T070518652628Z",
+        "source_bytes": 110256835,
+        "url": "https://github.com/nthne/SweRank/releases/tag/crawl5000-20261225T070518652628Z"
+      },
+      {
+        "batch_id": "crawl5000-20261225T171702817338Z",
+        "source_bytes": 1065587987,
+        "url": "https://github.com/nthne/SweRank/releases/tag/crawl5000-20261225T171702817338Z"
+      },
+      {
+        "batch_id": "crawl5000-20261225T173900644382Z",
+        "source_bytes": 636499012,
+        "url": "https://github.com/nthne/SweRank/releases/tag/crawl5000-20261225T173900644382Z"
+      },
+      {
+        "batch_id": "crawl5000-20261225T175031576809Z",
+        "source_bytes": 113607955,
+        "url": "https://github.com/nthne/SweRank/releases/tag/crawl5000-20261225T175031576809Z"
+      },
+      {
+        "batch_id": "crawl5000-20261226T045102249558Z",
+        "source_bytes": 1193121572,
+        "url": "https://github.com/nthne/SweRank/releases/tag/crawl5000-20261226T045102249558Z"
+      },
+      {
+        "batch_id": "crawl5000-20261226T050910363849Z",
+        "source_bytes": 129417089,
+        "url": "https://github.com/nthne/SweRank/releases/tag/crawl5000-20261226T050910363849Z"
+      },
+      {
+        "batch_id": "crawl5000-20261226T051010719859Z",
+        "source_bytes": 277632206,
+        "url": "https://github.com/nthne/SweRank/releases/tag/crawl5000-20261226T051010719859Z"
+      },
+      {
+        "batch_id": "crawl5000-20261226T144746965969Z",
+        "source_bytes": 610766273,
+        "url": "https://github.com/nthne/SweRank/releases/tag/crawl5000-20261226T144746965969Z"
+      },
+      {
+        "batch_id": "crawl5000-20261226T145326520329Z",
+        "source_bytes": 380778367,
+        "url": "https://github.com/nthne/SweRank/releases/tag/crawl5000-20261226T145326520329Z"
+      },
+      {
+        "batch_id": "crawl5000-20261226T145734824709Z",
+        "source_bytes": 88853322,
+        "url": "https://github.com/nthne/SweRank/releases/tag/crawl5000-20261226T145734824709Z"
+      },
+      {
+        "batch_id": "crawl5000-20261226T234317792380Z",
+        "source_bytes": 515459822,
+        "url": "https://github.com/nthne/SweRank/releases/tag/crawl5000-20261226T234317792380Z"
+      },
+      {
+        "batch_id": "crawl5000-20261226T235030673338Z",
+        "source_bytes": 708479014,
+        "url": "https://github.com/nthne/SweRank/releases/tag/crawl5000-20261226T235030673338Z"
+      },
+      {
+        "batch_id": "crawl5000-20261226T235614461333Z",
+        "source_bytes": 32628133,
+        "url": "https://github.com/nthne/SweRank/releases/tag/crawl5000-20261226T235614461333Z"
+      },
+      {
+        "batch_id": "crawl5000-20261227T091630077392Z",
+        "source_bytes": 557963131,
+        "url": "https://github.com/nthne/SweRank/releases/tag/crawl5000-20261227T091630077392Z"
+      },
+      {
+        "batch_id": "crawl5000-20261227T092212319175Z",
+        "source_bytes": 1036642344,
+        "url": "https://github.com/nthne/SweRank/releases/tag/crawl5000-20261227T092212319175Z"
+      },
+      {
+        "batch_id": "crawl5000-20261227T093854987855Z",
+        "source_bytes": 402931682,
+        "url": "https://github.com/nthne/SweRank/releases/tag/crawl5000-20261227T093854987855Z"
+      }
+    ],
+    "free_bytes": 258069098496,
+    "local_valid": 0,
+    "metrics": {
+      "canonical": 497,
+      "cases": {
+        "case1_direct": 3312,
+        "case2_forward": 181,
+        "case3_no_topk_path": 585
+      },
+      "evaluated": 4078,
+      "issues": 4100,
+      "multihop": 186,
+      "quarantined": 22
+    },
+    "missing": [
+      "aahnik/tgcf",
+      "alibabaresearch/sparkdiffusion",
+      "anil-matcha/awesome-agent-apis",
+      "ant-research/4danyone",
+      "arize-ai/openinference",
+      "aws-samples/aws-security-reference-architecture-examples",
+      "canonical/snapcraft",
+      "cisco-ai-defense/mcp-scanner",
+      "debops/debops",
+      "ethereum/execution-specs",
+      "gns3/gns3-server",
+      "ibm/dromedary",
+      "ido-levi/hephaestus",
+      "johnhuang316/code-index-mcp",
+      "kev0143/adaptive-forecasting-of-electricity-consumption-24-168-720-h-with-load-regime-conditioning",
+      "miracle2k/webassets",
+      "mirascope/mirascope",
+      "npc-worldwide/npcpy",
+      "open-telemetry/opentelemetry-python-contrib",
+      "reader-dict/monolingual",
+      "robotframework/seleniumlibrary",
+      "secret-tools/crown-tools",
+      "sparklost/endcord",
+      "t59688/arboris-novel",
+      "tiger-ai-lab/clawbench",
+      "user0332/rewards-farmer",
+      "valvepython/steam",
+      "versuscontrol/devops-ai-guidelines",
+      "vimeo/graph-explorer",
+      "vivien/i3blocks-contrib",
+      "voltaml/voltaml",
+      "wandergis/coordtransform_py",
+      "waveform80/picamera",
+      "wenmuzhou/dbnet.pytorch",
+      "whyliam/whyliam.workflows.youdao",
+      "withsecurelabs/doublepulsar-detection-script",
+      "wuji-labs/nopua",
+      "xcp-ng/xcp",
+      "xiaosu200/wm001",
+      "xnl-h4ck3r/xnlinkfinder",
+      "yadayada/acd_cli",
+      "ydkhatri/mac_apt",
+      "yizhang7210/liang",
+      "yoyo000/mvsnet",
+      "yuwenxiong/py-r-fcn",
+      "zcbacxc/movie-narrator",
+      "zepen/predict_lottery_ticket",
+      "zhanlaoban/eda_nlp_for_chinese",
+      "zhuzilin/ring-flash-attention",
+      "zjui-ai4h/hulu-med",
+      "zy143l/wskey"
+    ],
+    "raw_bytes": 1542260731,
+    "status": "PARTIAL",
+    "updated_at": "2026-12-27T09:45:25.824318+00:00"
+  }
+}
